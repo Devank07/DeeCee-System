@@ -4,7 +4,7 @@ import { Modal, Field, act, useDoc, useSettings, WaIcon, toast } from '../ui';
 import { backend, updateDoc, postActivity, me } from '../data';
 import { phoneLoginEmail, makePassword, waLink, fmtDate } from '../utils';
 
-export const portalUrlOf = (company) => (company.portalUrl || (typeof location !== 'undefined' ? location.origin : '')).replace(/\/+$/, '');
+export const portalUrlOf = (company) => (company.portalUrl || (typeof location !== 'undefined' ? location.origin : '')).replace(/\/+$/, '') + '/#client';
 
 export function inviteText({ name, url, loginId, password, company, clientNo }) {
   return `Namaste ${name || ''},${clientNo ? `\nYour client no.: ${clientNo}` : ''}\n\nYou can now track your lift project with ${company.name || 'Dee Cee Elevators'} online — progress, drawings, photos, quotations, invoices and payments, and report any problem.\n\nOpen: ${url}\nLogin: ${loginId}\nPassword: ${password}\n\nTip: open the link on your phone and choose “Add to Home Screen”.\n— ${company.name || 'Dee Cee Elevators'}${company.phone ? ', ' + company.phone : ''}`;

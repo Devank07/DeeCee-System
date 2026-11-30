@@ -18,7 +18,8 @@ import Inventory from './pages/Inventory';
 import Staff from './pages/Staff';
 import FieldApp from './pages/FieldApp';
 import Portal from './pages/Portal';
-import { toLoginId } from './utils';
+import { toLoginId, phoneLoginEmail, waLink } from './utils';
+import { COMPANY_DEFAULTS } from './proposal';
 import Reports from './pages/Reports';
 import { InstallButton, OfflineBanner } from './pwa';
 import { REQ_TYPES } from './pages/ClientRequests';
@@ -182,25 +183,34 @@ const DEMO_ACCOUNTS = [
 ];
 
 function Login() {
-  const [email, setEmail] = useState('');
+  const [who, setWho] = useState(() => (/client|portal/i.test(location.hash + location.search) ? 'client' : 'staff'));
+  const [id, setId] = useState('');
   const [pw, setPw] = useState('');
-  const [mode, setMode] = useState('login');
+  const [show, setShow] = useState(false);
+  const [mode, setMode] = useState('login'); // login | reset
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const client = who === 'client';
+  const office = COMPANY_DEFAULTS.phone || '';
+  const switchTo = (w) => { setWho(w); setMode('login'); setMsg(''); setId(''); setPw(''); setShow(false); };
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setMsg('');
     try {
-      if (mode === 'login') await backend().login(toLoginId(email), pw);
-      else if (mode === 'reset') { if (toLoginId(email) !== email.trim()) throw new Error('Password reset by email is for staff. Clients: please ask Dee Cee Elevators to resend your login.'); await backend().resetPassword(email); setMsg('Password reset email sent.'); }
-      else await backend().signUp(email, pw);
+      if (mode === 'login') {
+        if (client && !phoneLoginEmail(id) && !id.includes('@')) throw new Error('Enter your 10-digit mobile number');
+        await backend().login(toLoginId(id), pw);
+      } else {
+        await backend().resetPassword(id.trim());
+        setMsg('If this email has a login, a password reset link has been sent to it. Check your inbox (and spam).');
+      }
     } catch (e2) { setMsg(prettyAuthError(e2)); }
     setBusy(false);
   };
   return (
     <div className="login">
       <div className="login-card">
-        <div className="brand big"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
+        <div className="brand big"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>{client ? 'Client portal' : 'Company OS'}</span></div></div>
         {DEMO && (
           <div className="demo-pick">
             <p className="muted">Demo mode — tap an account to explore that team's view:</p>
@@ -212,20 +222,47 @@ function Login() {
             <div className="divider"><span>or sign in</span></div>
           </div>
         )}
-        <form onSubmit={submit} className="stack">
-          <input type="text" inputMode="email" required placeholder="Email or mobile number" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
-          {mode !== 'reset' && <input type="password" required placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} />}
-          <button className="btn wide" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : mode === 'reset' ? 'Send reset link' : 'Create admin login'}</button>
-          {msg && <div className="form-msg">{msg}</div>}
-        </form>
-        <div className="login-ver"><VersionTag /></div>
-        {!DEMO && (
-          <div className="login-links">
-            {mode !== 'login' && <button className="link" onClick={() => setMode('login')}>Back to sign in</button>}
-            {mode === 'login' && <button className="link" onClick={() => setMode('reset')}>Forgot password?</button>}
-            {mode === 'login' && <button className="link" onClick={() => setMode('signup')}>First-time setup (owner only)</button>}
+        <h2 className="login-h">{mode === 'reset' ? 'Reset your password' : client ? 'Client login' : 'Staff sign in'}</h2>
+        {client && mode === 'login' && <p className="muted small login-sub">Track your lift — progress, drawings, invoices and payments. Use the mobile number and password we sent you on WhatsApp.</p>}
+
+        {client && mode === 'reset' ? (
+          <div className="stack">
+            <p className="muted">For your security, client passwords are reset by our team. Message us and we'll send your login again on WhatsApp.</p>
+            {office && <a className="btn wide wa-btn" href={waLink(office, 'Hello Dee Cee Elevators, I need my client portal login / password again. My mobile number: ')} target="_blank" rel="noreferrer">Ask on WhatsApp</a>}
+            {office && <a className="btn ghost wide" href={'tel:' + office}>Call {office}</a>}
           </div>
+        ) : (
+          <form onSubmit={submit} className="stack">
+            <label className="login-field">
+              <span>{client ? 'Mobile number' : 'Email'}</span>
+              <input type={client ? 'tel' : 'text'} inputMode={client ? 'tel' : 'email'} required value={id} onChange={(e) => setId(e.target.value)}
+                autoComplete="username" placeholder={client ? '10-digit mobile number' : 'name@deeceeelevators.in'} />
+            </label>
+            {mode === 'login' && (
+              <label className="login-field">
+                <span>Password</span>
+                <div className="pw-wrap">
+                  <input type={show ? 'text' : 'password'} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" minLength={6} placeholder="Password" />
+                  <button type="button" className="pw-eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button>
+                </div>
+              </label>
+            )}
+            <button className="btn wide big-login" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Send reset link'}</button>
+            {msg && <div className="form-msg">{msg}</div>}
+          </form>
         )}
+
+        <div className="login-links">
+          {mode === 'login' ? <button className="link" onClick={() => { setMode('reset'); setMsg(''); }}>Forgot password?</button>
+            : <button className="link" onClick={() => { setMode('login'); setMsg(''); }}>← Back to log in</button>}
+        </div>
+
+        <div className="login-switch">
+          {client
+            ? <button className="btn ghost wide" onClick={() => switchTo('staff')}>Dee Cee staff? Staff sign in</button>
+            : <button className="btn ghost wide client-btn" onClick={() => switchTo('client')}>👤 Client login</button>}
+        </div>
+        <div className="login-ver"><VersionTag /></div>
       </div>
     </div>
   );
@@ -233,7 +270,9 @@ function Login() {
 
 function prettyAuthError(e) {
   const c = e.code || '';
-  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Wrong email or password.';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Login details or password are incorrect. Check and try again.';
+  if (c.includes('invalid-email')) return 'Enter a valid email address.';
+  if (c.includes('missing-email')) return 'Enter your email first.';
   if (c.includes('email-already-in-use')) return 'That email already has an account — sign in instead.';
   if (c.includes('too-many-requests')) return 'Too many attempts. Try again in a few minutes.';
   if (c.includes('network')) return 'No internet connection.';
