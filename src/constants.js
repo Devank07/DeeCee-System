@@ -83,6 +83,13 @@ export const PRIORITIES = ['Low', 'Normal', 'High', 'Critical (Trapped / Stuck)'
 export const AMC_TYPES = ['Comprehensive', 'Non-Comprehensive', 'Labour Only'];
 export const VISIT_TYPES = ['AMC Preventive Visit', 'Breakdown / Complaint', 'Installation Work', 'Site Survey', 'Testing & Commissioning'];
 export const PAY_MODES = ['Bank Transfer / NEFT', 'UPI', 'Cheque', 'Cash', 'Other'];
+// What the reference box asks for, by payment mode (cash needs no reference)
+export const payRefInfo = (mode) => ({
+  'Bank Transfer / NEFT': { label: 'UTR no.', hint: 'UTR / reference no. from the bank transfer', need: true },
+  UPI: { label: 'UPI transaction ID', hint: 'Transaction / UTR ID shown in your UPI app', need: true },
+  Cheque: { label: 'Cheque no.', hint: 'Cheque number and bank', need: true },
+  Cash: { label: 'Received by (optional)', hint: 'Name of the person who took the cash', need: false },
+}[mode] || { label: 'Reference (optional)', hint: 'Any reference number', need: false });
 export const PO_STATUSES = ['Draft', 'Ordered', 'Received', 'Cancelled'];
 export const ITEM_CATEGORIES = ['Machine / Motor', 'Controller', 'Doors', 'Cabin', 'Guide Rails', 'Ropes & Belts', 'Electrical', 'Safety Devices', 'Hardware', 'Spares', 'Other'];
 export const UNITS = ['Nos', 'Set', 'Mtr', 'Kg', 'Ltr', 'Box', 'Roll'];

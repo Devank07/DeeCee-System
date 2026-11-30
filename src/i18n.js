@@ -5,6 +5,10 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'UTR no.': 'UTR नंबर', 'UPI transaction ID': 'UPI ट्रांज़ैक्शन ID', 'Cheque no.': 'चेक नंबर', 'Received by (optional)': 'किसने लिया (वैकल्पिक)', 'Reference (optional)': 'रेफ़रेंस (वैकल्पिक)',
+  'UTR / reference no. from the bank transfer': 'बैंक ट्रांसफर का UTR / रेफ़रेंस नंबर', 'Transaction / UTR ID shown in your UPI app': 'UPI ऐप में दिखा ट्रांज़ैक्शन / UTR ID', 'Cheque number and bank': 'चेक नंबर और बैंक', 'Name of the person who took the cash': 'नकद लेने वाले का नाम', 'Any reference number': 'कोई रेफ़रेंस नंबर',
+  'Photo of cash receipt (optional)': 'नकद रसीद की फ़ोटो (वैकल्पिक)', 'Cheque photo (optional)': 'चेक की फ़ोटो (वैकल्पिक)', 'Screenshot (optional)': 'स्क्रीनशॉट (वैकल्पिक)',
+  'Add the cheque number or a photo of the cheque': 'चेक नंबर या चेक की फ़ोटो डालें', 'Add the transaction number or a screenshot': 'ट्रांज़ैक्शन नंबर या स्क्रीनशॉट डालें',
   'Valid till': 'मान्य तक',
   'Reference no. from your bank / UPI / cheque': 'बैंक / UPI / चेक का रेफ़रेंस नंबर', 'Which lift, if you have more than one': 'कौन सी लिफ्ट, अगर एक से ज़्यादा हैं', 'Describe what is happening': 'बताइए क्या हो रहा है', 'What is the problem, or what help do you need?': 'क्या समस्या है, या क्या मदद चाहिए?', 'Parts used, with quantity': 'लगाए गए पार्ट्स, गिनती के साथ',
   'My tasks': 'मेरे काम', 'Tomorrow': 'कल', 'Done ✓': 'हो गया ✓', 'Re-opened': 'फिर से खोला',

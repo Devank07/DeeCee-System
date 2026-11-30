@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCol, Modal, Field, Select, useForm, act, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, queryOnce, nextNumber, postActivity, getOne, inc, me } from '../data';
-import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin } from '../constants';
+import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin, payRefInfo } from '../constants';
 import { today, addDays, calcTotals, num, inr, sum, fmtDate } from '../utils';
 import { milestoneStatus } from '../workflow';
 import { hasAny } from '../roles';
@@ -145,7 +145,7 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
         <Field label="Amount received (₹)"><input type="number" {...bind('amount', 'number')} autoFocus /></Field>
         <Field label="Date"><input type="date" {...bind('date')} /></Field>
         <Field label="Mode"><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
-        <Field label="UTR / Cheque no."><input {...bind('ref')} /></Field>
+        <Field label={f.mode === 'Cash' ? 'Receipt no. (optional)' : payRefInfo(f.mode).label.replace(' (optional)', '') + (payRefInfo(f.mode).need ? '' : ' (optional)')}><input {...bind('ref')} placeholder={f.mode === 'Cash' ? 'Cash receipt number, if any' : payRefInfo(f.mode).hint} /></Field>
       </div>
       {needsAdvance && (
         <label className="check strong"><input type="checkbox" checked={confirmAdv} onChange={(e) => setConfirmAdv(e.target.checked)} /> This confirms the advance — release the order to the Drawing and Material teams</label>

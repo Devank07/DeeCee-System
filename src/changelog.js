@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.3', date: '2026-11-30', items: [
+    'Payments: the reference box now changes with the mode — UTR no. for bank transfer, UPI transaction ID, cheque no. — and Cash needs no reference (client portal only asks who took the cash, optional; office form asks for a receipt no., optional)',
+  ] },
   { v: '2.7.2', date: '2026-11-30', items: [
     'Client portal: the quotation card no longer squeezes the quotation number into the amount on phones — it shows the amount (with “valid till” date) on its own line and two equal buttons below',
   ] },

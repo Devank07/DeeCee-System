@@ -7,7 +7,7 @@ import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, Prin
 import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
 import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords } from '../utils';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
-import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES } from '../constants';
+import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo } from '../constants';
 import { invStatus } from './Billing';
 import ProposalDoc from './ProposalDoc';
 
@@ -574,7 +574,7 @@ function PaymentProof({ user, orders, invoices, payments, preset, onClose }) {
   const myInv = invoices.filter((i) => num(i.total) - num(i.paid) > 0.5 && (!f.projectId || i.projectId === f.projectId));
   const save = async () => {
     if (num(f.amount) <= 0) return act(async () => { throw new Error('Enter the amount you paid'); });
-    if (!f.ref.trim() && !images.length) return act(async () => { throw new Error('Add the UTR / cheque number or a screenshot'); });
+    if (payRefInfo(f.mode).need && !f.ref.trim() && !images.length) return act(async () => { throw new Error(t(f.mode === 'Cheque' ? 'Add the cheque number or a photo of the cheque' : 'Add the transaction number or a screenshot')); });
     const inv = invoices.find((i) => i.id === f.invoiceId);
     await act(() => sendReq(user, { type: 'payment', ...projInfo(p), amount: num(f.amount), date: f.date, mode: f.mode, ref: f.ref.trim(), text: f.text.trim(), milestone: f.milestone === '' ? null : Number(f.milestone), invoiceId: inv?.id || null, invoiceNumber: inv?.number || '', images }), 'Sent — our accounts team will confirm it');
     onClose();
@@ -588,8 +588,8 @@ function PaymentProof({ user, orders, invoices, payments, preset, onClose }) {
         <Field label={t("Amount paid (₹)")}><input type="number" inputMode="decimal" {...bind('amount')} /></Field>
         <Field label={t("Date paid")}><input type="date" {...bind('date')} /></Field>
         <Field label={t("Paid by")}><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
-        <Field label={t("UTR / cheque / UPI ref.")}><input {...bind('ref')} placeholder={t('Reference no. from your bank / UPI / cheque')} /></Field>
-        <Field label={t("Screenshot / cheque photo (optional)")} span={2}><ImagePicker images={images} setImages={setImages} max={2} label="Add" /></Field>
+        <Field label={t(payRefInfo(f.mode).label)}><input {...bind('ref')} placeholder={t(payRefInfo(f.mode).hint)} /></Field>
+        <Field label={t(f.mode === 'Cash' ? 'Photo of cash receipt (optional)' : f.mode === 'Cheque' ? 'Cheque photo (optional)' : 'Screenshot (optional)')} span={2}><ImagePicker images={images} setImages={setImages} max={2} label="Add" /></Field>
         <Field label={t("Note (optional)")} span={2}><input {...bind('text')} /></Field>
       </div>
     </Modal>
