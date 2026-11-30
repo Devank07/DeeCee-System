@@ -176,9 +176,8 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
           {p.status !== 'Enquiry' && <Ring pct={pct} />}
         </div>
         {p.status === 'Enquiry' ? (
-          <div className="hero-now">
-            <div><span>{t("Proposal")}</span><b>{p.quote?.refNo || p.quoteNo}</b></div>
-            <div><span>{t("Amount")}</span><b>{inr(quoteTotal(p))} <small>{t("incl. GST")}</small></b></div>
+          <div className="hero-now hero-quote">
+            <div className="hq-amt"><span>{t("Amount")}</span><b>{inr(quoteTotal(p))} <small>{t("incl. GST")}</small></b>{p.quote?.validTill && <small>{t('Valid till')} {fmtDate(p.quote.validTill)}</small>}</div>
             <button className="btn hero-btn" onClick={() => setM({ t: 'quote', p })}>{t("View proposal")}</button>
             {quoteAccepted(p) ? <span className="hero-note">✓ {t('Acceptance sent — we will confirm your order')}</span> : <button className="btn hero-btn accept" onClick={() => setM({ t: 'accept', p })}>✍️ {t('Accept quotation')}</button>}
           </div>

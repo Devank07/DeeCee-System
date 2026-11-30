@@ -1142,3 +1142,15 @@ input.need { border-color: #e8a317; background: #fffaf0; }
   .alert-bar .alert-text { flex: 1 1 calc(100% - 40px); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .alert-bar .btn.sm { padding: 5px 10px; font-size: 12px; }
 }
+/* portal hero: no text spilling out of its box on narrow phones */
+.hero-k { overflow-wrap: anywhere; }
+.hero-now > div { min-width: 0; }
+.hero-now b { overflow-wrap: anywhere; }
+.hero-quote { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.hero-quote .hq-amt { grid-column: 1 / -1; }
+.hero-quote .hq-amt b { font-size: 22px; }
+.hero-quote .hq-amt > small { opacity: 0.8; }
+.hero-quote .hero-btn { align-self: stretch; width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding: 10px 12px; }
+.hero-quote .hero-note { grid-column: 1 / -1; }
+@media (max-width: 340px) { .hero-quote { grid-template-columns: 1fr; } }
+.quick button { justify-content: flex-start; min-height: 104px; }

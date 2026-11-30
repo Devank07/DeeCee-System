@@ -5,6 +5,7 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'Valid till': 'मान्य तक',
   'Reference no. from your bank / UPI / cheque': 'बैंक / UPI / चेक का रेफ़रेंस नंबर', 'Which lift, if you have more than one': 'कौन सी लिफ्ट, अगर एक से ज़्यादा हैं', 'Describe what is happening': 'बताइए क्या हो रहा है', 'What is the problem, or what help do you need?': 'क्या समस्या है, या क्या मदद चाहिए?', 'Parts used, with quantity': 'लगाए गए पार्ट्स, गिनती के साथ',
   'My tasks': 'मेरे काम', 'Tomorrow': 'कल', 'Done ✓': 'हो गया ✓', 'Re-opened': 'फिर से खोला',
   'Your login is not linked to a staff record yet. Ask the office to link it in Settings → Users.': 'आपका लॉगिन अभी किसी स्टाफ रिकॉर्ड से जुड़ा नहीं है। ऑफिस से Settings → Users में जुड़वाएं।',

@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.2', date: '2026-11-30', items: [
+    'Client portal: the quotation card no longer squeezes the quotation number into the amount on phones — it shows the amount (with “valid till” date) on its own line and two equal buttons below',
+  ] },
   { v: '2.7.1', date: '2026-11-30', items: [
     'Every empty box now says what to type in it (e.g. “Client’s full name or company name”, “Width in mm”) instead of showing sample data — new quotation form first, and the rest of the app too',
     'List boxes in the quotation (building type, machine, doors, finishes…) say “Pick from the list or type your own”',
