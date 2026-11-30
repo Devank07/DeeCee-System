@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useCol, Modal, Field, Select, useForm, act, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, queryOnce, nextNumber, postActivity, getOne, inc, me } from '../data';
 import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin, payRefInfo } from '../constants';
+import { looksSame, invoiceReceived, livePay } from '../payments';
 import { today, addDays, calcTotals, num, inr, sum, fmtDate } from '../utils';
 import { milestoneStatus } from '../workflow';
 import { hasAny } from '../roles';
@@ -75,6 +76,7 @@ export function InvoiceForm({ initial = {}, onClose, onSaved }) {
       onSaved?.(id, data);
     } else {
       data.number = await nextNumber('INV');
+      data.paid = Math.min(num(data.paid), t.total); // money already received on this milestone counts towards the new invoice
       const nid = await act(() => addDoc('invoices', data, data.number), 'Invoice created');
       postActivity({ projectId: data.projectId || null, clientId: data.clientId, text: `Invoice ${data.number} raised for ${inr(t.total)}.`, visibleToClient: true, kind: 'billing' });
       onSaved?.(nid, data);
@@ -109,9 +111,19 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
   const { f, bind, setF } = useForm({ amount: invoice ? invBal : msDefault, date: today(), mode: PAY_MODES[0], ref: '', milestone: startMs, ...Object.fromEntries(Object.entries(prefill || {}).filter(([, v]) => v !== undefined && v !== '' && v !== null)) });
   const needsAdvance = project && !project.advance?.confirmed;
   const [confirmAdv, setConfirmAdv] = useState(confirmDefault ?? (needsAdvance && Number(startMs) === 0));
+  // Safety checks: more than the order value, more than the invoice balance, or the same money entered twice
+  const [sure, setSure] = useState(false);
+  const amtNow = num(f.amount);
+  const orderValue = num(project?.contractValue);
+  const receivedSoFar = sum(payments, 'amount');
+  const overOrder = orderValue > 0 && amtNow > 0 && receivedSoFar + amtNow > orderValue + 1;
+  const overInv = invoice && amtNow > invBal + 1;
+  const dup = amtNow > 0 ? payments.find((x) => looksSame({ id: '_new', amount: amtNow, date: f.date, ref: f.ref, projectId: project?.id || invoice?.projectId || null, clientId: project?.clientId || invoice?.clientId }, x)) : null;
+  const risky = overOrder || overInv || !!dup;
   const save = async () => {
     const amt = num(f.amount);
     if (amt <= 0) return act(async () => { throw new Error('Enter the amount received'); });
+    if (risky && !sure) return act(async () => { throw new Error('Please check the warning in red and tick the box if this payment is correct'); });
     const ms = f.milestone === '' || f.milestone == null ? null : Number(f.milestone);
     const invId = invoice?.id || (ms != null ? msList[ms]?.invoiceId : null) || null;
     await act(async () => {
@@ -147,6 +159,14 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
         <Field label="Mode"><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
         <Field label={f.mode === 'Cash' ? 'Receipt no. (optional)' : payRefInfo(f.mode).label.replace(' (optional)', '') + (payRefInfo(f.mode).need ? '' : ' (optional)')}><input {...bind('ref')} placeholder={f.mode === 'Cash' ? 'Cash receipt number, if any' : payRefInfo(f.mode).hint} /></Field>
       </div>
+      {risky && (
+        <div className="note red pay-warn">
+          {dup && <p><b>Already recorded?</b> {inr(dup.amount)} on {fmtDate(dup.date)} by {dup.mode}{dup.ref ? ' · ' + dup.ref : ''} is already entered for this {project ? 'order' : 'client'}. Don't enter the same money twice.</p>}
+          {overOrder && <p><b>More than the order value.</b> Order value {inr(orderValue)}, already received {inr(receivedSoFar)} — this would make it {inr(receivedSoFar + amtNow)}.</p>}
+          {overInv && <p><b>More than this invoice's balance</b> ({inr(invBal)}).</p>}
+          <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I have checked — this is a new, separate payment and the amount is correct</label>
+        </div>
+      )}
       {needsAdvance && (
         <label className="check strong"><input type="checkbox" checked={confirmAdv} onChange={(e) => setConfirmAdv(e.target.checked)} /> This confirms the advance — release the order to the Drawing and Material teams</label>
       )}
@@ -154,12 +174,21 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
   );
 }
 
+/* After a payment is revoked or deleted, set the invoice's "received" from the payments that remain */
+async function recalcInvoice(invId) {
+  const inv = invId && await getOne('invoices', invId);
+  if (!inv) return;
+  const pays = (await queryOnce('payments', [['clientId', '==', inv.clientId]])).filter(livePay);
+  await updateDoc('invoices', inv.id, { paid: Math.min(num(inv.total), invoiceReceived(inv, pays)) }, inv.number);
+}
+
 /* -------- Admin: delete a payment (reverses invoice "received" and, if asked, the advance) -------- */
 async function removePayment(pay) {
   await deleteDoc('payments', pay.id, `${inr(pay.amount)} · ${pay.clientName || ''} ${pay.invoiceNumber || pay.projectCode || ''}`.trim());
-  if (pay.invoiceId && pay.status !== 'Reversed') {
-    const inv = await getOne('invoices', pay.invoiceId);
-    if (inv) await updateDoc('invoices', inv.id, { paid: inc(-num(pay.amount)) }, inv.number);
+  if (pay.status !== 'Reversed') {
+    let invId = pay.invoiceId;
+    if (!invId && pay.projectId && pay.milestone != null) invId = (await getOne('projects', pay.projectId))?.milestones?.[pay.milestone]?.invoiceId;
+    await recalcInvoice(invId);
   }
 }
 
@@ -221,8 +250,8 @@ export function DeleteInvoice({ inv, onClose, onDeleted }) {
 }
 
 /* -------- Revoke (reverse) a payment: cheque bounced, transfer failed, entered twice. Kept on record, removed from totals. -------- */
-export function RevokePayment({ payment: pay, onClose }) {
-  const [reason, setReason] = useState('Cheque bounced');
+export function RevokePayment({ payment: pay, onClose, defaultReason = 'Cheque bounced' }) {
+  const [reason, setReason] = useState(defaultReason);
   const [proj, setProj] = useState(undefined);
   const [undoAdv, setUndoAdv] = useState(false);
   React.useEffect(() => {
@@ -237,7 +266,8 @@ export function RevokePayment({ payment: pay, onClose }) {
     if (!reason.trim()) return act(async () => { throw new Error('Enter a reason'); });
     await act(async () => {
       await updateDoc('payments', pay.id, { status: 'Reversed', reversedReason: reason.trim(), reversedAt: Date.now(), reversedBy: me()?.name || '' }, `Reversed ${inr(pay.amount)} · ${pay.clientName || ''}`);
-      if (pay.invoiceId) { const inv = await getOne('invoices', pay.invoiceId); if (inv) await updateDoc('invoices', inv.id, { paid: inc(-num(pay.amount)) }, inv.number); }
+      const msInv = !pay.invoiceId && proj && pay.milestone != null ? proj.milestones?.[pay.milestone]?.invoiceId : null;
+      await recalcInvoice(pay.invoiceId || msInv);
       if (proj && undoAdv && proj.advance?.confirmed) await updateDoc('projects', proj.id, { advance: { confirmed: false } }, proj.code);
       await postActivity({ projectId: pay.projectId || null, clientId: pay.clientId, text: `Payment of ${inr(pay.amount)} dated ${fmtDate(pay.date)} was reversed (${reason.trim()}).`, visibleToClient: true, kind: 'billing' });
     }, 'Payment reversed');

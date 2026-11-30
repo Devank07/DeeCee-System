@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, PrintDoc, PrintFrame, useSettings, ProgressBar, toast, WaIcon } from '../ui';
 import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
 import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords } from '../utils';
+import { invoiceReceived } from '../payments';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
 import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo } from '../constants';
 import { invStatus } from './Billing';
@@ -61,8 +62,10 @@ export default function Portal({ user }) {
   const projects = useMemo(() => all.filter((p) => !['Lost', 'Cancelled'].includes(p.status) && (p.orderConfirmedAt || quoteTotal(p) > 0))
     .sort((a, b) => (a.status === 'Order' ? 0 : a.status === 'Enquiry' ? 1 : 2) - (b.status === 'Order' ? 0 : b.status === 'Enquiry' ? 1 : 2) || (b.orderConfirmedAt || 0) - (a.orderConfirmedAt || 0)), [all]);
   const orders = projects.filter((p) => ['Order', 'Completed', 'On Hold'].includes(p.status));
-  const invoices = useCol('invoices', [['clientId', '==', cid]]).filter((i) => i.status !== 'Cancelled');
   const payments = useCol('payments', [['clientId', '==', cid]]);
+  // an invoice also counts money already paid on the same order stage
+  const invoices = useCol('invoices', [['clientId', '==', cid]]).filter((i) => i.status !== 'Cancelled')
+    .map((i) => ({ ...i, paid: Math.max(num(i.paid), Math.min(num(i.total), invoiceReceived(i, payments))) }));
   const amcs = useCol('amcs', [['clientId', '==', cid]]);
   const complaints = useCol('complaints', [['clientId', '==', cid]]);
   const visits = useCol('visits', [['clientId', '==', cid]]);
@@ -150,8 +153,9 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
         : { tone: p.site?.status === 'Not ready' ? 'red' : 'amber', title: 'Get your site ready', text: p.site?.status === 'Not ready' ? `Our team found: ${p.site?.notes || 'some work pending'}` : 'Shaft, pit, hook, openings & power', btn: 'Site is ready', go: () => setM({ t: 'site', p }) });
     }
   }
-  invoices.filter((i) => num(i.total) - num(i.paid) > 0.5 && (!p || !i.projectId || i.projectId === p.id)).slice(0, 2).forEach((i) => todos.push(
-    pending('payment', (r) => r.invoiceId === i.id)
+  const orderPaidUp = (pid) => { const o = projects.find((x) => x.id === pid); return o && num(o.contractValue) > 0 && sum(payments.filter((x) => x.projectId === pid), 'amount') >= num(o.contractValue) - 1; };
+  invoices.filter((i) => num(i.total) - num(i.paid) > 0.5 && (!p || !i.projectId || i.projectId === p.id) && !(i.projectId && orderPaidUp(i.projectId))).slice(0, 2).forEach((i) => todos.push(
+    pending('payment', (r) => r.invoiceId === i.id || (i.projectId && r.projectId === i.projectId && i.milestone != null && r.milestone === Number(i.milestone)))
       ? { tone: 'grey', title: `Payment details sent for ${i.number}`, text: 'Being confirmed by accounts.' }
       : { tone: invStatus(i) === 'Overdue' ? 'red' : 'amber', title: `Invoice ${i.number} — ${inr(num(i.total) - num(i.paid))} due`, text: i.dueDate ? 'Due ' + fmtDate(i.dueDate) : '', btn: 'Pay / send details', go: () => setM({ t: 'payment', invoiceId: i.id, projectId: i.projectId, amount: num(i.total) - num(i.paid) }) }));
   complaints.filter((c) => ['Resolved', 'Closed'].includes(c.status) && !c.rating && c.resolvedAt && Date.now() - c.resolvedAt < 30 * 86400000).slice(0, 1).forEach((c) => todos.push({ tone: 'blue', title: 'How did we do?', text: `Rate the fix for “${c.issue}”`, btn: 'Rate', go: () => setM({ t: 'rate', col: 'complaints', doc: c }) }));

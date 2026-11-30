@@ -328,7 +328,7 @@ function ClientTab({ id, user }) {
       {modal?.t === 'revpay' && <RevokePayment payment={modal.pay} onClose={close} />}
       {modal?.t === 'pay' && <PaymentForm project={p} milestone={modal.milestone} confirmAdvance={modal.confirmAdvance} prefill={modal.prefill} onSaved={modal.req ? () => updateDoc('clientRequests', modal.req.id, { status: 'Done', doneAt: Date.now(), doneBy: me()?.name || '', reply: 'Payment received and recorded. Thank you!' }) : undefined} onClose={close} />}
       {modal?.t === 'invoice' && <InvoiceForm onClose={close}
-        initial={{ clientId: p.clientId, projectId: p.id, milestone: modal.i, placeOfSupply: p.siteState || '', items: [{ desc: `${modal.m.name} (${modal.m.percent}%) — ${p.title}`, hsn: company.hsnSupply || '', qty: 1, rate: Math.round((num(modal.m.amount) / 1.18) * 100) / 100 }], gstRate: 18 }}
+        initial={{ clientId: p.clientId, projectId: p.id, milestone: modal.i, paid: sum(payments.filter((x) => x.milestone === modal.i && !x.invoiceId), 'amount'), placeOfSupply: p.siteState || '', items: [{ desc: `${modal.m.name} (${modal.m.percent}%) — ${p.title}`, hsn: company.hsnSupply || '', qty: 1, rate: Math.round((num(modal.m.amount) / 1.18) * 100) / 100 }], gstRate: 18 }}
         onSaved={(iid) => updateDoc('projects', p.id, { milestones: p.milestones.map((x, j) => (j === modal.i ? { ...x, invoiceId: iid } : x)) }, p.code)} />}
       {modal?.t === 'drawing' && <FileUpload project={p} kind="Drawing" nextRev={nextRev} onClose={close} onDone={async ({ rev, visibleToClient, shareWithTeam }) => {
         await updateDoc('projects', p.id, { drawing: { status: 'Issued', rev, at: Date.now(), by: me()?.name || '' } }, p.code);

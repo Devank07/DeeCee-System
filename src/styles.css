@@ -1154,3 +1154,9 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .hero-quote .hero-note { grid-column: 1 / -1; }
 @media (max-width: 340px) { .hero-quote { grid-template-columns: 1fr; } }
 .quick button { justify-content: flex-start; min-height: 104px; }
+.pay-warn p { margin: 0 0 6px; }
+.pay-warn .check { margin-top: 4px; font-weight: 600; }
+.pc-block { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pc-block:last-child { border-bottom: 0; }
+.pc-pay { gap: 10px; }
+.link-like { cursor: pointer; color: var(--accent); }

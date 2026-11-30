@@ -1,5 +1,6 @@
 import { ClientNo, Phone } from '../clientRef';
 import CaExport from './CaExport';
+import PaymentCheck, { usePaymentProblems } from './PaymentCheck';
 import { AmcBillsDue } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, act, go, Badge, Tabs, PrintDoc, useSettings, Stat, Note } from '../ui';
@@ -18,7 +19,7 @@ export const invStatus = (i) => {
 const live = (i) => i.status !== 'Cancelled';
 
 export default function Billing({ user, params }) {
-  const tab = ['payments', 'receivables', 'orders', 'ca'].includes(params[0]) ? params[0] : 'invoices';
+  const tab = ['payments', 'receivables', 'orders', 'ca', 'check'].includes(params[0]) ? params[0] : 'invoices';
   const invoices = useCol('invoices');
   const payments = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'] });
   const payList = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'], withReversed: true });
@@ -28,6 +29,7 @@ export default function Billing({ user, params }) {
   const canWrite = hasAny(user, 'accounts');
   const admin = isAdminU(user);
   const [delPay, setDelPay] = useState(null);
+  const problems = usePaymentProblems(true).count;
   const due = invoices.filter((i) => live(i) && invStatus(i) !== 'Paid');
   const month = today().slice(0, 7);
   return (
@@ -39,7 +41,8 @@ export default function Billing({ user, params }) {
         <Stat label="Invoiced this month" value={inr(sum(invoices.filter((i) => live(i) && (i.date || '').startsWith(month)), 'total'))} />
         <Stat label="Received this month" value={inr(sum(payments.filter((p) => (p.date || '').startsWith(month)), 'amount'))} tone="green" />
       </div>
-      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'ca', label: 'Export for CA / Tally' }]} />
+      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `⚠ Check payments (${problems})` : 'Check payments' }]} />
+      {problems > 0 && tab !== 'check' && <Note tone="red"><b>{problems} payment problem{problems > 1 ? 's' : ''} found</b> — money entered twice, an order paid more than its value, or an invoice showing the wrong balance. <button className="link" onClick={() => go('billing/check')}>Check and fix ›</button></Note>}
       {tab === 'invoices' && <AmcBillsDue user={user} compact />}
       {tab === 'invoices' && (
         <Card pad={false}>
@@ -80,6 +83,7 @@ export default function Billing({ user, params }) {
       {tab === 'orders' && <OrderBalances />}
       {tab === 'receivables' && <Receivables invoices={invoices.filter(live)} />}
       {tab === 'ca' && <CaExport />}
+      {tab === 'check' && <PaymentCheck canWrite={canWrite} admin={admin} />}
       {newInv && <InvoiceForm onClose={() => setNewInv(false)} onSaved={(id) => go('billing/invoices/' + id)} />}
       {openId && <InvoiceView id={openId} canWrite={canWrite} admin={admin} onClose={() => go('billing/invoices')} />}
       {delPay && <DeletePayment payment={delPay} onClose={() => setDelPay(null)} />}

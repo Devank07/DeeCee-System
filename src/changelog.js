@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.4', date: '2026-11-30', items: [
+    'Fixed: an invoice raised for an order stage that was already paid showed the full amount as due (the earlier payment was not counted). New invoices now count it, and the client portal no longer asks a client to pay what they have already paid',
+    'Recording a payment now warns — and needs a tick — if the same amount was already entered for the order (same reference or within 10 days), if it would take the order above its value, or if it is more than the invoice balance',
+    'New Billing → Check payments: lists money entered twice, orders paid more than their value and invoices showing the wrong balance, with Revoke and Fix buttons. A red note appears on Billing when something needs checking',
+    'Revoking or deleting a payment now re-works the invoice balance from the payments that remain',
+  ] },
   { v: '2.7.3', date: '2026-11-30', items: [
     'Payments: the reference box now changes with the mode — UTR no. for bank transfer, UPI transaction ID, cheque no. — and Cash needs no reference (client portal only asks who took the cash, optional; office form asks for a receipt no., optional)',
   ] },
