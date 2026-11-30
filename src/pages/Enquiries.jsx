@@ -138,7 +138,7 @@ export function EnquiryStatus({ p, onClose }) {
         <Field label="Call notes" span={2}><textarea rows={3} {...bind('notes')} /></Field>
       </div>
       <label className="check"><input type="checkbox" checked={f.lost} onChange={(e) => bind('lost').onChange({ target: { value: e.target.checked } })} /> Client did not go ahead — mark as lost</label>
-      {f.lost && <Field label="Reason"><input {...bind('lostReason')} placeholder="Price, went with competitor, project dropped…" /></Field>}
+      {f.lost && <Field label="Reason"><input {...bind('lostReason')} placeholder="Why the client did not go ahead" /></Field>}
     </Modal>
   );
 }

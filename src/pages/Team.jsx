@@ -86,7 +86,7 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
       {f.id && (isAdminU(user) || f.byUid === user.id) && <button className="btn ghost danger" onClick={() => act(() => updateDoc('tasks', f.id, { status: 'Done', doneAt: Date.now(), cancelled: true }, f.title), 'Closed').then(onClose)}>Close task</button>}
       <span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>{f.id ? 'Save' : 'Give task'}</button></>}>
       <div className="form-grid">
-        <Field label="Task *" span={2}><input {...bind('title')} autoFocus placeholder="e.g. Call Mr. Gupta about site readiness" /></Field>
+        <Field label="Task *" span={2}><input {...bind('title')} autoFocus placeholder="What needs to be done" /></Field>
         <Field label="Who should do it *"><Select options={staff.map((s) => ({ value: s.id, label: `${s.name}${s.department ? ' · ' + s.department : ''}` }))} {...bind('assigneeStaffId')} /></Field>
         <Field label="Due"><input type="date" {...bind('due')} /></Field>
         <Field label="Priority"><Select options={['Normal', 'High']} placeholder={false} {...bind('priority')} /></Field>

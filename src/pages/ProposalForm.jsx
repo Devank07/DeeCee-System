@@ -8,9 +8,9 @@ import {
   ORIGINS, LIFT_KINDS, DRIVE_KINDS, OPERATIONS, DOORS, COLORS, PANELS, CEILINGS, FLOORINGS, LOPCOP, BUILDING_TYPES, KEY_FEATURES, CLIENT_SCOPE,
 } from '../proposal';
 
-function Combo({ options, ...p }) {
+function Combo({ options, placeholder = 'Pick from the list or type your own', ...p }) {
   const id = useId();
-  return (<><input list={id} {...p} /><datalist id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist></>);
+  return (<><input list={id} placeholder={placeholder} {...p} /><datalist id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist></>);
 }
 
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
@@ -117,27 +117,27 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       {!editing && <div className="form-grid"><Field label="Existing client?" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="— No, this is a new client —" value={f.existingId} onChange={(e) => pickExisting(e.target.value)} /></Field></div>}
       {!editing && !existing && (
         <div className="form-grid">
-          <Field label="Client name (as printed) *" hint="e.g. MR. PRASHANT JAIN"><input {...b('name')} autoFocus /></Field>
-          <Field label="Phone *"><input {...b('phone')} inputMode="tel" /></Field>
-          <Field label="Contact person (if different)"><input {...b('contactPerson')} /></Field>
-          <Field label="Email"><input type="email" {...b('email')} /></Field>
-          <Field label="GSTIN (if any)"><input {...b('gstin')} /></Field>
+          <Field label="Client name (as printed) *" hint="Exactly as it should print on the quotation, with Mr. / Mrs. / M/s."><input {...b('name')} autoFocus placeholder="Client's full name or company name" /></Field>
+          <Field label="Phone *"><input {...b('phone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
+          <Field label="Contact person (if different)"><input {...b('contactPerson')} placeholder="Person we will deal with, if not the client" /></Field>
+          <Field label="Email"><input type="email" {...b('email')} placeholder="Client's email address" /></Field>
+          <Field label="GSTIN (if any)"><input {...b('gstin')} placeholder="15-character GST number — leave blank if none" /></Field>
         </div>
       )}
       <div className="form-grid">
-        <Field label="Building type"><Combo options={BUILDING_TYPES} {...bx('buildingType')} /></Field>
-        <Field label="Site address" span={2} hint="One line per row, as it should print"><textarea rows={2} {...b('siteAddress')} placeholder={'25A SHALIMAR ENCLAVE KAMLA NAGAR'} /></Field>
-        <Field label="City"><input value={f.siteCity} onChange={(e) => setF((s) => ({ ...s, siteCity: e.target.value, cityCode: s.cityCodeTouched ? s.cityCode : cityCode(e.target.value) }))} placeholder="AGRA" /></Field>
+        <Field label="Building type"><Combo options={BUILDING_TYPES} {...bx('buildingType')} placeholder="House, hospital, mall… pick or type" /></Field>
+        <Field label="Site address" span={2} hint="One line per row, as it should print"><textarea rows={2} {...b('siteAddress')} placeholder="House / plot no., colony, area — where the lift will be installed" /></Field>
+        <Field label="City"><input value={f.siteCity} onChange={(e) => setF((s) => ({ ...s, siteCity: e.target.value, cityCode: s.cityCodeTouched ? s.cityCode : cityCode(e.target.value) }))} placeholder="City of the site" /></Field>
         <Field label="State *"><Select options={STATE_NAMES} {...b('siteState')} /></Field>
-        <Field label="City code (for Ref No.)" hint={'Ref: ' + refPreview}><input value={f.cityCode} maxLength={4} onChange={(e) => setF((s) => ({ ...s, cityCode: e.target.value.toUpperCase(), cityCodeTouched: true }))} /></Field>
-        <Field label="Architect"><input {...bx('architect')} /></Field>
-        <Field label="Site supervisor"><input {...bx('siteSupervisor')} /></Field>
-        <Field label="Site visit (date / by)"><input {...bx('siteVisit')} /></Field>
+        <Field label="City code (for Ref No.)" hint={'Ref: ' + refPreview}><input value={f.cityCode} maxLength={4} onChange={(e) => setF((s) => ({ ...s, cityCode: e.target.value.toUpperCase(), cityCodeTouched: true }))} placeholder="Filled from the city — change if needed" /></Field>
+        <Field label="Architect"><input {...bx('architect')} placeholder="Architect's name, if any" /></Field>
+        <Field label="Site supervisor"><input {...bx('siteSupervisor')} placeholder="Person in charge at site, if any" /></Field>
+        <Field label="Site visit (date / by)"><input {...bx('siteVisit')} placeholder="Date of visit and who visited" /></Field>
         {!editing && <>
           <Field label="Enquiry source"><Select options={LEAD_SOURCES} placeholder={false} {...b('source')} /></Field>
           <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>
           <Field label="Sales person (signs page 1)"><Select options={staff.filter((s) => s.active !== false).map((s) => ({ value: s.id, label: s.name }))} {...b('salesBy')} /></Field>
-          <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client mentioned" /></Field>
+          <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client asked for or mentioned (not printed)" /></Field>
         </>}
       </div>
     </>,
@@ -147,13 +147,13 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Make"><Select options={ORIGINS} placeholder={false} {...bx('origin')} /></Field>
         <Field label="Lift type"><Select options={LIFT_KINDS} placeholder={false} {...bx('liftKind')} /></Field>
         <Field label="Drive"><Select options={DRIVE_KINDS} placeholder={false} {...bx('drive')} /></Field>
-        <Field label="No. of lifts"><input type="number" min="1" {...bx('lifts')} /></Field>
-        <Field label="Persons"><input type="number" value={f.x.persons} onChange={(e) => setF((s) => ({ ...s, x: { ...s.x, persons: e.target.value, capacityKg: kgForPersons(e.target.value) } }))} /></Field>
-        <Field label="Load (kg)" hint="68 kg per person"><input type="number" {...bx('capacityKg')} /></Field>
-        <Field label="Speed (mps)"><input {...bx('speed')} /></Field>
-        <Field label="Travel / rise (mtr)"><input {...bx('travel')} placeholder="9.3" /></Field>
-        <Field label="Floors"><input {...bx('floors')} placeholder="G+1+2" /></Field>
-        <Field label="Stops"><input type="number" {...bx('stops')} /></Field>
+        <Field label="No. of lifts"><input type="number" min="1" {...bx('lifts')} placeholder="How many lifts" /></Field>
+        <Field label="Persons"><input type="number" value={f.x.persons} onChange={(e) => setF((s) => ({ ...s, x: { ...s.x, persons: e.target.value, capacityKg: kgForPersons(e.target.value) } }))} placeholder="Passengers" /></Field>
+        <Field label="Load (kg)" hint="Filled from persons (68 kg each)"><input type="number" {...bx('capacityKg')} placeholder="Load in kg" /></Field>
+        <Field label="Speed (mps)"><input {...bx('speed')} placeholder="Metres per second" /></Field>
+        <Field label="Travel / rise (mtr)"><input {...bx('travel')} placeholder="Lowest to top floor, in metres" /></Field>
+        <Field label="Floors"><input {...bx('floors')} placeholder="Floors served, written as G+…" /></Field>
+        <Field label="Stops"><input type="number" {...bx('stops')} placeholder="Number of stops" /></Field>
         <Field label="Openings" span={2}><Combo options={['All Openings on same side', 'Front & rear openings', 'Front & side openings']} {...bx('openings')} /></Field>
         <Field label="Machine" span={2}><Combo options={['2.8 KW Gearless Traction Machine (Sharp/Techtronic)', '3.7 KW Gearless Traction Machine (Sharp/Techtronic)', '5.5 KW Gearless Traction Machine (Montanari)', '7.5 KW Geared Traction Machine']} {...bx('machine')} /></Field>
         <Field label="Drive & control"><Combo options={['Microprocessor with V3F Drive']} {...bx('control')} /></Field>
@@ -161,31 +161,31 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       </div>
       <h4 className="section-title">Required shaft sizes (mm)</h4>
       <div className="form-grid four">
-        <Field label="Hoistway width"><input type="number" {...bx('shaftW')} placeholder="1550" /></Field>
-        <Field label="Hoistway depth"><input type="number" {...bx('shaftD')} placeholder="1550" /></Field>
-        <Field label="Pit depth"><input type="number" {...bx('pit')} /></Field>
-        <Field label="Overhead"><input type="number" {...bx('overhead')} /></Field>
+        <Field label="Hoistway width"><input type="number" {...bx('shaftW')} placeholder="Width in mm" /></Field>
+        <Field label="Hoistway depth"><input type="number" {...bx('shaftD')} placeholder="Depth in mm" /></Field>
+        <Field label="Pit depth"><input type="number" {...bx('pit')} placeholder="Depth in mm" /></Field>
+        <Field label="Overhead"><input type="number" {...bx('overhead')} placeholder="Height in mm" /></Field>
         <Field label="Overhead note"><Combo options={['Top Slab', 'Below Machine Room']} {...bx('overheadNote')} /></Field>
       </div>
     </>,
     /* 3 — car & finish */
     <>
       <div className="form-grid four">
-        <Field label="Car width (mm)"><input type="number" {...bx('carW')} placeholder="1000" /></Field>
-        <Field label="Car depth (mm)"><input type="number" {...bx('carD')} placeholder="1100" /></Field>
-        <Field label="Car height (mm)"><input type="number" {...bx('carH')} /></Field>
+        <Field label="Car width (mm)"><input type="number" {...bx('carW')} placeholder="Inside width, mm" /></Field>
+        <Field label="Car depth (mm)"><input type="number" {...bx('carD')} placeholder="Inside depth, mm" /></Field>
+        <Field label="Car height (mm)"><input type="number" {...bx('carH')} placeholder="Inside height, mm" /></Field>
         <span />
-        <Field label="Clear entrance width"><input type="number" {...bx('entW')} /></Field>
-        <Field label="Clear entrance height"><input type="number" {...bx('entH')} /></Field>
+        <Field label="Clear entrance width"><input type="number" {...bx('entW')} placeholder="Door clear width, mm" /></Field>
+        <Field label="Clear entrance height"><input type="number" {...bx('entH')} placeholder="Door clear height, mm" /></Field>
         <Field label="Door operation / type" span={2}><Combo options={DOORS} {...bx('door')} /></Field>
         <Field label="Lift colour (car + doors)"><Combo options={COLORS} {...bx('color')} /></Field>
         <Field label="Car panels" span={2}><Combo options={PANELS} {...bx('panels')} /></Field>
         <Field label="LOP / COP"><Combo options={LOPCOP} {...bx('lopcop')} /></Field>
         <Field label="False ceiling" span={2}><Combo options={CEILINGS} {...bx('ceiling')} /></Field>
         <Field label="Flooring" span={2}><Combo options={FLOORINGS} {...bx('flooring')} /></Field>
-        <Field label="Flooring note" span={4}><input {...bx('flooringNote')} /></Field>
-        <Field label="Main power supply" span={2}><input {...bx('powerMain')} /></Field>
-        <Field label="Lighting supply" span={2}><input {...bx('powerLight')} /></Field>
+        <Field label="Flooring note" span={4}><input {...bx('flooringNote')} placeholder="Anything extra about the flooring (optional)" /></Field>
+        <Field label="Main power supply" span={2}><input {...bx('powerMain')} placeholder="Phase, voltage and frequency needed" /></Field>
+        <Field label="Lighting supply" span={2}><input {...bx('powerLight')} placeholder="Supply needed for cabin lights & fan" /></Field>
       </div>
       <h4 className="section-title">Key features — untick any that are not included (they won't be printed)</h4>
       <Checks list={KEY_FEATURES} value={f.x.features} onChange={(v) => setX('features', v)} />
@@ -196,18 +196,18 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       <LineItems items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={(v) => set('discount', v)} defaultHsn={company.hsnSupply || ''} />
       <p className="muted small">Printed as: {inr(sub)} + GST {f.gstRate}% extra · Total with GST {inr(total)}</p>
       <div className="form-grid">
-        <Field label="Note after GST line" span={2}><input {...bx('freightNote')} /></Field>
+        <Field label="Note after GST line" span={2}><input {...bx('freightNote')} placeholder="Printed under the price (freight, unloading…)" /></Field>
         <Field label="Quotation valid till"><input type="date" {...b('validTill')} /></Field>
-        <Field label="Delivery timeline"><input {...bx('delivery')} /></Field>
-        <Field label="AMC without material (% per year)"><input type="number" {...bx('amcWithout')} /></Field>
-        <Field label="Comprehensive AMC (% per year)"><input type="number" {...bx('amcComp')} /></Field>
+        <Field label="Delivery timeline"><input {...bx('delivery')} placeholder="Time from advance / drawing approval to delivery" /></Field>
+        <Field label="AMC without material (% per year)"><input type="number" {...bx('amcWithout')} placeholder="% of lift cost" /></Field>
+        <Field label="Comprehensive AMC (% per year)"><input type="number" {...bx('amcComp')} placeholder="% of lift cost" /></Field>
       </div>
       <h4 className="section-title">Payment terms {Math.round(payTotal) !== 100 && <span className="danger-text small">(total {payTotal}% — must be 100%)</span>}</h4>
       <table className="lines-table"><tbody>
         {(f.x.payTerms || []).map((t, i) => (
           <tr key={i}>
-            <td style={{ width: 90 }}><input type="number" className="r" value={t.percent} onChange={(e) => setX('payTerms', f.x.payTerms.map((y, j) => (j === i ? { ...y, percent: e.target.value } : y)))} /></td>
-            <td><input value={t.label} onChange={(e) => setX('payTerms', f.x.payTerms.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))} /></td>
+            <td style={{ width: 90 }}><input type="number" className="r" placeholder="%" value={t.percent} onChange={(e) => setX('payTerms', f.x.payTerms.map((y, j) => (j === i ? { ...y, percent: e.target.value } : y)))} /></td>
+            <td><input placeholder="When this part is paid" value={t.label} onChange={(e) => setX('payTerms', f.x.payTerms.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))} /></td>
             <td style={{ width: 36 }}><button className="icon-btn" onClick={() => setX('payTerms', f.x.payTerms.filter((_, j) => j !== i))}>✕</button></td>
           </tr>
         ))}
@@ -216,9 +216,9 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       <h4 className="section-title">Client scope — untick anything DeeCee will do instead (it won't be printed)</h4>
       <Checks list={CLIENT_SCOPE} value={f.x.clientScope} onChange={(v) => setX('clientScope', v)} />
       <div className="form-grid">
-        <Field label="Warranty & maintenance (one per line)"><textarea rows={2} value={(f.x.warranty || []).join('\n')} onChange={(e) => setX('warranty', e.target.value.split('\n'))} /></Field>
-        <Field label="Our scope (one per line)"><textarea rows={3} value={(f.x.ourScope || []).join('\n')} onChange={(e) => setX('ourScope', e.target.value.split('\n'))} /></Field>
-        <Field label="Important terms & conditions (one per line)" span={2}><textarea rows={5} value={(f.x.terms || []).join('\n')} onChange={(e) => setX('terms', e.target.value.split('\n'))} /></Field>
+        <Field label="Warranty & maintenance (one per line)"><textarea rows={2} placeholder="Each warranty point on its own line" value={(f.x.warranty || []).join('\n')} onChange={(e) => setX('warranty', e.target.value.split('\n'))} /></Field>
+        <Field label="Our scope (one per line)"><textarea rows={3} placeholder="What DeeCee will do, one point per line" value={(f.x.ourScope || []).join('\n')} onChange={(e) => setX('ourScope', e.target.value.split('\n'))} /></Field>
+        <Field label="Important terms & conditions (one per line)" span={2}><textarea rows={5} placeholder="Each term on its own line" value={(f.x.terms || []).join('\n')} onChange={(e) => setX('terms', e.target.value.split('\n'))} /></Field>
       </div>
     </>,
   ];

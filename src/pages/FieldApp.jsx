@@ -212,7 +212,7 @@ function SiteScreen({ id, teamId }) {
 
       <section className="tech-sec">
         <h3>{t("Message to office")}</h3>
-        <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Material short, client issue, help needed…" />
+        <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("What is the problem, or what help do you need?")} />
         <button className="btn ghost wide" onClick={post}>{t("Send to office")}</button>
         <ActivityFeed items={acts} showFlags={false} limit={15} />
       </section>
@@ -295,7 +295,7 @@ function JobScreen({ id, me, isTech }) {
       <section className="tech-sec">
         <h3>{t("Work done")}</h3>
         <textarea rows={4} disabled={done} value={nt} onChange={(e) => setNotes(e.target.value)} placeholder="What did you check / repair? Anything the office should know?" />
-        <input disabled={done} value={pt} onChange={(e) => setParts(e.target.value)} placeholder="Parts used (e.g. door roller × 2)" />
+        <input disabled={done} value={pt} onChange={(e) => setParts(e.target.value)} placeholder={t("Parts used, with quantity")} />
       </section>
 
       <section className="tech-sec">

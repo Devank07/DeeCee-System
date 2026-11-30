@@ -234,15 +234,15 @@ function Uploader({ cfg }) {
         <Field label="Category">
           <select value={cat} onChange={(e) => setCat(e.target.value)}>{cfg.categories.map((c) => <option key={c.k} value={c.k}>{c.n}</option>)}</select>
         </Field>
-        <Field label={mode === 'video' ? 'Title for this video (optional)' : 'Title for these photos (optional)'} hint="Shown to clients, e.g. “Gold mirror cabin, Jaipur”. Don't put client names here.">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Gold mirror cabin" />
+        <Field label={mode === 'video' ? 'Title for this video (optional)' : 'Title for these photos (optional)'} hint="Shown to clients. Don't put client names here.">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Short name clients will see" />
         </Field>
         <Field label="Colour / finish (optional)" hint="Shown as a coloured tag; clients can filter by it.">
           <div className="fin-pick">
             {FINISHES.map((f) => <button key={f.k} type="button" className={finish === f.k ? 'on' : ''} style={finish === f.k ? { background: f.c, color: f.t, borderColor: f.c } : undefined} onClick={() => setFinish(finish === f.k ? '' : f.k)}><i className="fin-dot" style={{ background: f.c }} />{f.n}</button>)}
           </div>
         </Field>
-        <Field label="Description (optional)" hint="Shown under the photo, e.g. “Hairline steel walls, mirror back panel, LED ceiling”.">
+        <Field label="Description (optional)" hint="Shown under the photo — describe the walls, back panel, ceiling and flooring.">
           <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} />
         </Field>
       </div>
@@ -297,7 +297,7 @@ function VideoAdder({ cfg, cat, title, finish, desc, onAdded }) {
   return (
     <div className="vid-add">
       <Field label="Google Drive or YouTube link" hint={v ? (v.provider === 'drive' ? '✓ Google Drive video — make sure it is shared as “Anyone with the link”.' : '✓ YouTube video — Unlisted videos work too.') : 'Paste the link here.'}>
-        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/file/d/…  or  https://youtu.be/…" inputMode="url" />
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste the Google Drive or YouTube link" inputMode="url" />
       </Field>
       {link.trim() && !v && <Note tone="red">This doesn't look like a Google Drive or YouTube video link.</Note>}
       {v && (
@@ -345,8 +345,8 @@ function PickBar({ picking, setPicking, photos }) {
     {ask && (
       <Modal title={picking.set ? 'Update selection' : 'New client selection'} onClose={() => setAsk(false)}
         footer={<><button className="btn ghost" onClick={() => setAsk(false)}>Back</button><button className="btn" disabled={!name.trim()} onClick={saveSet}>{picking.set ? 'Save' : 'Create link'}</button></>}>
-        <Field label="Selection name" hint="The client sees this as the heading, e.g. “Home lift options for Mr. Sharma”.">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Home lift options for Mr. Sharma" />
+        <Field label="Selection name" hint="The client sees this as the heading.">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Heading for this client's selection" />
         </Field>
       </Modal>
     )}
@@ -437,7 +437,7 @@ function Settings({ cfg, photos }) {
   return (
     <Card title="Categories & settings" actions={<button className="btn sm" onClick={save}>Save</button>}>
       <div className="form-grid">
-        <Field label="WhatsApp number for enquiries" hint="With country code, e.g. 91 98372 21980. Client shortlists are sent here.">
+        <Field label="WhatsApp number for enquiries" hint="With country code 91 in front. Client shortlists are sent here.">
           <input value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
         </Field>
         <Field label="Intro text on the gallery">
@@ -450,7 +450,7 @@ function Settings({ cfg, photos }) {
         {f.categories.map((c, i) => (
           <div key={c.k + i} className="gal-cat-row">
             <div className="row gap"><button className="btn ghost sm" onClick={() => move(i, -1)} aria-label="Move up">↑</button><button className="btn ghost sm" onClick={() => move(i, 1)} aria-label="Move down">↓</button></div>
-            <input value={c.n} placeholder="Name, e.g. Cabin interiors" onChange={(e) => setCat(i, { n: e.target.value })} aria-label="Category name" />
+            <input value={c.n} placeholder="Category name" onChange={(e) => setCat(i, { n: e.target.value })} aria-label="Category name" />
             <input value={c.p} placeholder="Code" onChange={(e) => setCat(i, { p: e.target.value.toUpperCase() })} aria-label="Code prefix" className="gal-prefix" />
             <input value={c.d} placeholder="Short description for clients" onChange={(e) => setCat(i, { d: e.target.value })} aria-label="Description" />
             <span className="muted small gal-used">{used(c.k)} photos</span>

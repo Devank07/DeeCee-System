@@ -589,7 +589,7 @@ function PaymentProof({ user, orders, invoices, payments, preset, onClose }) {
         <Field label={t("Amount paid (₹)")}><input type="number" inputMode="decimal" {...bind('amount')} /></Field>
         <Field label={t("Date paid")}><input type="date" {...bind('date')} /></Field>
         <Field label={t("Paid by")}><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
-        <Field label={t("UTR / cheque / UPI ref.")}><input {...bind('ref')} placeholder="e.g. UTR 4321…" /></Field>
+        <Field label={t("UTR / cheque / UPI ref.")}><input {...bind('ref')} placeholder={t('Reference no. from your bank / UPI / cheque')} /></Field>
         <Field label={t("Screenshot / cheque photo (optional)")} span={2}><ImagePicker images={images} setImages={setImages} max={2} label="Add" /></Field>
         <Field label={t("Note (optional)")} span={2}><input {...bind('text')} /></Field>
       </div>
@@ -691,9 +691,9 @@ function RaiseComplaint({ user, amcs, projects, onClose }) {
   return (
     <Modal title={t("Report a lift problem")} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>{t("Submit")}</button></>}>
       <div className="form-grid">
-        <Field label={t("Which lift / location")}><input {...bind('liftRef')} placeholder="e.g. Tower A, Lift 1" /></Field>
+        <Field label={t("Which lift / location")}><input {...bind('liftRef')} placeholder={t('Which lift, if you have more than one')} /></Field>
         <Field label={t("How urgent?")}><Select options={['Normal', 'High', 'Critical (Trapped / Stuck)']} placeholder={false} {...bind('priority')} /></Field>
-        <Field label={t("What's the problem?")} span={2}><textarea rows={4} {...bind('issue')} placeholder="Describe what is happening" /></Field>
+        <Field label={t("What's the problem?")} span={2}><textarea rows={4} {...bind('issue')} placeholder={t('Describe what is happening')} /></Field>
         <Field label={t("Photo (optional)")} span={2}><ImagePicker images={images} setImages={setImages} max={2} /></Field>
         <Field label={t("Your phone number")} span={2}><input {...bind('contactPhone')} inputMode="tel" /></Field>
       </div>

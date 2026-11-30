@@ -9,7 +9,7 @@ import { t } from '../i18n';
 
 const SURVEY_FIELDS = [
   ['shaftW', 'Shaft width (mm)', 'number'], ['shaftD', 'Shaft depth (mm)', 'number'], ['pit', 'Pit depth (mm)', 'number'], ['overhead', 'Overhead / headroom (mm)', 'number'],
-  ['floors', 'Floors (e.g. G+3, B+G+4)', 'text'], ['stops', 'No. of stops', 'number'], ['travel', 'Travel (m)', 'number'], ['entW', 'Door opening width (mm)', 'number'],
+  ['floors', 'Floors (written as G+…)', 'text'], ['stops', 'No. of stops', 'number'], ['travel', 'Travel (m)', 'number'], ['entW', 'Door opening width (mm)', 'number'],
 ];
 const getLoc = () => new Promise((res) => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 8000, maximumAge: 60000 }); });
 

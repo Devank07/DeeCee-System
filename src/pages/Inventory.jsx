@@ -111,7 +111,7 @@ function AdjustForm({ item, items, onClose }) {
       <div className="form-grid">
         <Field label="Direction"><Select options={[{ value: 'in', label: 'Add (+)' }, { value: 'out', label: 'Remove (−)' }]} placeholder={false} value={dir} onChange={(e) => setDir(e.target.value)} /></Field>
         <Field label="Quantity"><input type="number" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus /></Field>
-        <Field label="Reason" span={2}><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Stock count, damaged, used in service…" /></Field>
+        <Field label="Reason" span={2}><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why the stock is being changed" /></Field>
       </div>
     </Modal>
   );
@@ -354,7 +354,7 @@ function VendorForm({ v, onClose }) {
         <Field label="Email"><input {...bind('email')} /></Field>
         <Field label="GSTIN"><input {...bind('gstin')} /></Field>
         <Field label="Address" span={2}><input {...bind('address')} /></Field>
-        <Field label="Supplies" span={2}><input {...bind('supplies')} placeholder="Machines, doors, spares…" /></Field>
+        <Field label="Supplies" span={2}><input {...bind('supplies')} placeholder="What they supply" /></Field>
       </div>
     </Modal>
   );

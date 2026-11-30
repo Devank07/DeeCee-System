@@ -89,7 +89,7 @@ export function ComplaintForm({ onClose, initial = {} }) {
     <Modal title="Log complaint / breakdown" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
         <Field label="Client *" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} {...bind('clientId')} /></Field>
-        <Field label="Which lift"><input {...bind('liftRef')} placeholder="Tower A – Lift 2" /></Field>
+        <Field label="Which lift"><input {...bind('liftRef')} placeholder="Which lift, if the client has more than one" /></Field>
         <Field label="Priority"><Select options={PRIORITIES} placeholder={false} {...bind('priority')} /></Field>
         <Field label="Issue *" span={2}><textarea rows={3} {...bind('issue')} /></Field>
         <Field label="Site contact phone"><input {...bind('contactPhone')} /></Field>

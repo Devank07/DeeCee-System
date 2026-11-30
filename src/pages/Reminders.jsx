@@ -177,7 +177,7 @@ function LicenceForm({ p, onClose }) {
     <Modal title="Lift licence" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
         <Field label="Status"><Select options={LICENCE_STATUS} placeholder={false} {...bind('status')} /></Field>
-        <Field label="Authority (e.g. Electrical Inspector, Jaipur)"><input {...bind('authority')} /></Field>
+        <Field label="Authority" hint="Office that issues this licence, and its city"><input {...bind('authority')} /></Field>
         <Field label="Applied on"><input type="date" {...bind('appliedOn')} /></Field>
         <Field label="Inspection date"><input type="date" {...bind('inspectionOn')} /></Field>
         <Field label="Licence no."><input {...bind('number')} /></Field>

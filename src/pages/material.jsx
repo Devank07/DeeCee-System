@@ -29,7 +29,7 @@ export function MaterialRequestFields({ value, onChange }) {
       {value.on && (
         <div className="form-grid">
           <Field label={t('Material needed at site by')}><input type="date" value={value.neededBy} onChange={(e) => onChange({ ...value, neededBy: e.target.value })} /></Field>
-          <Field label={t('Note for material team (optional)')}><input value={value.note} onChange={(e) => onChange({ ...value, note: e.target.value })} placeholder={t('e.g. unload with crane, gate closes 6 pm')} /></Field>
+          <Field label={t('Note for material team (optional)')}><input value={value.note} onChange={(e) => onChange({ ...value, note: e.target.value })} placeholder={t('Anything the material team should know about delivery')} /></Field>
         </div>
       )}
     </div>

@@ -231,7 +231,7 @@ function Login() {
             <label className="login-field">
               <span>{client ? 'Mobile number' : 'Email'}</span>
               <input type={client ? 'tel' : 'text'} inputMode={client ? 'tel' : 'email'} required value={id} onChange={(e) => setId(e.target.value)}
-                autoComplete="username" placeholder={client ? '10-digit mobile number' : 'name@deeceeelevators.in'} />
+                autoComplete="username" placeholder={client ? '10-digit mobile number' : 'Your work email'} />
             </label>
             {mode === 'login' && (
               <label className="login-field">

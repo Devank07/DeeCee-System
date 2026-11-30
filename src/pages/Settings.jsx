@@ -44,12 +44,13 @@ function CompanyForm({ s }) {
           <Field label="Phone"><input {...bind('phone')} /></Field>
           <Field label="Email"><input {...bind('email')} /></Field>
           <Field label="Website"><input {...bind('website')} /></Field>
-          <Field label="Client portal address" hint="Sent to clients in the portal invite, e.g. https://portal.deeceeelevators.in"><input {...bind('portalUrl')} placeholder="https://deecee-elevators.web.app" /></Field>
+          <Field label="Client portal address" hint="The web address clients open. Sent to clients in the portal invite."><input {...bind('portalUrl')} placeholder="https://deecee-elevators.web.app" /></Field>
           <Field label="GSTIN"><input {...bind('gstin')} /></Field>
           <Field label="PAN"><input {...bind('pan')} /></Field>
-          <Field label="Bank details (printed on quotations & invoices)" span={2} hint="One line per row, e.g. DEE CEE ELEVATORS PVT LTD / INDIAN BANK A/C No. …, IFSC … / BRANCH: …"><textarea rows={3} {...bind('bank')} /></Field>
+          <Field label="Bank details (printed on quotations & invoices)" span={2} hint="One line per row: account name, bank & account no., IFSC, branch"><textarea rows={3} {...bind('bank')} /></Field>
         </div>
         <h4 className="section-title">Tally ledger names (for Billing → Export for CA / Tally)</h4>
+        <p className="muted small">Type the ledger names exactly as they are in your Tally. Leave a box blank to use the name shown in grey.</p>
         <div className="form-grid four">
           <Field label="Sales ledger"><input {...bind('tallySales')} placeholder="Sales - Lifts" /></Field>
           <Field label="CGST ledger"><input {...bind('tallyCgst')} placeholder="Output CGST" /></Field>
@@ -238,7 +239,7 @@ function ResetData({ onBackup, busyBackup }) {
         <label key={g.key} className="check"><input type="checkbox" disabled={g.fixed} checked={g.fixed || !!pick[g.key]} onChange={(e) => setPick({ ...pick, [g.key]: e.target.checked })} /> {g.label}</label>
       ))}</div>
       {pick.numbers && (
-        <Field label={`Next quotation serial no. after reset (now ${company.quoteNextSerial || '—'})`} hint="Leave blank to keep it. Quotation refs continue from your real register, e.g. 2830.">
+        <Field label={`Next quotation serial no. after reset (now ${company.quoteNextSerial || '—'})`} hint="Leave blank to keep it. Enter the next number from your real quotation register.">
           <input type="number" value={serial} onChange={(e) => setSerial(e.target.value)} placeholder={String(company.quoteNextSerial || '')} />
         </Field>
       )}

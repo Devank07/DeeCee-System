@@ -428,7 +428,7 @@ export function FileUpload({ project, kind = 'Document', nextRev = 0, onDone, on
     <Modal title={kind === 'Drawing' ? 'Upload drawing' : 'Upload document'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" disabled={pct !== null} onClick={save}>{pct !== null ? `Uploading ${pct}%` : 'Upload'}</button></>}>
       <div className="form-grid">
         <Field label="File" span={2} hint={`PDF or image, up to ${MAX_FILE_MB} MB`}><input type="file" accept=".pdf,image/*,.dwg,.dxf" onChange={(e) => setFile(e.target.files[0] || null)} /></Field>
-        <Field label="Title" span={kind === 'Drawing' ? 1 : 2}><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Client purchase order" /></Field>
+        <Field label="Title" span={kind === 'Drawing' ? 1 : 2}><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What this document is" /></Field>
         {kind === 'Drawing' && <Field label="Revision"><input type="number" value={rev} onChange={(e) => setRev(e.target.value)} /></Field>}
       </div>
       <label className="check"><input type="checkbox" checked={client} onChange={(e) => setClient(e.target.checked)} /> Client can see and download it on their portal</label>
@@ -688,7 +688,7 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
       {err ? <Note tone="red">{err}</Note> : !file ? <div className="row gap"><div className="spinner sm" /> <span className="muted">Preparing PDF…</span></div> : (
         <div className="stack">
           <div className="share-file"><span className="file-ico">PDF</span><div><b>{file.name}</b><div className="muted small">{Math.max(1, Math.round(file.size / 1024))} KB</div></div></div>
-          <Field label="Client WhatsApp number"><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="98xxxxxxxx" inputMode="tel" /></Field>
+          <Field label="Client WhatsApp number"><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="10-digit mobile number" inputMode="tel" /></Field>
           <Field label="Message"><textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
           {canShareFile && <button className="btn wa-btn wide" onClick={shareNow}><WaIcon /> Send PDF on WhatsApp</button>}
           <button className={'btn wide ' + (canShareFile ? 'ghost' : 'wa-btn')} onClick={openChat}><WaIcon /> Download &amp; open chat{to ? ' with ' + to : ''}</button>

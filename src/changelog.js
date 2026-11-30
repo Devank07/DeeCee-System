@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.1', date: '2026-11-30', items: [
+    'Every empty box now says what to type in it (e.g. “Client’s full name or company name”, “Width in mm”) instead of showing sample data — new quotation form first, and the rest of the app too',
+    'List boxes in the quotation (building type, machine, doors, finishes…) say “Pick from the list or type your own”',
+  ] },
   { v: '2.7.0', date: '2026-11-30', items: [
     'Side menu grouped by department — Sales, Projects & site, Money, Team, Admin. Each person sees only their groups; tap a heading to fold it',
     '“My day” home page: the things waiting for YOU at the top (payments overdue, quotes to price, follow-ups, complaints, AMC renewals, leave to approve…), and the numbers that matter for your job first',

@@ -93,7 +93,7 @@ function TeamForm({ team, staff, teams, onClose }) {
   return (
     <Modal title={team ? 'Edit team' : 'New team'} onClose={onClose} footer={<>{team && <button className="btn ghost danger" onClick={() => save(true)}>Remove team</button>}<span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={() => save(false)}>Save</button></>}>
       <div className="form-grid">
-        <Field label="Team name *"><input {...bind('name')} placeholder="Installation Team A" /></Field>
+        <Field label="Team name *"><input {...bind('name')} placeholder="Name of the team" /></Field>
         <Field label="Type"><Select options={TEAM_TYPES} placeholder={false} {...bind('type')} /></Field>
         <Field label="Team leader" span={2}><Select options={techs.filter((s) => members.includes(s.id)).map((s) => ({ value: s.id, label: s.name }))} placeholder="— Pick from members —" {...bind('leaderId')} /></Field>
       </div>
@@ -194,12 +194,12 @@ function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onCl
         <Field label="Level in company" hint="Decides the organisation chart. Field levels get a site team and the phone app."><Select options={LEVELS.map((l) => ({ value: l.k, label: l.k }))} placeholder={false} value={f.level} onChange={(e) => pickLevel(e.target.value)} /></Field>
         <Field label="Reports to"><Select options={managers.map((m) => ({ value: m.id, label: `${m.name} — ${m.designation || levelOf(m)}` }))} placeholder={f.level === 'Director' ? '— Top of company —' : '— Choose manager —'} {...bind('reportsTo')} /></Field>
         <Field label="Department"><Select options={DEPARTMENTS} placeholder={false} {...bind('department')} /></Field>
-        <Field label="Designation"><input {...bind('designation')} placeholder="Director, Sales Manager, Fitter, Draughtsman…" /></Field>
+        <Field label="Designation"><input {...bind('designation')} placeholder="Their job title" /></Field>
         <Field label="Joining date"><input type="date" {...bind('joiningDate')} /></Field>
         <Field label="Date of birth"><input type="date" {...bind('dob')} /></Field>
         <Field label="Blood group"><input {...bind('bloodGroup')} /></Field>
         <Field label="Address" span={2}><input {...bind('address')} /></Field>
-        <Field label="Emergency contact" span={2}><input {...bind('emergencyContact')} placeholder="Name & phone" /></Field>
+        <Field label="Emergency contact" span={2}><input {...bind('emergencyContact')} placeholder="Name and phone of a family member" /></Field>
         {canSeePay && <Field label="Monthly salary (₹)" hint="Only Admin & Accounts can see this"><input type="number" {...bind('salary', 'number')} /></Field>}
         {f.isTechnician && <Field label="Site team"><Select options={teams.filter((t) => t.active !== false).map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not in a team —" {...bind('teamId')} /></Field>}
         <Field label="Notes (documents, skills, licences)" span={2}><textarea rows={2} {...bind('notes')} /></Field>
@@ -219,7 +219,7 @@ function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onCl
           {(login || acc.give) ? (<>
             {!login && (
               <div className="form-grid">
-                <Field label="Login email"><input type="email" value={acc.email} onChange={(e) => setA('email', e.target.value)} placeholder="name@deeceeelevators.in" /></Field>
+                <Field label="Login email"><input type="email" value={acc.email} onChange={(e) => setA('email', e.target.value)} placeholder="Their email — they sign in with it" /></Field>
                 <Field label="Temporary password" hint="At least 6 characters. They can change it from “Forgot password?” on the login page."><input value={acc.password} onChange={(e) => setA('password', e.target.value)} /></Field>
               </div>
             )}

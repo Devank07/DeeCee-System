@@ -93,7 +93,7 @@ export function DiaryForm({ p, teamId, onClose }) {
       <div className="form-grid">
         <Field label={t('Men at site')}><input type="number" inputMode="numeric" value={v.men} onChange={set('men')} /></Field>
         <Field label={t('Hours worked')}><input type="number" inputMode="decimal" value={v.hours} onChange={set('hours')} /></Field>
-        <Field label={t('Work done today')} span={2}><textarea rows={3} value={v.work} onChange={set('work')} placeholder={t('e.g. Fixed guide rails up to 3rd floor')} /></Field>
+        <Field label={t('Work done today')} span={2}><textarea rows={3} value={v.work} onChange={set('work')} placeholder={t('What work was done today, and up to which floor')} /></Field>
         <Field label={t('Any delay?')}><Select options={DELAYS} placeholder={false} value={v.delay} onChange={set('delay')} /></Field>
         {v.delay !== 'No delay' && <Field label={t('Delay details')}><input value={v.delayNote} onChange={set('delayNote')} /></Field>}
       </div>

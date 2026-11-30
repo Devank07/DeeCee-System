@@ -303,7 +303,7 @@ function ClientTab({ id, user }) {
       {!enquiry && <LicenceCard p={p} user={user} />}
       <Card title="Timeline — all teams">
         <div className="composer">
-          <textarea rows={2} placeholder="Post an update (e.g. 'Client will fix the machine room hook by Friday')" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea rows={2} placeholder="Write an update for the teams on this order" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row gap between wrap">
             <span className="row gap wrap">
               <label className="check"><input type="checkbox" checked={shareClient} onChange={(e) => setShareClient(e.target.checked)} /> Show to client</label>
@@ -430,7 +430,7 @@ function HandoverModal({ p, onClose }) {
     <Modal title="Hand over to client" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Complete handover</button></>}>
       <div className="form-grid">
         <Field label="Handover date"><input type="date" {...bind('date')} /></Field>
-        <Field label="Notes" span={2}><textarea rows={2} {...bind('notes')} placeholder="Keys, manuals, training given…" /></Field>
+        <Field label="Notes" span={2}><textarea rows={2} {...bind('notes')} placeholder="What was handed over to the client" /></Field>
       </div>
       <label className="check"><input type="checkbox" checked={f.licence} onChange={(e) => set('licence', e.target.checked)} /> Lift licence / inspection done</label>
       <p className="muted small">After handover you can create the AMC contract from this page.</p>

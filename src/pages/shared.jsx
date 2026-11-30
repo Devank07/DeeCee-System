@@ -45,7 +45,7 @@ export function VisitForm({ initial = {}, onClose }) {
         <Field label="AMC"><Select options={amcs.filter((a) => a.clientId === f.clientId).map((a) => ({ value: a.id, label: a.number }))} {...bind('amcId')} /></Field>
         <Field label="Team *"><Select options={teamOptions(teams)} value={f.teamId} onChange={(e) => setF((p) => ({ ...p, teamId: e.target.value, technicianId: '' }))} /></Field>
         <Field label="Lead technician (optional)"><Select options={teamMembers(staff, f.teamId).map((s) => ({ value: s.id, label: s.name }))} placeholder="Whole team" {...bind('technicianId')} /></Field>
-        <Field label="Job title"><input {...bind('title')} placeholder="e.g. Monthly PM – Tower A" /></Field>
+        <Field label="Job title"><input {...bind('title')} placeholder="What the job is" /></Field>
         <Field label="Site phone"><input {...bind('contactPhone')} /></Field>
         <Field label="Site address" span={2}><input {...bind('siteAddress')} /></Field>
         <Field label="Instructions for the team" span={2}><textarea rows={2} {...bind('instructions')} /></Field>

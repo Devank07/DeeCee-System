@@ -203,7 +203,7 @@ function CancelInvoice({ inv, onClose }) {
   return (
     <Modal title={'Cancel ' + inv.number + '?'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Keep invoice</button><button className="btn danger-btn" onClick={save}>Cancel invoice</button></>}>
       <p>The invoice number stays in your records marked CANCELLED and is excluded from dues. If it was raised for a milestone, you can raise a fresh invoice for it.</p>
-      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (e.g. wrong amount)" />
+      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this payment is being revoked" />
       <p className="muted small">If you filed this invoice in a GST return already, ask your CA whether a credit note is needed instead.</p>
     </Modal>
   );
