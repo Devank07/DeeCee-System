@@ -62,6 +62,7 @@ One link for clients instead of sending 60+ photos on WhatsApp: **https://deecee
   - **♥ shortlist → Send on WhatsApp**, with the codes in the message
   - links straight to one category, e.g. `/gallery#home`
 - **Client gallery** page (Sales & Admin):
+  - **Add videos**: switch to **▶ Video link**, paste a Google Drive link (shared as *Anyone with the link → Viewer*) or a YouTube link (Unlisted is fine). It gets a code like **VID-001** and plays inside the gallery. The video file stays on Drive / YouTube, so it uses none of the system's storage. Tick *Vertical video* for phone videos; add a cover photo if Drive's preview picture isn't ready yet.
   - **Add photos**: pick a category, add an optional title (no client names), select many photos. Each is resized in the browser (full photo ≤1800 px under ~900 KB, thumbnail 560 px), stored in Firestore — no paid Storage — and given a code.
   - **Organise**: **Pin** (shown first and used as the category cover), **Hide** (clients can't see it), change title or category, delete. Every change is in the Audit log.
   - **Client selections**: *Make a client selection* → tap photos → *Create link*. Send the link on WhatsApp; it shows only those photos, with a button to the full gallery. Edit or delete a selection any time (deleting stops its link).
@@ -104,8 +105,14 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 - **Client portal invite**: *Client portal* on the client tab or client page (and offered right after *Order confirmed*). Creates the client's login — **their mobile number** + an auto password — and opens WhatsApp with the link and login. Clients can sign in with the mobile number instead of an email. Set the address you send in *Settings → Company → Client portal address*.
 - **Export for CA / Tally** (*Billing → Export for CA / Tally*): pick a period → **Excel** (sales register with CGST/SGST/IGST, receipts, HSN summary, GST summary B2B/B2C, cancelled invoices) and **Tally XML** (1: party ledgers, 2: sales + receipt vouchers with bill references). Ledger names are set in *Settings → Company*; they must match your Tally ledgers.
 
+## Finding your way (v2.7)
+- **Side menu** is grouped: Sales, Projects & site, Money, Team, Admin. People only see the groups their role uses. Tap a group heading to fold it.
+- **My day** (home page) lists what is waiting for you right now, with the most urgent first. The same list is behind the 🔔 bell in the top bar.
+- **Search** (top bar, or press Ctrl K or /) finds clients, client numbers, phone numbers, quotes, orders, invoices, complaints, staff and gallery codes.
+- **+ New** (top bar) starts a new enquiry, client, payment, invoice, complaint, site diary, task or leave request from any page.
+
 ## Phones
-- **Install as an app**: the ⤓ button (or on iPhone: Share → Add to Home Screen) puts a Dee Cee icon on the home screen; it opens full-screen. The app keeps working when the signal drops — changes are sent when the internet is back.
+- **Lists on phones** turn into cards with **Call** and **WhatsApp** buttons.- **Install as an app**: the ⤓ button (or on iPhone: Share → Add to Home Screen) puts a Dee Cee icon on the home screen; it opens full-screen. The app keeps working when the signal drops — changes are sent when the internet is back.
 - **Technician check-in** with a selfie and GPS location, and check-out; field jobs record where they were started and completed. The office sees the photo and 📍 map links in *Staff & Teams → Mark attendance* and on each job.
 - **Hindi**: the हिंदी / EN button in the technician app and the client portal.
 

@@ -5,6 +5,11 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'My tasks': 'मेरे काम', 'Tomorrow': 'कल', 'Done ✓': 'हो गया ✓', 'Re-opened': 'फिर से खोला',
+  'Your login is not linked to a staff record yet. Ask the office to link it in Settings → Users.': 'आपका लॉगिन अभी किसी स्टाफ रिकॉर्ड से जुड़ा नहीं है। ऑफिस से Settings → Users में जुड़वाएं।',
+  'You are not in a team yet. Ask the office to add you to a team in Staff & Teams.': 'आप अभी किसी टीम में नहीं हैं। ऑफिस से Staff & Teams में टीम में जुड़वाएं।',
+  'File too large — please attach a photo or a PDF under 700 KB': 'फ़ाइल बहुत बड़ी है — कृपया 700 KB से छोटी फ़ोटो या PDF लगाएं',
+  'e.g. unload with crane, gate closes 6 pm': 'जैसे क्रेन से उतारना है, गेट शाम 6 बजे बंद होता है',
   // common
   'Client No.': 'ग्राहक नं.', 'Leave': 'छुट्टी', 'Apply for leave': 'छुट्टी के लिए आवेदन', 'Close': 'बंद करें', 'From': 'से', 'To': 'तक', 'Type': 'प्रकार', 'Days': 'दिन', 'Reason': 'कारण', 'My leave': 'मेरी छुट्टियाँ',
   'Pending': 'बाकी', 'Approved': 'स्वीकृत', 'Rejected': 'अस्वीकृत', 'Leave request sent': 'छुट्टी का अनुरोध भेजा', '“To” date is before “From”': '“तक” की तारीख “से” से पहले है', "Today's site diary": 'आज की साइट डायरी', 'Men, hours, work done and any delay — 30 seconds at the end of the day.': 'कितने लोग, कितने घंटे, क्या काम हुआ और कोई देरी — दिन के अंत में 30 सेकंड।', 'Fill today’s diary': 'आज की डायरी भरें',

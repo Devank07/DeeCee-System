@@ -62,8 +62,8 @@ function OrderList({ user }) {
           empty={tab === 'mine' ? 'Nothing is waiting for your team right now' : undefined}
           columns={[
             { key: 'clientNo', label: 'Client no.', render: (r) => <ClientNo no={r.clientNo || cnos[r.clientId]} />, sortValue: (r) => r.clientNo || cnos[r.clientId] || 'ZZZ', csv: (r) => r.clientNo || cnos[r.clientId] || '' },
-            { key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.title} · {r.code}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
-            { key: 'progress', label: 'Progress', render: (r) => <div className="stage-cell"><MiniPipeline p={r} /><span className="muted small">{progressPct(r)}%</span></div>, sortValue: progressPct, csv: progressPct },
+            { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.title} · {r.code}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
+            { mobile: 'hide', key: 'progress', label: 'Progress', render: (r) => <div className="stage-cell"><MiniPipeline p={r} /><span className="muted small">{progressPct(r)}%</span></div>, sortValue: progressPct, csv: progressPct },
             { key: 'next', label: 'Next step', render: (r) => <span className="small">{nextText(r)}</span>, csv: nextText },
             { key: 'teamName', label: 'Site team', value: (r) => r.teamName || '—' },
             ...(showMoney ? [{ key: 'pay', label: 'Received / Value', align: 'r', render: (r) => <><b>{inr(received(r.id))}</b><div className="muted small">of {inr(r.contractValue)}</div></>, sortValue: (r) => received(r.id), csv: (r) => received(r.id) + ' / ' + r.contractValue }] : []),

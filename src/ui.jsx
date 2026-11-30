@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
-import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime } from './utils';
+import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink } from './utils';
 import { stateCode } from './constants';
 import { COMPANY_DEFAULTS } from './proposal';
 import logoUrl from './assets/logo.png';
@@ -111,7 +111,14 @@ export const Stat = ({ label, value, sub, tone = '', onClick }) => (
     {sub && <span className="stat-sub">{sub}</span>}
   </button>
 );
-export const Empty = ({ children = 'Nothing here yet' }) => <div className="empty">{children}</div>;
+export const Empty = ({ children = 'Nothing here yet', icon, title, action }) => (
+  <div className={'empty' + (icon || title || action ? ' empty-rich' : '')}>
+    {icon && <div className="empty-ico" aria-hidden="true">{icon}</div>}
+    {title && <b className="empty-title">{title}</b>}
+    <div>{children}</div>
+    {action && <div className="empty-act">{action}</div>}
+  </div>
+);
 export const Note = ({ tone = 'amber', children }) => <div className={'note ' + tone}>{children}</div>;
 
 export function Tabs({ tabs, value, onChange }) {
@@ -126,11 +133,12 @@ export function Tabs({ tabs, value, onChange }) {
   );
 }
 
+// One colour per meaning, used everywhere: green = done/good, amber = in progress/waiting, red = problem, blue = new/not started
 const TONES = {
-  green: ['Paid', 'Won', 'Accepted', 'Active', 'Done', 'Resolved', 'Closed', 'Received', 'Delivered', 'Completed', 'P', 'Present', 'Ready', 'Approved', 'Issued', 'Dispatched', 'Order'],
-  amber: ['Part paid', 'Partly Paid', 'Invoiced', 'Sent', 'Quoted', 'Negotiation', 'Site Visit', 'Assigned', 'In Progress', 'In progress', 'Ordered', 'Scheduled', 'On Hold', 'High', 'Expiring', 'L', 'Leave', 'H', 'Procuring', 'Ready to dispatch', 'Not ready', 'Enquiry'],
-  red: ['Overdue', 'Lost', 'Rejected', 'Open', 'Expired', 'Critical (Trapped / Stuck)', 'Cancelled', 'Unpaid', 'A', 'Absent', 'Low stock', 'Disabled'],
-  blue: ['New', 'Draft', 'Contacted', 'Pending', 'Normal', 'Due later', 'Not checked', 'Not started'],
+  green: ['Paid', 'Won', 'Accepted', 'Active', 'Done', 'Resolved', 'Closed', 'Received', 'Delivered', 'Completed', 'P', 'Present', 'Ready', 'Approved', 'Issued', 'Dispatched', 'Order', 'Handed over', 'Site ready', 'Confirmed'],
+  amber: ['Part paid', 'Partly Paid', 'Invoiced', 'Sent', 'Quoted', 'Negotiation', 'Site Visit', 'Assigned', 'In Progress', 'In progress', 'Ordered', 'Scheduled', 'On Hold', 'High', 'Expiring', 'L', 'Leave', 'H', 'Procuring', 'Ready to dispatch', 'Not ready', 'Enquiry', 'Requested', 'Pending', 'Awaiting', 'Due soon', 'Half day'],
+  red: ['Overdue', 'Lost', 'Rejected', 'Open', 'Expired', 'Critical (Trapped / Stuck)', 'Critical', 'Cancelled', 'Unpaid', 'A', 'Absent', 'Low stock', 'Disabled', 'Reversed', 'Delayed', 'Price to enter'],
+  blue: ['New', 'Draft', 'Contacted', 'Normal', 'Due later', 'Not checked', 'Not started', 'Follow-up'],
 };
 export function Badge({ children, tone }) {
   const t = tone || Object.keys(TONES).find((k) => TONES[k].includes(children)) || 'grey';
@@ -157,7 +165,10 @@ export function Modal({ title, onClose, children, footer, wide }) {
 }
 
 /* ---------- data table with search + CSV ---------- */
-export function DataTable({ columns, rows, onRow, csvName, searchable = true, empty, toolbar, initialSort }) {
+// on phones each row becomes a card: column.mobile = 'title' (card heading), 'sub' (under the heading), 'hide'
+const mClass = (c) => { const m = c.mobile || (c.key === 'clientNo' ? 'sub' : ''); return m ? ' m-' + m : ''; };
+const rowPhone = (r) => r.phone || r.contactPhone || r.clientPhone || '';
+export function DataTable({ columns, rows, onRow, csvName, searchable = true, empty, toolbar, initialSort, phoneOf = rowPhone, waText }) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState(initialSort || null);
   const filtered = useMemo(() => {
@@ -181,7 +192,7 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
           <div className="row gap">{toolbar}{csvName && <button className="btn ghost sm" onClick={() => downloadFile(csvName + '.csv', toCSV(filtered, columns.filter((c) => !c.noExport)), 'text/csv')}>Export CSV</button>}</div>
         </div>
       )}
-      {filtered.length === 0 ? <Empty>{empty || (q ? 'No matches' : 'Nothing here yet')}</Empty> : (
+      {filtered.length === 0 ? (q ? <Empty>No matches for “{q}”. <button className="link" onClick={() => setQ('')}>Clear search</button></Empty> : empty && typeof empty === 'object' && !React.isValidElement(empty) ? <Empty {...empty} /> : <Empty>{empty || 'Nothing here yet'}</Empty>) : (
         <div className="table-scroll">
           <table>
             <thead><tr>{columns.map((c) => (
@@ -191,7 +202,14 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
             <tbody>
               {filtered.map((row) => (
                 <tr key={row.id} onClick={onRow ? () => onRow(row) : undefined} className={onRow ? 'clickable' : ''}>
-                  {columns.map((c) => <td key={c.key || c.label} className={c.align || ''} data-label={c.label}>{c.render ? c.render(row) : c.value ? c.value(row) : row[c.key] ?? '—'}</td>)}
+                  {columns.map((c) => <td key={c.key || c.label} className={(c.align || '') + mClass(c)} data-label={c.label}>{c.render ? c.render(row) : c.value ? c.value(row) : row[c.key] ?? '—'}</td>)}
+                  {phoneOf && phoneOf(row) ? (
+                    <td className="m-only m-actions" data-label="" onClick={(e) => e.stopPropagation()}>
+                      <a className="btn ghost sm" href={'tel:' + phoneOf(row)}>📞 Call</a>
+                      <a className="btn ghost sm m-wa" href={waLink(phoneOf(row), waText ? waText(row) : '')} target="_blank" rel="noreferrer"><WaIcon /> WhatsApp</a>
+                      {onRow && <span className="m-open">Open ›</span>}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

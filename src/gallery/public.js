@@ -3,7 +3,7 @@
 import './public.css';
 import logoUrl from '../assets/logo.png';
 import { firebaseConfig } from '../firebaseConfig';
-import { GALLERY_COLS as C, withDefaults, waLink, isImgData, sortPhotos , FINISHES, finishOf } from './shared';
+import { GALLERY_COLS as C, withDefaults, waLink, isImgData, sortPhotos, FINISHES, finishOf, isVideo, thumbOf, videoEmbed } from './shared';
 
 const DEMO = !firebaseConfig.apiKey || import.meta.env.VITE_DEMO === '1';
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,20 @@ function samplePhotos() {
   });
   return out;
 }
+// "5 photos", "2 videos", "6 photos & videos"
+const countWord = (list) => {
+  const v = list.filter(isVideo).length, ph = list.length - v;
+  if (!v) return `${ph} photo${ph === 1 ? '' : 's'}`;
+  if (!ph) return `${v} video${v === 1 ? '' : 's'}`;
+  return `${list.length} photos & videos`;
+};
+function setThumb(img, p) {
+  const src = thumbOf(p);
+  img.referrerPolicy = 'no-referrer';
+  if (src) { img.src = src; img.onerror = () => { img.onerror = null; img.alt = ''; img.removeAttribute('src'); img.classList.add('nov'); }; } else { img.alt = ''; img.classList.add('nov'); }
+}
 async function fullSrc(p) {
+  if (isVideo(p)) return thumbOf(p);
   if (fullCache.has(p.id)) return fullCache.get(p.id);
   let s = null;
   try { s = await getFull(p.id); } catch { /* fall back to the thumbnail */ }
@@ -85,7 +98,7 @@ function toggleFav(id) {
   if ($('lb').classList.contains('on')) $('lbF').setAttribute('aria-pressed', fav.includes(view[li].id));
   updSL();
 }
-const label = (p) => `${p.code}${p.title ? ' – ' + p.title : ''}${finishOf(p.finish) ? ', ' + finishOf(p.finish).n : ''} (${catOf(p.cat)?.n || ''})`;
+const label = (p) => `${isVideo(p) ? 'video ' : ''}${p.code}${p.title ? ' – ' + p.title : ''}${finishOf(p.finish) ? ', ' + finishOf(p.finish).n : ''} (${catOf(p.cat)?.n || ''})`;
 function updSL() {
   const items = fav.map((id) => photos.find((p) => p.id === id)).filter(Boolean);
   $('sl').classList.toggle('on', items.length > 0);
@@ -112,8 +125,8 @@ function renderHead() {
   for (const c of visibleCats()) {
     const list = sortPhotos(photos.filter((p) => p.cat === c.k));
     const b = el('button', 'cat'); b.type = 'button';
-    const img = el('img'); img.alt = ''; img.loading = 'lazy'; if (isImgData(list[0].thumb)) img.src = list[0].thumb;
-    const lab = el('div', 'lab'); lab.append(el('b', null, c.n), el('span', null, `${list.length} photo${list.length > 1 ? 's' : ''}`));
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; setThumb(img, list.find((x) => !isVideo(x)) || list[0]);
+    const lab = el('div', 'lab'); lab.append(el('b', null, c.n), el('span', null, countWord(list)));
     b.append(img, lab);
     b.onclick = () => { location.hash = c.k; };
     box.append(b);
@@ -149,20 +162,21 @@ function renderGrid() {
   if (set) {
     const order = set.ids || [];
     view = order.map((id) => photos.find((p) => p.id === id)).filter(Boolean).filter((p) => fin === 'all' || p.finish === fin);
-    $('gt').textContent = `${view.length} photo${view.length === 1 ? '' : 's'}`;
+    $('gt').textContent = countWord(view);
     $('gd').textContent = '';
   } else {
     const c = catOf(cat);
     view = sortPhotos(cat === 'all' ? photos : photos.filter((p) => p.cat === cat)).filter((p) => fin === 'all' || p.finish === fin);
-    $('gt').textContent = c ? c.n : 'All photos';
-    $('gd').textContent = c ? c.d || '' : `${photos.length} photos across ${visibleCats().length} categories`;
+    $('gt').textContent = c ? c.n : photos.some(isVideo) ? 'All photos & videos' : 'All photos';
+    $('gd').textContent = c ? c.d || '' : `${countWord(photos)} across ${visibleCats().length} categor${visibleCats().length === 1 ? 'y' : 'ies'}`;
   }
   if (!view.length) { g.append(el('div', 'msg', photos.length ? 'No photos here yet.' : 'Photos are being added. Please check back soon.')); return; }
   view.forEach((p, i) => {
     const d = el('div', 'ph');
     const o = el('button', 'o'); o.type = 'button'; o.setAttribute('aria-label', 'Open ' + label(p));
-    const img = el('img'); img.alt = p.title || catOf(p.cat)?.n || p.code; img.loading = 'lazy'; if (isImgData(p.thumb)) img.src = p.thumb;
+    const img = el('img'); img.alt = p.title || catOf(p.cat)?.n || p.code; img.loading = 'lazy'; setThumb(img, p);
     o.append(img); o.onclick = () => openLb(i);
+    if (isVideo(p)) { d.classList.add('vid'); o.append(el('span', 'play', '▶')); }
     const f = el('button', 'fav'); f.type = 'button'; f.dataset.id = p.id; f.innerHTML = heart;
     f.setAttribute('aria-pressed', fav.includes(p.id)); f.setAttribute('aria-label', 'Shortlist ' + p.code);
     f.onclick = () => toggleFav(p.id);
@@ -192,21 +206,29 @@ addEventListener('hashchange', () => route(true));
 let li = 0, lastFocus = null, token = 0;
 async function openLb(i) {
   li = (i + view.length) % view.length;
-  const p = view[li], my = ++token, img = $('lbI');
+  const p = view[li], my = ++token, img = $('lbI'), vb = $('lbV');
+  vb.textContent = '';
+  if (isVideo(p)) {
+    img.hidden = true; vb.hidden = false; vb.classList.toggle('tall', p.h > p.w);
+    const f = el('iframe'); f.src = videoEmbed(p); f.title = p.title || p.code; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    vb.append(f);
+  } else { img.hidden = false; vb.hidden = true; }
   img.src = isImgData(p.thumb) ? p.thumb : ''; img.classList.add('low'); img.alt = p.title || p.code;
   $('lbT').textContent = p.code + (p.title ? ' · ' + p.title : '');
   $('lbS').textContent = [catOf(p.cat)?.n, finishOf(p.finish)?.n].filter(Boolean).join(' · ');
   $('lbD').textContent = p.desc || ''; $('lbD').hidden = !p.desc;
   $('lbC').textContent = `${li + 1} of ${view.length}`;
   $('lbF').setAttribute('aria-pressed', fav.includes(p.id));
-  $('lbW').href = wa(`Hello Dee Cee Elevators, I'm interested in photo ${label(p)} from your gallery. Please share details.`);
+  $('lbW').href = wa(`Hello Dee Cee Elevators, I'm interested in ${isVideo(p) ? '' : 'photo '}${label(p)} from your gallery. Please share details.`);
+  $('lbW').textContent = isVideo(p) ? 'Ask about this video' : 'Ask about this photo';
   if (!$('lb').classList.contains('on')) { lastFocus = document.activeElement; $('lb').classList.add('on'); document.body.style.overflow = 'hidden'; $('lbX').focus(); }
+  if (isVideo(p)) return;
   const src = await fullSrc(p);
   if (my !== token) return;
   img.src = src; img.classList.remove('low');
-  const nx = view[(li + 1) % view.length]; if (nx) fullSrc(nx);
+  const nx = view[(li + 1) % view.length]; if (nx && !isVideo(nx)) fullSrc(nx);
 }
-function closeLb() { $('lb').classList.remove('on'); document.body.style.overflow = ''; lastFocus?.focus(); }
+function closeLb() { $('lbV').textContent = ''; $('lb').classList.remove('on'); document.body.style.overflow = ''; lastFocus?.focus(); }
 $('lbX').onclick = closeLb;
 $('lbP').onclick = () => openLb(li - 1);
 $('lbN').onclick = () => openLb(li + 1);

@@ -9,6 +9,7 @@ import { AMC_CHECKLIST } from '../constants';
 import { today, fmtDate, mapsLink, fmtDateTime, compressImage } from '../utils';
 import { InstallButton } from '../pwa';
 import { UserBox } from '../App';
+import { TechTasks } from './Team';
 import { SiteForm, InstallForm } from './siteForms';
 import { rolesOf } from '../roles';
 
@@ -24,8 +25,8 @@ export default function FieldApp({ user, params }) {
 
   let body;
   if (isTech && meStaff === undefined) body = <Empty>{t("Loading…")}</Empty>;
-  else if (isTech && !user.staffId) body = <Empty>Your login is not linked to a staff record yet. Ask the office to link it in Settings → Users.</Empty>;
-  else if (isTech && !teamId) body = <Empty>You are not in a team yet. Ask the office to add you to a team in Staff & Teams.</Empty>;
+  else if (isTech && !user.staffId) body = <Empty>{t('Your login is not linked to a staff record yet. Ask the office to link it in Settings → Users.')}</Empty>;
+  else if (isTech && !teamId) body = <Empty>{t('You are not in a team yet. Ask the office to add you to a team in Staff & Teams.')}</Empty>;
   else if (params[0] === 'site' && params[1]) body = <SiteScreen id={params[1]} teamId={teamId} />;
   else if (params[0]) body = <JobScreen id={params[0]} me={meStaff} isTech={isTech} />;
   else body = <Home teamId={teamId} team={team} />;
@@ -49,6 +50,7 @@ export default function FieldApp({ user, params }) {
         {!isTech && !params[0] && (
           <div className="viewas"><span className="muted small">See the phone view of team</span><Select options={teams.map((x) => ({ value: x.id, label: x.name }))} placeholder="— pick a team —" value={viewTeam} onChange={(e) => setViewTeam(e.target.value)} /></div>
         )}
+        {isTech && !params[0] && <TechTasks user={user} />}
         {!isTech && !teamId && !params[0] ? <Empty>Pick a team to see what its technicians see on their phones.</Empty> : body}
         {isTech && !params[0] && <div className="tech-foot"><UserBox user={user} compact /></div>}
       </div>

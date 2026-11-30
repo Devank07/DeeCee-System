@@ -1,6 +1,17 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.0', date: '2026-11-30', items: [
+    'Side menu grouped by department — Sales, Projects & site, Money, Team, Admin. Each person sees only their groups; tap a heading to fold it',
+    '“My day” home page: the things waiting for YOU at the top (payments overdue, quotes to price, follow-ups, complaints, AMC renewals, leave to approve…), and the numbers that matter for your job first',
+    'Top bar on every page: one search box for clients, client no., phone, quotes, orders, invoices, complaints, staff and gallery codes (Ctrl K or / to jump to it)',
+    '+ New button: new enquiry, client, payment, invoice, complaint, site diary, task or leave from any page',
+    '🔔 Notifications: everything waiting for you in one list with a count of new items',
+    'Phones: lists become cards with Call and WhatsApp buttons; less important columns are hidden on small screens',
+    'Technician app: bigger buttons and text, and “My tasks” — technicians now see tasks the office gives them and tick them done',
+    'Same status colours everywhere (green done, amber waiting, red problem, blue new); helpful empty screens; more Hindi',
+    'Client gallery videos: “+ Add video” takes a Google Drive or YouTube link, gives it a code (VID-001), and it plays inside the gallery — with categories, colour, description, ♥ shortlist and client selections like photos',
+  ] },
   { v: '2.6.4', date: '2026-11-30', items: [
     'Reset test data never touches the client photo gallery — and gallery photo codes (CAB-001…) are no longer restarted by “Restart numbering”',
     'Reset now also clears test tasks, site diary, leave requests and salary slips',

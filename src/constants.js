@@ -14,22 +14,31 @@ export const OFFICE_ROLES = ['admin', 'sales', 'drawing', 'stores', 'projects', 
 export const DEPARTMENTS = ['Management', 'Sales', 'Drawing', 'Installation', 'Service', 'Material & Dispatch', 'Accounts', 'Office'];
 
 // Which pages each role sees (in sidebar order)
+// Side menu, grouped by department. Each person only sees the items (and groups) their role uses.
+export const NAV_GROUPS = [
+  { key: 'home', label: '' },
+  { key: 'sales', label: 'Sales' },
+  { key: 'projects', label: 'Projects & site' },
+  { key: 'money', label: 'Money' },
+  { key: 'team', label: 'Team' },
+  { key: 'admin', label: 'Admin' },
+];
 export const NAV = [
-  { key: 'dashboard', label: 'Dashboard', icon: '◧', roles: OFFICE_ROLES },
-  { key: 'tasks', label: 'Tasks', icon: '☑', roles: OFFICE_ROLES },
-  { key: 'reports', label: 'Reports', icon: '◔', roles: ['admin', 'accounts'] },
-  { key: 'enquiries', label: 'Enquiries & Quotes', icon: '✦', roles: ['admin', 'sales'] },
-  { key: 'orders', label: 'Orders', icon: '▤', roles: OFFICE_ROLES },
-  { key: 'clients', label: 'Clients', icon: '◉', roles: ['admin', 'sales', 'service', 'accounts'] },
-  { key: 'gallery', label: 'Client gallery', icon: '▣', roles: ['admin', 'sales'] },
-  { key: 'billing', label: 'Billing & Payments', icon: '₹', roles: ['admin', 'accounts'] },
-  { key: 'calendar', label: 'Team calendar', icon: '▦', roles: ['admin', 'projects', 'service'] },
-  { key: 'service', label: 'Service & AMC', icon: '⚙', roles: ['admin', 'service', 'projects'] },
-  { key: 'inventory', label: 'Material & Stock', icon: '▦', roles: ['admin', 'stores', 'projects'] },
-  { key: 'staff', label: 'Staff & Teams', icon: '☺', roles: ['admin', 'accounts', 'projects', 'service'] },
-  { key: 'tech', label: 'Field App', icon: '⚒', roles: ['admin', 'technician', 'projects', 'service'] },
-  { key: 'audit', label: 'Audit Log', icon: '☰', roles: ['admin'] },
-  { key: 'settings', label: 'Settings & Users', icon: '⚙︎', roles: ['admin'] },
+  { key: 'dashboard', label: 'My day', icon: '◧', roles: OFFICE_ROLES, group: 'home' },
+  { key: 'tasks', label: 'Tasks', icon: '☑', roles: OFFICE_ROLES, group: 'home' },
+  { key: 'enquiries', label: 'Enquiries & Quotes', icon: '✦', roles: ['admin', 'sales'], group: 'sales' },
+  { key: 'clients', label: 'Clients', icon: '◉', roles: ['admin', 'sales', 'service', 'accounts'], group: 'sales' },
+  { key: 'gallery', label: 'Client gallery', icon: '▣', roles: ['admin', 'sales'], group: 'sales' },
+  { key: 'orders', label: 'Orders', icon: '▤', roles: OFFICE_ROLES, group: 'projects' },
+  { key: 'inventory', label: 'Material & Stock', icon: '▦', roles: ['admin', 'stores', 'projects'], group: 'projects' },
+  { key: 'service', label: 'Service & AMC', icon: '⚙', roles: ['admin', 'service', 'projects'], group: 'projects' },
+  { key: 'tech', label: 'Field App', icon: '⚒', roles: ['admin', 'technician', 'projects', 'service'], group: 'projects' },
+  { key: 'billing', label: 'Billing & Payments', icon: '₹', roles: ['admin', 'accounts'], group: 'money' },
+  { key: 'reports', label: 'Reports', icon: '◔', roles: ['admin', 'accounts'], group: 'money' },
+  { key: 'staff', label: 'Staff & Teams', icon: '☺', roles: ['admin', 'accounts', 'projects', 'service'], group: 'team' },
+  { key: 'calendar', label: 'Team calendar', icon: '▦', roles: ['admin', 'projects', 'service'], group: 'team' },
+  { key: 'audit', label: 'Audit Log', icon: '☰', roles: ['admin'], group: 'admin' },
+  { key: 'settings', label: 'Settings & Users', icon: '⚙︎', roles: ['admin'], group: 'admin' },
 ];
 
 export const PROJECT_STATUSES = ['Enquiry', 'Order', 'On Hold', 'Completed', 'Lost', 'Cancelled'];

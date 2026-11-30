@@ -49,7 +49,7 @@ export default function Tasks({ user, params }) {
 }
 
 export function TaskList({ rows, user, onEdit, showWho, compact }) {
-  const done = (x) => act(() => updateDoc('tasks', x.id, x.status === 'Done' ? { status: 'Open', doneAt: null } : { status: 'Done', doneAt: Date.now(), doneBy: me()?.name || '' }, x.title), x.status === 'Done' ? 'Re-opened' : 'Done ✓');
+  const done = (x) => act(() => updateDoc('tasks', x.id, x.status === 'Done' ? { status: 'Open', doneAt: null } : { status: 'Done', doneAt: Date.now(), doneBy: me()?.name || '' }, x.title), x.status === 'Done' ? t('Re-opened') : t('Done ✓'));
   return (
     <ul className="task-list">{rows.map((x) => (
       <li key={x.id} className={(x.status === 'Done' ? 'done ' : '') + (isLate(x) ? 'late' : '')}>
@@ -57,7 +57,7 @@ export function TaskList({ rows, user, onEdit, showWho, compact }) {
         <div className="grow" onClick={() => onEdit && onEdit(x)}>
           <b>{x.title}</b>{x.priority === 'High' && <> <Badge tone="red">High</Badge></>}
           <div className="muted small">
-            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? 'Today' : daysUntil(x.due) === 1 ? 'Tomorrow' : fmtDate(x.due)}{isLate(x) ? ` (${-daysUntil(x.due)}d late)` : ''}</span>}
+            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{isLate(x) ? ` (${-daysUntil(x.due)}d late)` : ''}</span>}
             {showWho && <> · for <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · from {x.byName}</>}
             {x.projectLabel && <> · <a href={'#/orders/' + x.projectId} onClick={(e) => e.stopPropagation()}>{x.projectLabel}</a></>}
           </div>
@@ -111,6 +111,18 @@ export function MyTasksCard({ user }) {
     </Card>
   );
 }
+/* Technician phone app: tasks the office gave me (tap the circle when done) */
+export function TechTasks({ user }) {
+  const tasks = useCol('tasks', [['assigneeStaffId', '==', user.staffId || '_none_'], ['status', '==', 'Open']], !!user.staffId);
+  if (!tasks.length) return null;
+  const rows = [...tasks].sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  return (
+    <section className="tech-sec">
+      <h3 className="tech-sec-h">{t('My tasks')} <Badge tone={rows.some(isLate) ? 'red' : 'blue'}>{rows.length}</Badge></h3>
+      <TaskList rows={rows} user={user} compact />
+    </section>
+  );
+}
 export const useTaskBadge = (user, enabled) => {
   const tasks = useCol('tasks', [['status', '==', 'Open']], enabled);
   return tasks.filter((x) => mine(x, user) && (!x.due || x.due <= today())).length;
@@ -129,7 +141,7 @@ export function LeaveButton({ user, className = 'btn ghost sm' }) {
   </>);
 }
 
-function MyLeave({ user, onClose }) {
+export function MyLeave({ user, onClose }) {
   const leaves = useCol('leaves', [['staffId', '==', user.staffId]]);
   const meStaff = useDoc('staff', user.staffId);
   const { f, bind } = useForm({ from: addDays(today(), 1), to: addDays(today(), 1), type: LEAVE_TYPES[0], reason: '' });

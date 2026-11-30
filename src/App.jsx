@@ -1,6 +1,7 @@
 import Tasks, { useTaskBadge, LeaveButton } from './pages/Team';
 import Calendar from './pages/Calendar';
-import { FindClient, ClientNoSync } from './clientRef';
+import { ClientNoSync } from './clientRef';
+import { MyDayProvider, SideNav, TopBar } from './shell';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne } from './data';
@@ -82,31 +83,25 @@ function Shell({ user }) {
   const Page = PAGES[current];
   const tech = techOnly(user);
   return (
+    <MyDayProvider user={user}>
     <div className={'shell' + (tech ? ' tech-shell' : '')}>
       {!tech && (
         <aside className={'sidebar' + (menu ? ' open' : '')}>
           <div className="brand"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
-          <FindClient user={user} />
           <ClientNoSync user={user} />
-          <nav>
-            {allowed.map((n) => (
-              <a key={n.key} href={'#/' + n.key} className={current === n.key ? 'on' : ''}>
-                <span className="ico">{n.icon}</span><span className="nav-l">{n.label}</span>
-                {badges[n.key] > 0 && <span className="nav-badge" title="Waiting for your team">{badges[n.key]}</span>}
-              </a>
-            ))}
-          </nav>
+          <SideNav allowed={allowed} current={current} badges={badges} />
           <UserBox user={user} />
         </aside>
       )}
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
       <main className="main">
-        {!tech && <div className="topbar"><button className="icon-btn" onClick={() => setMenu(true)} aria-label="Menu">☰</button><b>{allowed.find((n) => n.key === current)?.label}</b><span /></div>}
+        {!tech && <TopBar user={user} title={allowed.find((n) => n.key === current)?.label} onMenu={() => setMenu(true)} />}
         {DEMO && <div className="demo-banner">Demo mode — sample data saved only in this browser.</div>}
         {hasAny(user, 'service') && <ComplaintAlerts />}
         <Page user={user} params={rest} />
       </main>
     </div>
+    </MyDayProvider>
   );
 }
 

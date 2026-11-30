@@ -38,19 +38,20 @@ export default function Service({ user, params }) {
 /* ---------------- COMPLAINTS ---------------- */
 function Complaints({ openId, user }) {
   const [filter, setFilter] = useState('Open');
-  const filters = filter === 'Open' ? [['status', 'in', OPEN_C]] : filter === 'All' ? [['reportedAt', '>=', Date.now() - 365 * 86400000]] : [['status', '==', filter]];
+  const filters = filter === 'Open' ? [['status', 'in', OPEN_C]] : filter === 'All' ? [['reportedAt', '>=', Date.now() - 365 * 86400000]] : [['status', '==', filter === 'NoTeam' ? 'Open' : filter]];
   const rows = useCol('complaints', filters, true, filter === 'All' ? { orderBy: ['reportedAt', 'desc'] } : undefined);
   const [create, setCreate] = useState(false);
   const pr = (p) => PRIORITIES.indexOf(p);
   return (
     <>
       <div className="chips">
-        {['Open', ...COMPLAINT_STATUSES, 'All'].map((s) => <button key={s} className={'chip' + (filter === s ? ' on' : '')} onClick={() => setFilter(s)}>{s === 'Open' ? 'All open' : s === 'All' ? 'Last 12 months' : s}</button>)}
+        {['Open', ...COMPLAINT_STATUSES.map((x) => (x === 'Open' ? 'NoTeam' : x)), 'All'].map((s) => <button key={s} className={'chip' + (filter === s ? ' on' : '')} onClick={() => setFilter(s)}>{s === 'Open' ? 'All open' : s === 'NoTeam' ? 'No team yet' : s === 'All' ? 'Last 12 months' : s}</button>)}
         <span className="spacer" />
         <button className="btn" onClick={() => setCreate(true)}>+ Log complaint</button>
       </div>
       <Card pad={false}>
         <DataTable
+          empty={{ icon: '✓', title: 'No complaints here', children: 'Complaints from calls and from the client portal show up here with their priority.' }}
           csvName="complaints" rows={rows} onRow={(r) => go('service/complaints/' + r.id)} initialSort={{ key: 'priority', desc: true }}
           columns={[
             { key: 'number', label: 'No.', render: (r) => <><b>{r.number}</b><div className="muted small">{fmtDateTime(r.reportedAt)}</div></>, csv: (r) => r.number },

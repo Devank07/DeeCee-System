@@ -7,6 +7,7 @@ import { STEPS, openTasks, quoteTotal } from '../workflow';
 import { ROLES } from '../constants';
 import { hasAny, rolesOf, roleLabel, isAdminU } from '../roles';
 import { DashboardRequests } from './ClientRequests';
+import { useMyDay, MyDayList } from '../shell';
 
 const has = (u, ...r) => hasAny(u, ...r);
 
@@ -20,7 +21,6 @@ export default function Dashboard({ user }) {
   const payments = useCol('payments', [['date', '>=', month + '-01']], money);
   const openC = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]], has(user, 'service', 'projects'));
   const amcs = useCol('amcs', [], has(user, 'service'));
-  const items = useCol('items', [], has(user, 'stores', 'projects'));
   const visits = useCol('visits', [['date', '==', t]]);
   const staff = useCol('staff');
   const attendance = useCol('attendance', [['date', '==', t]]);
@@ -31,9 +31,6 @@ export default function Dashboard({ user }) {
   const critical = openC.filter((c) => c.priority?.startsWith('Critical'));
   const unassigned = openC.filter((c) => c.status === 'Open');
   const amcSoon = amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) <= 30);
-  const followUps = enquiries.filter((l) => l.enquiry?.followUpDate && l.enquiry.followUpDate <= t);
-  const noPrice = enquiries.filter((p) => quoteTotal(p) <= 0);
-  const lowStock = items.filter((i) => num(i.stock) <= num(i.minStock));
   const late = orders.filter((p) => p.expectedHandover && p.expectedHandover < t);
   const present = attendance.filter((a) => a.status === 'P').length;
   const activeStaff = staff.filter((s) => s.active !== false).length;
@@ -42,31 +39,24 @@ export default function Dashboard({ user }) {
   const tasks = orders.flatMap((p) => openTasks(p, rolesOf(user)).map((s) => ({ p, s })));
   const stepCount = STEPS.map((s) => ({ ...s, n: orders.filter((p) => openTasks(p, 'admin').some((x) => x.key === s.key)).length }));
 
-  const attention = [
-    ...(has(user, 'service') ? critical.map((c) => ({ k: 'c' + c.id, tone: 'red', tag: 'Critical', text: `${c.clientName}: ${c.issue}`, go: 'service/complaints/' + c.id })) : []),
-    ...(has(user, 'service') ? unassigned.filter((c) => !c.priority?.startsWith('Critical')).map((c) => ({ k: 'u' + c.id, tone: 'amber', tag: 'No team yet', text: `${c.clientName}: ${c.issue}`, go: 'service/complaints/' + c.id })) : []),
-    ...overdue.map((i) => ({ k: 'i' + i.id, tone: 'red', tag: 'Overdue', text: `${i.clientName} owes ${inr(i.bal)} (${i.number}, due ${fmtDate(i.dueDate)})`, go: 'billing/invoices/' + i.id })),
-    ...amcSoon.map((a) => ({ k: 'a' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id })),
-    ...(has(user, 'projects') ? late.map((p) => ({ k: 'p' + p.id, tone: 'amber', tag: 'Delayed', text: `${p.clientName} — past target handover (${fmtDate(p.expectedHandover)})`, go: 'orders/' + p.id })) : []),
-    ...noPrice.map((p) => ({ k: 'q' + p.id, tone: 'red', tag: 'Price to enter', text: `${p.clientName} — ${p.title}`, go: 'orders/' + p.id })),
-    ...followUps.map((l) => ({ k: 'l' + l.id, tone: 'blue', tag: 'Follow-up', text: `${l.clientName} — ${l.title}`, go: 'orders/' + l.id })),
-    ...lowStock.map((i) => ({ k: 's' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit} left (min ${i.minStock})`, go: 'inventory/items' })),
-  ];
 
   const hour = new Date().getHours();
   return (
     <div className="page">
       <PageHeader title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${(user.name || '').split(' ')[0]}`} sub={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${roleLabel(user)}`} />
+      <MyDayCard user={user} />
       <div className="stats">
-        <Stat label="Active orders" value={orders.length} sub={late.length ? `${late.length} past target date` : 'All on track'} tone={late.length ? 'amber' : ''} onClick={() => go('orders')} />
-        <Stat label={isAdminU(user) ? 'Steps waiting' : 'Waiting for my team'} value={tasks.length} sub={tasks.length ? 'Open the list below' : 'Nothing pending'} tone={tasks.length ? 'amber' : 'green'} onClick={() => go('orders')} />
-        {has(user, 'sales') && <Stat label="Open enquiries" value={enquiries.length} sub={inr(sum(enquiries, quoteTotal)) + ' quoted'} onClick={() => go('enquiries')} />}
-        {has(user, 'accounts') && <Stat label="Invoices outstanding" value={inr(sum(due, 'bal'))} sub={`${overdue.length} overdue`} tone={overdue.length ? 'red' : ''} onClick={() => go('billing')} />}
-        {money && <Stat label="Received this month" value={inr(sum(payments, 'amount'))} sub={`${payments.length} payments`} tone="green" onClick={has(user, 'accounts') ? () => go('billing/payments') : undefined} />}
-        {has(user, 'service', 'projects') && <Stat label="Open complaints" value={openC.length} sub={critical.length ? `${critical.length} critical` : `${unassigned.length} not assigned`} tone={critical.length ? 'red' : ''} onClick={() => go('service/complaints')} />}
-        {has(user, 'service') && <Stat label="AMC renewals (30 days)" value={amcSoon.length} tone={amcSoon.length ? 'amber' : ''} onClick={() => go('service/amc')} />}
-        <Stat label="Field jobs today" value={visits.length} sub={`${visits.filter((v) => v.status === 'Done').length} done`} onClick={has(user, 'service', 'projects') ? () => go('service/visits') : undefined} />
-        <Stat label="Staff present" value={`${present}/${activeStaff}`} sub="Today" onClick={has(user, 'accounts') ? () => go('staff/attendance') : undefined} />
+        {orderStats(user, [
+          ['money', money && <Stat key="money" label="Received this month" value={inr(sum(payments, 'amount'))} sub={`${payments.length} payments`} tone="green" onClick={has(user, 'accounts') ? () => go('billing/payments') : undefined} />],
+          ['due', has(user, 'accounts') && <Stat key="due" label="Invoices outstanding" value={inr(sum(due, 'bal'))} sub={`${overdue.length} overdue`} tone={overdue.length ? 'red' : ''} onClick={() => go('billing')} />],
+          ['enq', has(user, 'sales') && <Stat key="enq" label="Open enquiries" value={enquiries.length} sub={inr(sum(enquiries, quoteTotal)) + ' quoted'} onClick={() => go('enquiries')} />],
+          ['orders', <Stat key="orders" label="Active orders" value={orders.length} sub={late.length ? `${late.length} past target date` : 'All on track'} tone={late.length ? 'amber' : ''} onClick={() => go('orders')} />],
+          ['steps', <Stat key="steps" label={isAdminU(user) ? 'Steps waiting' : 'Waiting for my team'} value={tasks.length} sub={tasks.length ? 'Open the list below' : 'Nothing pending'} tone={tasks.length ? 'amber' : 'green'} onClick={() => go('orders')} />],
+          ['cmp', has(user, 'service', 'projects') && <Stat key="cmp" label="Open complaints" value={openC.length} sub={critical.length ? `${critical.length} critical` : `${unassigned.length} not assigned`} tone={critical.length ? 'red' : ''} onClick={() => go('service/complaints')} />],
+          ['amc', has(user, 'service') && <Stat key="amc" label="AMC renewals (30 days)" value={amcSoon.length} tone={amcSoon.length ? 'amber' : ''} onClick={() => go('service/amc')} />],
+          ['jobs', <Stat key="jobs" label="Field jobs today" value={visits.length} sub={`${visits.filter((v) => v.status === 'Done').length} done`} onClick={has(user, 'service', 'projects') ? () => go('service/visits') : undefined} />],
+          ['staff', <Stat key="staff" label="Staff present" value={`${present}/${activeStaff}`} sub="Today" onClick={has(user, 'accounts') ? () => go('staff/attendance') : undefined} />],
+        ])}
       </div>
 
       <DashboardRequests user={user} />
@@ -92,24 +82,47 @@ export default function Dashboard({ user }) {
               ))}
             </div>
           </Card>
-        ) : (
-          <Card title={`Needs attention (${attention.length})`}>
-            {attention.length === 0 ? <Empty>All clear</Empty> : <AttentionList items={attention} />}
-          </Card>
-        )}
+        ) : <Card title="Latest updates across teams"><ActivityFeed items={activity.slice(0, 8)} /></Card>}
       </div>
-      {hasAny(user, 'projects') && attention.length > 0 && <Card title={`Needs attention (${attention.length})`}><AttentionList items={attention} /></Card>}
-      <Card title="Latest updates across teams"><ActivityFeed items={activity} /></Card>
+      {hasAny(user, 'projects') && <Card title="Latest updates across teams"><ActivityFeed items={activity} /></Card>}
     </div>
   );
 }
 
-function AttentionList({ items }) {
+// Most important numbers first for each person's job
+const STAT_ORDER = {
+  admin: ['money', 'due', 'orders', 'enq', 'cmp', 'steps', 'staff', 'jobs', 'amc'],
+  sales: ['enq', 'steps', 'orders', 'money'],
+  accounts: ['due', 'money', 'steps', 'orders', 'staff'],
+  stores: ['steps', 'orders', 'money'],
+  projects: ['steps', 'jobs', 'cmp', 'orders', 'staff'],
+  service: ['cmp', 'amc', 'jobs', 'steps', 'orders'],
+  drawing: ['steps', 'orders'],
+};
+function orderStats(user, list) {
+  const r = rolesOf(user);
+  const key = ['admin', 'accounts', 'sales', 'service', 'projects', 'stores', 'drawing'].find((k) => r.includes(k));
+  const order = STAT_ORDER[key] || [];
+  const rank = (k) => { const i = order.indexOf(k); return i === -1 ? 99 : i; };
+  return list.filter(([, el]) => el).sort((a, b) => rank(a[0]) - rank(b[0])).map(([, el]) => el);
+}
+
+/* The short list at the top: what needs this person today (client requests, tasks and team leave have their own cards below) */
+function MyDayCard({ user }) {
+  const all = useMyDay();
+  const [more, setMore] = React.useState(false);
+  const below = (x) => x.k.startsWith('req') ? 'from clients' : x.k.startsWith('task') ? 'tasks due' : x.k.startsWith('leave') && x.go === 'dashboard' ? 'leave to approve' : x.k.startsWith('w') ? 'order steps for your team' : null;
+  const own = all.filter((x) => !below(x));
+  const counts = {};
+  all.forEach((x) => { const g = below(x); if (g) counts[g] = (counts[g] || 0) + (x.k === 'wait-all' ? Number(x.text.split(' ')[0]) || 1 : 1); });
+  const red = all.filter((x) => x.tone === 'red').length;
   return (
-    <ul className="attention">
-      {items.slice(0, 14).map((a) => (
-        <li key={a.k} onClick={() => go(a.go)}><Badge tone={a.tone}>{a.tag}</Badge><span>{a.text}</span><span className="chev">›</span></li>
-      ))}
-    </ul>
+    <Card className="myday-card" title={<>Your day {all.length > 0 && <Badge tone={red ? 'red' : 'amber'}>{all.length} waiting</Badge>}</>}>
+      {all.length === 0 ? <Empty>Nothing is waiting for you right now 🎉</Empty> : (<>
+        {Object.keys(counts).length > 0 && <p className="myday-sum">{Object.entries(counts).map(([k, n]) => <span key={k}><b>{n}</b> {k}</span>)}<span className="muted small">— see below</span></p>}
+        {own.length > 0 && <MyDayList items={own} limit={more ? 60 : 8} />}
+        {own.length > 8 && <button className="link" onClick={() => setMore(!more)}>{more ? 'Show less' : `Show all ${own.length}`}</button>}
+      </>)}
+    </Card>
   );
 }

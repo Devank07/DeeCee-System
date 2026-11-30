@@ -4,9 +4,19 @@ import { useCol, useDoc, PageHeader, Card, Tabs, Modal, Empty, Note, Field, toas
 import { setQuiet, setDoc, addDoc, deleteDoc, logAudit, nextSerial, backend, getOne, DEMO } from '../data';
 import { uid, fmtDate } from '../utils';
 import { isAdminU, hasAny } from '../roles';
-import { GALLERY_COLS as C, withDefaults, preparePhoto, fmtCode, isImgData, sortPhotos, waLink, FINISHES, finishOf } from '../gallery/shared';
+import { GALLERY_COLS as C, withDefaults, preparePhoto, fmtCode, isImgData, sortPhotos, waLink, FINISHES, finishOf, parseVideo, isVideo, thumbOf, videoThumbUrl, videoEmbed, videoLink, VIDEO_PREFIX } from '../gallery/shared';
 
 export const FinishTag = ({ k, className = '' }) => { const f = finishOf(k); return f ? <span className={'gal-fin ' + className} style={{ background: f.c, color: f.t }}>{f.n}</span> : null; };
+
+/* Picture for a photo or video tile; videos get a play button and fall back to a dark tile if Drive / YouTube has no preview yet */
+export function Thumb({ p }) {
+  const [bad, setBad] = useState(false);
+  const src = thumbOf(p);
+  return (<>
+    {src && !bad ? <img src={src} alt={p.code} loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : isVideo(p) ? <span className="gal-novid">{p.provider === 'drive' ? 'Google Drive video' : 'Video'}</span> : null}
+    {isVideo(p) && <span className="gal-play" aria-hidden="true">▶</span>}
+  </>);
+}
 
 export const galleryUrl = (setId) => {
   const base = location.origin + location.pathname.replace(/[^/]*$/, '') + (import.meta.env.DEV ? 'gallery.html' : 'gallery');
@@ -24,7 +34,7 @@ export default function Gallery({ user }) {
   const photos = useCol(C.photos);
   const [picking, setPicking] = useState(null); // { ids:Set, set?: existing selection }
   const tabs = [
-    { key: 'photos', label: `Photos (${photos.length})` },
+    { key: 'photos', label: `Photos & videos (${photos.length})` },
     { key: 'selections', label: 'Client selections' },
     ...(isAdminU(user) ? [{ key: 'settings', label: 'Categories & settings' }] : []),
   ];
@@ -32,7 +42,7 @@ export default function Gallery({ user }) {
     <div className="page">
       <PageHeader
         title="Client gallery"
-        sub="Real photos for clients, sorted by category. Only this gallery is public; everything else in the system stays private."
+        sub="Real photos and videos for clients, sorted by category. Only this gallery is public; everything else in the system stays private."
         actions={<>
           <a className="btn ghost sm" href={galleryUrl()} target="_blank" rel="noreferrer">Open public gallery ↗</a>
           <button className="btn ghost sm" onClick={() => copy(galleryUrl())}>Copy link</button>
@@ -56,10 +66,11 @@ function Photos({ cfg, photos, user, picking, setPicking }) {
   const catName = (k) => cats.find((c) => c.k === k)?.n || 'No category';
   const [filter, setFilter] = useState('all');
   const [fin, setFin] = useState('all');
+  const [kind, setKind] = useState('all');
   const [q, setQ] = useState('');
   const [view, setView] = useState(null);
   const counts = useMemo(() => Object.fromEntries(cats.map((c) => [c.k, photos.filter((p) => p.cat === c.k).length])), [photos, cats]);
-  const shown = sortPhotos(photos).filter((p) => (filter === 'all' || p.cat === filter) && (fin === 'all' || (fin === 'none' ? !p.finish : p.finish === fin)) && (!q || `${p.code} ${p.title || ''} ${p.desc || ''} ${finishOf(p.finish)?.n || ''}`.toLowerCase().includes(q.toLowerCase())));
+  const shown = sortPhotos(photos).filter((p) => (filter === 'all' || p.cat === filter) && (kind === 'all' || (kind === 'video') === isVideo(p)) && (fin === 'all' || (fin === 'none' ? !p.finish : p.finish === fin)) && (!q || `${p.code} ${p.title || ''} ${p.desc || ''} ${finishOf(p.finish)?.n || ''}`.toLowerCase().includes(q.toLowerCase())));
   const canEdit = hasAny(user, 'sales');
 
   const save = (p, patch, what) => act(async () => { await setQuiet(C.photos, p.id, patch, true); logAudit('Updated', C.photos, `${p.code}: ${what}`); }, what);
@@ -90,13 +101,15 @@ function Photos({ cfg, photos, user, picking, setPicking }) {
         <button className={'chip' + (fin === 'all' ? ' on' : '')} onClick={() => setFin('all')}>All</button>
         {FINISHES.map((f) => <button key={f.k} className={'chip' + (fin === f.k ? ' on' : '')} onClick={() => setFin(f.k)}><i className="fin-dot" style={{ background: f.c }} />{f.n}<span>{photos.filter((p) => p.finish === f.k).length}</span></button>)}
         <button className={'chip' + (fin === 'none' ? ' on' : '')} onClick={() => setFin('none')}>Not set<span>{photos.filter((p) => !p.finish).length}</span></button>
+        <span className="muted small chip-gap">Type:</span>
+        {[['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']].map(([k, n]) => <button key={k} className={'chip' + (kind === k ? ' on' : '')} onClick={() => setKind(k)}>{n}{k !== 'all' && <span>{photos.filter((p) => (k === 'video') === isVideo(p)).length}</span>}</button>)}
       </div>
       {!picking && photos.length > 0 && <p className="muted small" style={{ marginTop: 0 }}>Pinned photos show first and become the category's cover photo. Hidden photos stay here but clients can't see them.</p>}
       {!shown.length ? <Empty>{photos.length ? 'No photos match.' : 'No photos yet. Add your first ones above.'}</Empty> : (
         <div className="gal-grid">
           {shown.map((p) => picking ? (
             <button key={p.id} className={'gal-pick' + (picking.ids.has(p.id) ? ' on' : '')} onClick={() => toggle(p.id)} aria-pressed={picking.ids.has(p.id)}>
-              {isImgData(p.thumb) && <img src={p.thumb} alt={p.code} loading="lazy" />}
+              <Thumb p={p} />
               <span className="gal-code">{p.code}</span>
               <FinishTag k={p.finish} className="on-img" />
               <span className="gal-tick">✓</span>
@@ -120,7 +133,7 @@ function PhotoCard({ p, cats, canEdit, onOpen, save, remove }) {
   return (
     <div className={'gal-card' + (p.hidden ? ' hid' : '')}>
       <button className="gal-img" onClick={onOpen} aria-label={'View ' + p.code}>
-        {isImgData(p.thumb) && <img src={p.thumb} alt={p.code} loading="lazy" />}
+        <Thumb p={p} />
         <span className="gal-code">{p.code}</span>
         <FinishTag k={p.finish} className="on-img" />
         <span className="gal-flags">{p.pin && <span>Pinned</span>}{p.hidden && <span>Hidden</span>}</span>
@@ -141,6 +154,7 @@ function PhotoCard({ p, cats, canEdit, onOpen, save, remove }) {
           <textarea rows={2} value={desc} placeholder="Description shown to clients (optional)" aria-label={'Description for ' + p.code}
             onChange={(e) => setDesc(e.target.value)}
             onBlur={() => desc.trim() !== (p.desc || '') && save(p, { desc: desc.trim() }, 'Description saved')} />
+          {isVideo(p) && <div className="small"><a href={videoLink(p)} target="_blank" rel="noreferrer">Open on {p.provider === 'youtube' ? 'YouTube' : 'Google Drive'} ↗</a></div>}
           <div className="gal-acts">
             <button className={'btn sm ' + (p.pin ? '' : 'ghost')} onClick={() => save(p, { pin: !p.pin }, p.pin ? 'Unpinned' : 'Pinned')}>{p.pin ? 'Unpin' : 'Pin'}</button>
             <button className={'btn sm ' + (p.hidden ? '' : 'ghost')} onClick={() => save(p, { hidden: !p.hidden }, p.hidden ? 'Now visible to clients' : 'Hidden from clients')}>{p.hidden ? 'Show' : 'Hide'}</button>
@@ -154,10 +168,14 @@ function PhotoCard({ p, cats, canEdit, onOpen, save, remove }) {
 
 function Viewer({ p, catName, onClose }) {
   const [src, setSrc] = useState(p.thumb);
-  React.useEffect(() => { let on = true; getOne(C.full, p.id).then((f) => on && isImgData(f?.data) && setSrc(f.data)).catch(() => {}); return () => { on = false; }; }, [p.id]);
+  React.useEffect(() => { if (isVideo(p)) return; let on = true; getOne(C.full, p.id).then((f) => on && isImgData(f?.data) && setSrc(f.data)).catch(() => {}); return () => { on = false; }; }, [p.id]);
   return (
     <div className="lightbox" onClick={onClose}>
-      <img src={src} alt={p.code} />
+      {isVideo(p) ? (
+        <div className={'vid-frame' + (p.h > p.w ? ' tall' : '')} onClick={(e) => e.stopPropagation()}>
+          <iframe src={videoEmbed(p)} title={p.code} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        </div>
+      ) : <img src={src} alt={p.code} />}
       <span>{p.code}{p.title ? ' · ' + p.title : ''} · {catName(p.cat)}{finishOf(p.finish) ? ' · ' + finishOf(p.finish).n : ''}{p.hidden ? ' · hidden' : ''}{p.desc ? <><br />{p.desc}</> : null}</span>
     </div>
   );
@@ -169,6 +187,7 @@ function Uploader({ cfg }) {
   const [title, setTitle] = useState('');
   const [finish, setFinish] = useState('');
   const [desc, setDesc] = useState('');
+  const [mode, setMode] = useState('photos'); // photos | video
   const [queue, setQueue] = useState([]); // {key, name, status, ok}
   const busy = queue.some((j) => j.ok == null);
   const setJob = (key, patch) => setQueue((q) => q.map((j) => (j.key === key ? { ...j, ...patch } : j)));
@@ -206,12 +225,16 @@ function Uploader({ cfg }) {
   };
 
   return (
-    <Card title="Add photos">
+    <Card title="Add photos & videos" actions={
+      <div className="seg seg-wide" role="tablist" aria-label="What to add">
+        <button role="tab" aria-selected={mode === 'photos'} className={mode === 'photos' ? 'on' : ''} onClick={() => setMode('photos')}>📷 Photos</button>
+        <button role="tab" aria-selected={mode === 'video'} className={mode === 'video' ? 'on' : ''} onClick={() => setMode('video')}>▶ Video link</button>
+      </div>}>
       <div className="form-grid">
         <Field label="Category">
           <select value={cat} onChange={(e) => setCat(e.target.value)}>{cfg.categories.map((c) => <option key={c.k} value={c.k}>{c.n}</option>)}</select>
         </Field>
-        <Field label="Title for these photos (optional)" hint="Shown to clients, e.g. “Gold mirror cabin, Jaipur”. Don't put client names here.">
+        <Field label={mode === 'video' ? 'Title for this video (optional)' : 'Title for these photos (optional)'} hint="Shown to clients, e.g. “Gold mirror cabin, Jaipur”. Don't put client names here.">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Gold mirror cabin" />
         </Field>
         <Field label="Colour / finish (optional)" hint="Shown as a coloured tag; clients can filter by it.">
@@ -223,17 +246,81 @@ function Uploader({ cfg }) {
           <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} />
         </Field>
       </div>
+      {mode === 'video' ? <VideoAdder cfg={cfg} cat={cat} title={title} finish={finish} desc={desc} onAdded={(code) => setQueue((q) => [{ key: Date.now() + 'v', name: 'Video', status: '✓ ' + code, ok: true }, ...q])} /> : (
       <label className={'gal-drop' + (busy ? ' busy' : '')}>
         <b>{busy ? 'Uploading…' : 'Choose photos'}</b>
         <span className="muted small">Select many at once. Each photo is resized automatically and gets a code like {fmtCode(cfg.categories.find((c) => c.k === cat)?.p || 'CAB', 1)}.</span>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onFiles} disabled={busy} />
-      </label>
+      </label>)}
       {queue.length > 0 && (
         <ul className="gal-queue">
           {queue.map((j) => <li key={j.key} className={j.ok === true ? 'ok-text' : j.ok === false ? 'danger-text' : 'muted'}><span>{j.name}</span><span>{j.status}</span></li>)}
         </ul>
       )}
     </Card>
+  );
+}
+
+/* ---------- video from a Google Drive or YouTube link ---------- */
+function VideoAdder({ cfg, cat, title, finish, desc, onAdded }) {
+  const [link, setLink] = useState('');
+  const [vertical, setVertical] = useState(null);
+  const [cover, setCover] = useState(null); // { data } small JPEG
+  const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState(false);
+  const v = parseVideo(link);
+  const vert = vertical ?? v?.vertical ?? false;
+  const pickCover = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try { const { thumb } = await preparePhoto(f, { small: DEMO }); setCover(thumb); } catch (err) { toast(err.message, 'err'); }
+  };
+  const add = async () => {
+    const c = cfg.categories.find((x) => x.k === cat);
+    if (!v) { toast('Paste a Google Drive or YouTube link', 'err'); return; }
+    if (!c) { toast('Choose a category first', 'err'); return; }
+    setBusy(true);
+    try {
+      await act(async () => {
+        const code = fmtCode(VIDEO_PREFIX, await nextSerial('GAL_' + VIDEO_PREFIX, 1));
+        await setQuiet(C.photos, uid(), {
+          type: 'video', provider: v.provider, vid: v.vid, thumbUrl: videoThumbUrl(v.provider, v.vid), thumb: cover?.data || '',
+          code, cat: c.k, title: title.trim(), desc: desc.trim(), finish, w: vert ? 720 : 1280, h: vert ? 1280 : 720, pin: false, hidden: false, at: Date.now(),
+        }, false);
+        logAudit('Added video', C.photos, `${code} (${c.n})`);
+        onAdded?.(code);
+      }, 'Video added');
+      setLink(''); setCover(null); setVertical(null);
+    } catch { /* toast shown */ }
+    setBusy(false);
+  };
+  return (
+    <div className="vid-add">
+      <Field label="Google Drive or YouTube link" hint={v ? (v.provider === 'drive' ? '✓ Google Drive video — make sure it is shared as “Anyone with the link”.' : '✓ YouTube video — Unlisted videos work too.') : 'Paste the link here.'}>
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/file/d/…  or  https://youtu.be/…" inputMode="url" />
+      </Field>
+      {link.trim() && !v && <Note tone="red">This doesn't look like a Google Drive or YouTube video link.</Note>}
+      {v && (
+        <div className="vid-prev">
+          <div className={'vid-thumb' + (vert ? ' tall' : '')}><Thumb p={{ type: 'video', provider: v.provider, vid: v.vid, thumbUrl: videoThumbUrl(v.provider, v.vid), thumb: cover?.data || '', code: 'preview' }} /></div>
+          <div className="stack">
+            <label className="check"><input type="checkbox" checked={vert} onChange={(e) => setVertical(e.target.checked)} /> Vertical video (shot on a phone, standing)</label>
+            <label className="btn ghost sm file-pick">{cover ? 'Change cover photo' : 'Add a cover photo (optional)'}<input type="file" accept="image/*" hidden onChange={pickCover} /></label>
+            {cover && <button className="link small" onClick={() => setCover(null)}>Remove cover photo</button>}
+            <span className="muted small">{v.provider === 'drive' ? 'Drive makes its own preview picture a few minutes after upload. Add a cover photo if you want a nicer one.' : 'YouTube\'s preview picture is used unless you add a cover photo.'}</span>
+            <button className="btn" disabled={busy} onClick={add}>{busy ? 'Adding…' : `Add video (code ${VIDEO_PREFIX}-…)`}</button>
+          </div>
+        </div>
+      )}
+      <button className="link small" onClick={() => setHelp(!help)}>{help ? 'Hide help' : 'How do I get the link?'}</button>
+      {help && (
+        <ol className="small vid-help">
+          <li><b>Google Drive:</b> upload the video → right-click it → <b>Share</b> → under “General access” choose <b>Anyone with the link</b> (Viewer) → <b>Copy link</b>.</li>
+          <li><b>YouTube:</b> upload as <b>Unlisted</b> (or Public) → <b>Share</b> → <b>Copy</b>.</li>
+          <li>Paste the link above. The video stays on Drive / YouTube — it plays inside the gallery and uses none of the system's storage.</li>
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -295,10 +382,10 @@ function Selections({ photos, onEdit, onNew }) {
             const t = thumbs(s);
             return (
               <div key={s.id} className="gal-set">
-                <div className="gal-set-thumbs">{t.slice(0, 4).map((p) => isImgData(p.thumb) && <img key={p.id} src={p.thumb} alt={p.code} />)}</div>
+                <div className="gal-set-thumbs">{t.slice(0, 4).map((p) => thumbOf(p) && <img key={p.id} src={thumbOf(p)} alt={p.code} referrerPolicy="no-referrer" />)}</div>
                 <div className="gal-set-info">
                   <b>{s.name}</b>
-                  <span className="muted small">{t.length} photo{t.length === 1 ? '' : 's'} · {fmtDate(s.at)}{s.createdByName ? ' · ' + s.createdByName : ''}</span>
+                  <span className="muted small">{t.length} item{t.length === 1 ? '' : 's'} · {fmtDate(s.at)}{s.createdByName ? ' · ' + s.createdByName : ''}</span>
                 </div>
                 <div className="row gap wrap">
                   <button className="btn sm wa-btn" onClick={() => setShare(s)}>Send</button>

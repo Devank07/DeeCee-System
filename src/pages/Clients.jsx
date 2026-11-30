@@ -54,15 +54,16 @@ export default function Clients({ user, params }) {
       <Card pad={false}>
         <DataTable
           csvName="clients"
+          empty={{ icon: '◉', title: 'No clients yet', children: 'Add a client, or import your old client list from Settings → Import.', action: <button className="btn" onClick={() => setForm({})}>+ New client</button> }}
           rows={clients}
           onRow={(r) => go('clients/' + r.id)}
           initialSort={{ key: 'name' }}
           columns={[
             { key: 'clientNo', label: 'Client no.', render: (r) => <ClientNo no={r.clientNo} />, sortValue: (r) => r.clientNo || 'ZZZ', csv: (r) => r.clientNo || '' },
-            { key: 'name', label: 'Client', render: (r) => <><b>{r.name}</b><div className="muted small">{r.contactPerson}</div></> , csv: (r) => r.name },
-            { key: 'phone', label: 'Phone', render: (r) => <Phone phone={r.phone} msg={`Hello ${r.contactPerson || r.name}, `} />, csv: (r) => r.phone || '' },
+            { mobile: 'title', key: 'name', label: 'Client', render: (r) => <><b>{r.name}</b><div className="muted small">{r.contactPerson}</div></> , csv: (r) => r.name },
+            { mobile: 'hide', key: 'phone', label: 'Phone', render: (r) => <Phone phone={r.phone} msg={`Hello ${r.contactPerson || r.name}, `} />, csv: (r) => r.phone || '' },
             { key: 'city', label: 'City' },
-            { key: 'projects', label: 'Projects', align: 'r', value: (r) => projects.filter((p) => p.clientId === r.id).length },
+            { mobile: 'hide', key: 'projects', label: 'Projects', align: 'r', value: (r) => projects.filter((p) => p.clientId === r.id).length },
             { key: 'amc', label: 'AMC', render: (r) => { const a = amcs.find((x) => x.clientId === r.id && x.status === 'Active'); return a ? <Badge tone={daysUntil(a.end) < 0 ? 'red' : daysUntil(a.end) <= 30 ? 'amber' : 'green'}>{daysUntil(a.end) < 0 ? 'Expired' : 'Till ' + fmtDate(a.end)}</Badge> : <span className="muted">—</span>; }, csv: (r) => amcs.find((x) => x.clientId === r.id)?.end || '' },
             { key: 'due', label: 'Outstanding', align: 'r', value: (r) => { const b = bal(r.id); return b > 0 ? inr(b) : '—'; }, sortValue: (r) => bal(r.id), csv: (r) => bal(r.id) },
           ]}

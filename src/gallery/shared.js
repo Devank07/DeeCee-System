@@ -1,6 +1,7 @@
 // Client photo gallery — shared by the staff Gallery page (inside the app) and the public /gallery page.
 // Collections (see firestore.rules):
 //   gallery/{id}        public photo card: code, cat, title, thumb (small JPEG), w, h, pin, hidden, at
+//                       videos too: type 'video', provider ('youtube' | 'drive'), vid, thumbUrl — the video itself stays on YouTube / Google Drive
 //   galleryFull/{id}    the full-size JPEG for the same id: { data }
 //   gallerySets/{id}    a client selection: { name, ids: [...], at } — opened by link only (/gallery?s=<id>)
 //   galleryConfig/main  categories, WhatsApp number, intro text (public, Admin edits)
@@ -44,6 +45,25 @@ export const waDigits = (s) => String(s || '').replace(/\D/g, '').replace(/^0+/,
 export const waLink = (num, text) => `https://wa.me/${waDigits(num)}?text=${encodeURIComponent(text)}`;
 export const fmtCode = (prefix, n) => `${prefix}-${String(n).padStart(3, '0')}`;
 export const isImgData = (s) => typeof s === 'string' && s.startsWith('data:image/');
+/* ---------- videos: a Google Drive or YouTube link, played inside the gallery ---------- */
+export const VIDEO_PREFIX = 'VID';
+export function parseVideo(input) {
+  const u = String(input || '').trim();
+  let m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([\w-]{11})/i);
+  if (m) return { provider: 'youtube', vid: m[1], vertical: /\/shorts\//i.test(u) };
+  m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([\w-]{20,})/i) || u.match(/docs\.google\.com\/file\/d\/([\w-]{20,})/i);
+  if (m) return { provider: 'drive', vid: m[1], vertical: false };
+  return null;
+}
+export const isVideo = (p) => p?.type === 'video';
+export const videoThumbUrl = (provider, vid) => (provider === 'youtube' ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : `https://drive.google.com/thumbnail?id=${vid}&sz=w800`);
+export const videoEmbed = (p) => (p.provider === 'youtube'
+  ? `https://www.youtube-nocookie.com/embed/${p.vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+  : `https://drive.google.com/file/d/${p.vid}/preview`);
+export const videoLink = (p) => (p.provider === 'youtube' ? `https://youtu.be/${p.vid}` : `https://drive.google.com/file/d/${p.vid}/view`);
+// The picture to show for a photo or a video (a cover photo you uploaded wins over the YouTube / Drive preview)
+export const thumbOf = (p) => (isImgData(p?.thumb) ? p.thumb : isVideo(p) ? p.thumbUrl || '' : '');
+
 // Pinned first, then newest first
 export const sortPhotos = (list) => [...list].sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.at || 0) - (a.at || 0));
 

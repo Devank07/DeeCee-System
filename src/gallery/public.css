@@ -103,3 +103,12 @@ footer a { color: var(--ink); }
   .sl .btn { padding: 10px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* videos */
+.ph .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; display: grid; place-items: center; font-size: 22px; padding-left: 4px; pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px); }
+.ph.vid:hover .play { background: var(--accent, #2f7cf6); }
+img.nov { background: linear-gradient(135deg, #22262d, #3a404a); }
+.lbv { width: min(1100px, 100%); aspect-ratio: 16 / 9; max-height: 100%; background: #000; border-radius: 8px; overflow: hidden; }
+.lbv.tall { width: auto; height: 100%; aspect-ratio: 9 / 16; }
+.lbv iframe { width: 100%; height: 100%; border: 0; display: block; }
+.lbv[hidden], #lbI[hidden] { display: none; }
+@media (max-width: 640px) { .stage { padding: 0 8px; } .lbv:not(.tall) { width: 100%; } }
