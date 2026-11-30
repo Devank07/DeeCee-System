@@ -44,8 +44,8 @@ service cloud.firestore {
       // Admin can edit anyone, but cannot remove their own admin role or disable themselves
       allow update: if isAdmin() && !(uid == request.auth.uid
         && (!request.resource.data.get('roles', [request.resource.data.role]).hasAny(['admin']) || request.resource.data.active == false));
-      // Admin may remove CLIENT portal logins (e.g. test data reset); staff logins are never deleted
-      allow delete: if isAdmin() && resource.data.role == 'client';
+      // Admin may delete any login except their own
+      allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
     match /settings/{id} { allow read: if active(); allow write: if isAdmin(); }
@@ -62,7 +62,7 @@ service cloud.firestore {
       // Installation & service managers may only move people between teams
       allow update: if hasRole(['accounts'])
         || (hasRole(['projects', 'service']) && onlyChanges(['teamId', 'updatedAt', 'updatedBy']));
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
     match /teams/{id} { allow read: if isStaff(); allow write: if hasRole(['projects', 'service', 'accounts']); }
     match /attendance/{id} {

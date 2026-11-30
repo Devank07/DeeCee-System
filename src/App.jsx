@@ -3,7 +3,7 @@ import Calendar from './pages/Calendar';
 import { FindClient, ClientNoSync } from './clientRef';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
-import { initBackend, backend, DEMO, setMe } from './data';
+import { initBackend, backend, DEMO, setMe, getOne } from './data';
 import { NAV, ROLES, OFFICE_ROLES } from './constants';
 import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl } from './ui';
 import { openTasks } from './workflow';
@@ -243,6 +243,9 @@ function prettyAuthError(e) {
 function NoProfile({ user }) {
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
+  const [setupDone, setSetupDone] = useState(null);
+  useEffect(() => { getOne('meta', 'setup').then((d) => setSetupDone(!!d)).catch(() => setSetupDone(false)); }, []);
+  if (setupDone) return <Disabled msg={`Signed in as ${user.email}, but this login has no access to Dee Cee Elevators. If you think this is a mistake, ask the Admin to give you access.`} />;
   const setup = async () => {
     try { await act(() => backend().bootstrapAdmin(name || 'Owner'), 'You are now the Admin'); } catch { setMsg('Setup is already done for this company. Ask the Admin to give your email access in Settings → Users.'); }
   };

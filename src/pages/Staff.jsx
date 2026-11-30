@@ -1,3 +1,4 @@
+import { DeletePersonModal } from './DeleteUser';
 import { LEVELS, levelOf, rankOf, isFieldLevel, isTechStaff, reportsUnder, LevelBadge, OrgChart } from '../org';
 import { LeaveRequests, SalarySlips, Performance } from './Team';
 import React, { useState } from 'react';
@@ -154,6 +155,7 @@ function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onCl
   const managers = staff.filter((x) => x.active !== false && x.id !== s?.id && !under.has(x.id) && rankOf(x) <= 6 && !isFieldLevel(levelOf(x)) || (x.id !== s?.id && levelOf(x) === 'Site team leader' && isFieldLevel(f.level))).sort((a, b) => rankOf(a) - rankOf(b) || a.name.localeCompare(b.name));
   const pickLevel = (lv) => setF((x) => ({ ...x, level: lv, isTechnician: isFieldLevel(lv), ...(isFieldLevel(lv) ? {} : { teamId: '' }), ...(lv === 'Director' && (!x.department || x.department === 'Office') ? { department: 'Management' } : {}) }));
   const self = login && login.id === me()?.id;
+  const [del, setDel] = useState(false);
   const [acc, setAcc] = useState({ give: !!login, email: login?.email || s?.email || '', password: '', roles: login ? rolesOf(login) : [], active: login ? login.active !== false : true });
   const setA = (k, v) => setAcc((a) => ({ ...a, [k]: v }));
   const suggest = () => [...new Set([f.isTechnician ? 'technician' : ['Director', 'CEO / General Manager'].includes(f.level) ? 'admin' : DEPT_ROLE[f.department]].filter(Boolean))];
@@ -183,7 +185,8 @@ function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onCl
     onClose();
   };
   return (
-    <Modal title={s ? s.name : 'Add staff member'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
+    <Modal title={s ? s.name : 'Add staff member'} onClose={onClose} footer={<>{s && admin && <button className="btn ghost danger" onClick={() => setDel(true)}>Delete</button>}<span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
+      {del && <DeletePersonModal staff={s} login={login} onClose={() => setDel(false)} onDone={onClose} />}
       <div className="form-grid">
         <Field label="Full name *"><input {...bind('name')} /></Field>
         <Field label="Phone"><input {...bind('phone')} inputMode="tel" /></Field>

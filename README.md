@@ -126,6 +126,11 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 The version (e.g. **v2.1.0**) shows on the login screen, under your name in the sidebar, at the bottom of the client portal and in the technician app. Click it to see what changed in each version. When a newer version is deployed, everyone with the app open gets a **“A new version is available — Refresh now”** notice.
 For every release: add an entry at the top of `src/changelog.js` and set the same number in `package.json` → `"version"`.
 
+## Removing someone
+- **Left the company but keep the record:** open them in *Staff & Teams → Staff directory*, untick **Currently working**, and in System access choose **Disable login**.
+- **Delete completely (Admin):** open the person → **Delete**, or *Settings → Logins & access* → open the login → **Delete**. Type DELETE to confirm. Their login is removed (they can no longer sign in) and, if ticked, their staff record, salary and team-leader role. History (attendance, tasks, jobs, quotations, audit log) is kept. You can't delete yourself.
+- The sign-in email / mobile stays reserved in Firebase. To reuse it for someone new, also delete it in the **Firebase console → Authentication → Users**.
+
 ## Update the live site (after pulling new code)
 
 On your computer, in the `DeeCee-System` folder:

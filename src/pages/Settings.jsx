@@ -1,3 +1,4 @@
+import { DeletePersonModal } from './DeleteUser';
 import React, { useState } from 'react';
 import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, Badge, Tabs, useSettings, Note } from '../ui';
 import { setDoc, updateDoc, backend, DEMO, me, wipeData, logAudit } from '../data';
@@ -147,6 +148,7 @@ function EditUser({ u, staff, clients, onClose }) {
   const [staffId, setStaffId] = useState(u.staffId || '');
   const self = u.id === me()?.id;
   const client = rolesOf(u).includes('client');
+  const [del, setDel] = useState(false);
   const save = async (patch = {}) => {
     if (!client && !roles.length) return act(async () => { throw new Error('Tick at least one access area'); });
     const r = client ? ['client'] : roles.includes('admin') ? ['admin', ...roles.filter((x) => x !== 'admin')] : roles;
@@ -156,6 +158,7 @@ function EditUser({ u, staff, clients, onClose }) {
   return (
     <Modal title={u.email} wide onClose={onClose} footer={<>
       {!self && <button className="btn ghost danger" onClick={() => save({ active: !(u.active !== false) })}>{u.active === false ? 'Re-enable login' : 'Disable login'}</button>}
+      {!self && <button className="btn ghost danger" onClick={() => setDel(true)}>Delete</button>}
       <span className="spacer" />
       {!DEMO && <button className="btn ghost" onClick={() => act(() => backend().resetPassword(u.email), 'Password reset email sent')}>Send password reset</button>}
       <button className="btn" onClick={() => save()}>Save</button>
@@ -168,6 +171,7 @@ function EditUser({ u, staff, clients, onClose }) {
       {!client && <><h4 className="section-title">Access</h4><RoleChecks value={roles} onChange={setRoles} lockAdmin={self} /></>}
       {self && <p className="muted small">You can't remove your own Admin access or disable yourself.</p>}
       {u.createdAt && <p className="muted small">Created {fmtDate(u.createdAt)}</p>}
+      {del && <DeletePersonModal login={u} staff={staff.find((s) => s.id === u.staffId) || null} onClose={() => setDel(false)} onDone={onClose} />}
     </Modal>
   );
 }

@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.6.2', date: '2026-11-30', items: [
+    'Admin can delete a person: Staff & Teams → open the person → Delete (removes their login and, if ticked, their staff record, salary and team leader role)',
+    'Admin can delete any login (staff or client portal) from Settings → Logins & access → open the login → Delete; you cannot delete yourself',
+    'Their past attendance, tasks, jobs, quotations and audit log stay; people who reported to them move up to their manager',
+    'A deleted login that still signs in sees “no access” instead of the first-time setup screen',
+  ] },
   { v: '2.6.1', date: '2026-11-28', items: [
     'Gallery: colour / finish for every photo — Steel, Rose gold, Gold — shown as a coloured tag on the photo; clients and staff can filter by colour',
     'Gallery: description for every photo, shown under the photo in the public gallery and in the enlarged view; title shown under the photo too',

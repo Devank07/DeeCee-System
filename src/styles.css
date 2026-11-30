@@ -990,3 +990,5 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .fin-pick button.on { font-weight: 700; }
 .gal-body textarea { padding: 7px 9px; font-size: 13px; resize: vertical; }
 .gal-desc { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+.del-list { padding-left: 18px; line-height: 1.6; } .del-list li { margin-bottom: 8px; }
+.del-list .check { display: block; margin: 0; }
