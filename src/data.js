@@ -383,7 +383,8 @@ export async function restampTeam(projectId, teamId) {
 export async function wipeData(cols, onProgress) {
   let done = 0;
   for (const col of cols) {
-    const rows = (await B.query(col, [], undefined)).filter((r) => col !== 'users' || r.role === 'client');
+    // users: only CLIENT logins · counters: never the photo-gallery codes (CAB-001…), the gallery is always kept
+    const rows = (await B.query(col, [], undefined)).filter((r) => (col !== 'users' || r.role === 'client') && (col !== 'counters' || !String(r.id).startsWith('GAL_')));
     for (let i = 0; i < rows.length; i += 20) {
       await Promise.all(rows.slice(i, i + 20).map((r) => (col === 'files'
         ? (async () => { for (let k = 0; k < (r.chunks || 1); k++) await B.remove(`files/${r.id}/chunks`, String(k)).catch(() => {}); await B.remove('files', r.id); })()

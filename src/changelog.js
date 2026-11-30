@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.6.4', date: '2026-11-30', items: [
+    'Reset test data never touches the client photo gallery — and gallery photo codes (CAB-001…) are no longer restarted by “Restart numbering”',
+    'Reset now also clears test tasks, site diary, leave requests and salary slips',
+  ] },
   { v: '2.6.3', date: '2026-11-30', items: [
     'Cleaner login page: just email + password, Show/Hide password, Forgot password, and a Client login button',
     'Client login asks for the mobile number; clients who forgot their password are sent to WhatsApp / call the office',

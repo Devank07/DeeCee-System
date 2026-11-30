@@ -201,11 +201,11 @@ function Data() {
 }
 
 const RESET_GROUPS = [
-  { key: 'business', label: 'Clients, enquiries, quotations & orders, invoices, payments, AMC, complaints, field jobs, updates, drawings & documents, photos, client messages, costings', cols: ['clientRequests', 'activity', 'photos', 'files', 'visits', 'complaints', 'amcs', 'payments', 'invoices', 'costings', 'projects', 'clients'], fixed: true },
+  { key: 'business', label: 'Clients, enquiries, quotations & orders, invoices, payments, AMC, complaints, field jobs, site diary, tasks, updates, drawings & documents, site photos, client messages, costings', cols: ['clientRequests', 'activity', 'photos', 'files', 'diary', 'tasks', 'visits', 'complaints', 'amcs', 'payments', 'invoices', 'costings', 'projects', 'clients'], fixed: true },
   { key: 'stock', label: 'Stock items, stock ledger, purchase orders, delivery challans, vendors', cols: ['stockMoves', 'dispatches', 'purchaseOrders', 'items', 'vendors'] },
-  { key: 'attendance', label: 'Attendance', cols: ['attendance'] },
+  { key: 'attendance', label: 'Attendance, leave requests and salary slips', cols: ['attendance', 'leaves', 'payslips'] },
   { key: 'clientLogins', label: 'Client portal logins (staff logins are kept)', cols: ['users'] },
-  { key: 'numbers', label: 'Restart numbering (orders, invoices, AMC, complaints, POs… start again from 0001)', cols: ['counters'] },
+  { key: 'numbers', label: 'Restart numbering (client nos., orders, invoices, AMC, complaints… start again from 0001; gallery photo codes continue)', cols: ['counters'] },
   { key: 'audit', label: 'Audit log', cols: ['audit'] },
 ];
 
@@ -233,7 +233,7 @@ function ResetData({ onBackup, busyBackup }) {
   return (
     <Card title="Reset — clear test data" className="reset-card">
       <p>Use this once when testing is over and you are ready to start using the software for real. It permanently deletes the records you tick below.</p>
-      <p className="ok-text small"><b>Always kept:</b> staff records, site teams, staff logins and their access, company & quotation settings, bank details, signature, salaries.</p>
+      <p className="ok-text small"><b>Always kept:</b> the client photo gallery (all photos, codes, client selections and gallery settings), staff records, site teams, organisation chart, staff logins and their access, company & quotation settings, bank details, signature, monthly salaries.</p>
       <div className="checks">{RESET_GROUPS.map((g) => (
         <label key={g.key} className="check"><input type="checkbox" disabled={g.fixed} checked={g.fixed || !!pick[g.key]} onChange={(e) => setPick({ ...pick, [g.key]: e.target.checked })} /> {g.label}</label>
       ))}</div>
