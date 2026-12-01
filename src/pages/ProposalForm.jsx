@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
-import { addDoc, updateDoc, nextSerial, postActivity, me } from '../data';
+import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
 import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum } from '../utils';
 import {
@@ -87,6 +87,25 @@ function defaultOffice(company) {
   return o ? { officeName: o.name, officeAddress: o.address } : { officeName: '', officeAddress: '' };
 }
 
+/* Quotation no. typed by hand: a plain number becomes the serial of the usual Ref No.; anything else is used exactly as typed */
+function typedRef(input, { prefix, state, code, date }) {
+  const v = String(input || '').trim();
+  if (!v) return null;
+  if (/^\d+$/.test(v)) return { refNo: buildRef(prefix, state, code, Number(v), date), serial: Number(v) };
+  const m = v.match(/(\d+)[A-Z]?$/);
+  return { refNo: v, serial: m ? Number(m[1]) : null };
+}
+async function checkRefFree(refNo, selfId) {
+  const used = (await queryOnce('projects', [['quoteNo', '==', refNo]]).catch(() => [])).filter((x) => x.id !== selfId);
+  if (used.length) throw new Error(`Quotation no. ${refNo} is already used for ${used[0].clientName}`);
+}
+// keep the automatic numbering ahead of any number typed by hand
+async function bumpSerial(serial) {
+  if (!serial) return;
+  const cur = (await getOne('counters', 'QREF').catch(() => null))?.n || 0;
+  if (serial > cur) await setQuiet('counters', 'QREF', { n: serial }).catch(() => {});
+}
+
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
 
 /* Step-by-step quotation in the DCEPL proposal format.
@@ -109,7 +128,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       };
     }
     return {
-      existingId: clientId || '', name: '', contactPerson: '', phone: '', email: '', gstin: '',
+      existingId: clientId || '', manualRef: '', name: '', contactPerson: '', phone: '', email: '', gstin: '',
       siteAddress: '', siteCity: '', siteState: '', cityCode: '',
       source: 'Phone', referredBy: '', referredPhone: '', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
       x: { ...base, ...defaultOffice(company) }, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
@@ -149,6 +168,16 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         if (editing) {
           let quote = { ...(p.quote || {}), items: f.items, gstRate: num(f.gstRate), discount: num(f.discount), validTill: f.validTill, terms: '' };
           const extra = {};
+          // Quotation no. changed by hand
+          const oldRef = p.quote?.refNo || p.quoteNo;
+          const t = !revise && f.refNo.trim() !== oldRef ? typedRef(f.refNo, { prefix: company.quotePrefix, state: f.siteState, code: x.cityCode, date: p.quote?.date || f.date }) : null;
+          if (t) {
+            await checkRefFree(t.refNo, p.id);
+            const rev = Number(p.quote?.rev) || 0;
+            quote = { ...quote, refNo: t.refNo, number: t.refNo, baseRef: rev > 0 && /[A-Z]$/.test(t.refNo) ? t.refNo.slice(0, -1) : t.refNo, ...(t.serial ? { serial: t.serial } : {}) };
+            extra.quoteNo = t.refNo;
+            await bumpSerial(t.serial);
+          }
           if (revise) {
             // Keep the old version exactly as it was sent, then issue the new one as …A, …B
             const old = { refNo: p.quote?.refNo || p.quoteNo, rev: Number(p.quote?.rev) || 0, quote: p.quote || {}, proposal: p.proposal || {}, siteAddress: p.siteAddress || '', siteCity: p.siteCity || '', siteState: p.siteState || '', savedAt: Date.now(), by: me()?.name || '' };
@@ -162,15 +191,19 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             proposal: x, quote, liftSpec: spec, lifts: num(x.lifts) || 1, title: titleFromProposal(x),
             siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, ...(p.status === 'Enquiry' ? { enquiry } : {}), ...extra,
           }, extra.quoteNo || p.quoteNo);
+          if (t) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation no. changed from ${oldRef} to ${t.refNo}.`, visibleToClient: false, kind: 'quote' });
           if (revise) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation revised: ${extra.quoteNo} replaces ${p.quote?.refNo || p.quoteNo} (old version kept).`, visibleToClient: false, kind: 'quote' });
           onClose();
           return;
         }
+        // Quotation no.: typed by hand (checked before anything is saved), or the next automatic number
+        const typed = typedRef(f.manualRef, { prefix: company.quotePrefix, state: f.siteState, code: x.cityCode, date: f.date });
+        if (typed) { await checkRefFree(typed.refNo); await bumpSerial(typed.serial); }
         let cid = existing?.id;
         const c = existing || { name: f.name.trim(), contactPerson: f.contactPerson || f.name.trim(), phone: f.phone.trim(), email: f.email, address: f.siteAddress.replace(/\n/g, ', '), city: f.siteCity, state: f.siteState || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase() };
         if (!cid) cid = await addDoc('clients', c, c.name);
-        const serial = await nextSerial('QREF', company.quoteNextSerial);
-        const refNo = buildRef(company.quotePrefix, f.siteState, x.cityCode, serial, f.date);
+        const serial = typed ? typed.serial : await nextSerial('QREF', company.quoteNextSerial);
+        const refNo = typed ? typed.refNo : buildRef(company.quotePrefix, f.siteState, x.cityCode, serial, f.date);
         const sales = staff.find((s) => s.id === f.salesBy);
         const pid = await addDoc('projects', {
           quoteNo: refNo, clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
@@ -204,6 +237,15 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Site address" span={2} hint="One line per row, as it should print"><textarea rows={2} {...b('siteAddress')} placeholder="House / plot no., colony, area — where the lift will be installed" /></Field>
         <Field label="City"><input value={f.siteCity} onChange={(e) => setF((s) => ({ ...s, siteCity: e.target.value, cityCode: s.cityCodeTouched ? s.cityCode : cityCode(e.target.value) }))} placeholder="City of the site" /></Field>
         <Field label="State *"><Select options={STATE_NAMES} {...b('siteState')} /></Field>
+        {!editing ? (
+          <Field label="Quotation no." hint={f.manualRef.trim() ? 'Ref: ' + (typedRef(f.manualRef, { prefix: company.quotePrefix, state: f.siteState || existing?.state, code: f.cityCode || cityCode(f.siteCity || existing?.city), date: f.date })?.refNo || '') : 'Leave blank for the next number. Type only the serial number, or the full Ref No.'}>
+            <input {...b('manualRef')} placeholder={'Automatic — ' + refPreview.replace('####', 'next no.')} />
+          </Field>
+        ) : !revise && (
+          <Field label="Quotation no." hint={f.refNo.trim() !== (p.quote?.refNo || p.quoteNo) ? 'Will change to: ' + (typedRef(f.refNo, { prefix: company.quotePrefix, state: f.siteState, code: f.cityCode, date: p.quote?.date || f.date })?.refNo || '') + ' — the client sees the new number' : 'Change only if it is wrong. Type the full Ref No. or only the serial number.'}>
+            <input {...b('refNo')} disabled={locked} />
+          </Field>
+        )}
         <Field label="City code (for Ref No.)" hint={'Ref: ' + refPreview}><input value={f.cityCode} maxLength={4} onChange={(e) => setF((s) => ({ ...s, cityCode: e.target.value.toUpperCase(), cityCodeTouched: true }))} placeholder="Filled from the city — change if needed" /></Field>
         <Field label="Architect"><input {...bx('architect')} placeholder="Architect's name, if any" /></Field>
         <Field label="Site supervisor"><input {...bx('siteSupervisor')} placeholder="Person in charge at site, if any" /></Field>

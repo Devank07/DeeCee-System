@@ -1,6 +1,11 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.9', date: '2026-12-01', items: [
+    'New quotation: “Quotation no.” box — leave blank for the next number, type only a serial number (e.g. from the paper register) or the full Ref No.',
+    'Change a quotation number: open the quotation (Edit / Enter price) and change “Quotation no.”; the change is noted on the client tab',
+    'A number already used for another client is refused, and automatic numbering continues after the highest number typed',
+  ] },
   { v: '2.7.8', date: '2026-12-01', items: [
     'Quotation → Car & finish: door in taps — Automatic Central Opening, Automatic Telescopic Side Opening (Left → Right or Right → Left) or Manual; and Full Glass, Half Glass or Solid door',
     'The door line on the quotation is built from these choices (e.g. “Automatic Telescopic Side Opening (Left to Right) — Half Glass Door”) and can still be edited',
