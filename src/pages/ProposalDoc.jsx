@@ -1,7 +1,7 @@
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
 import { num, inr } from '../utils';
-import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr } from '../proposal';
+import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr, officesOf } from '../proposal';
 import { heightClassOf } from '../constants';
 
 const dmy = (d) => { const x = new Date(d || Date.now()); return `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}.${x.getFullYear()}`; };
@@ -66,7 +66,9 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const intra = company.state && p.siteState ? company.state === p.siteState : false;
   const gstText = intra ? `CGST ${gst / 2}% + SGST ${gst / 2}% extra` : `IGST ${gst}% extra`;
   const kind = (x.liftKind || 'PASSENGER').replace(' / STRETCHER', '');
-  const signLines = (sales?.quoteSignature || [sales?.name || p.salesName, sales?.designation, sales?.phone && 'Mobile: ' + sales.phone, sales?.email && 'Email: ' + sales.email].filter(Boolean).join('\n')).split('\n').filter((l) => l.trim());
+  const signLines = (sales?.quoteSignature || [sales?.name || p.salesName, sales?.phone && 'Mobile: ' + sales.phone, sales?.email && 'Email: ' + sales.email].filter(Boolean).join('\n')).split('\n').filter((l) => l.trim());
+  // quotations made before offices existed use the first office in Settings
+  const officeAddress = x.officeName === undefined ? officesOf(company)[0]?.address : x.officeAddress;
   const prevList = (p.revisions || []).filter((r) => r.refNo !== refNo);
   const prev = Number(q.rev) > 0 ? prevList.slice(-1)[0]?.refNo : null;
   const fileName = `${up(p.clientName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
@@ -96,7 +98,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
               <tr><th>Valid till</th><td>{dmy(q.validTill)}</td></tr>
             </tbody></table>
           </div>
-          <div className="pp-subject">Subject: Proposal for {titleCase(kind)} Elevator</div>
+          <div className="pp-subject">Subject: Proposal for {titleCase(kind)} Elevator{heightClassOf(x.carH, x.entH) ? ` — ${heightClassOf(x.carH, x.entH).n.toUpperCase()} Cabin Height` : ''}</div>
           <p>Dear Sir / Madam,</p>
           <p>We thank you for the opportunity to submit our proposal for the supply, installation, and commissioning of an elevator at your esteemed property.</p>
           <p><b>{company.letterName || company.name}</b> is committed to delivering reliable, safe, and aesthetically superior vertical mobility solutions. Our systems are engineered using advanced technology and designed to meet modern performance standards.</p>
@@ -107,7 +109,8 @@ export default function ProposalDoc({ p, onClose, clientView }) {
           <p>Yours sincerely,</p>
           <div className="pp-for"><b>For {company.shortName || company.name}</b></div>
           <div className="pp-sign-lines">
-            {signLines.map((l, i) => <div key={i} className={i === 0 ? 'nm' : i === 1 ? 'b' : ''}>{l}</div>)}
+            {signLines.map((l, i) => <div key={i} className={i === 0 ? 'nm' : ''}>{l}</div>)}
+            {officeAddress && <div>Office: {officeAddress}</div>}
             <div>Visit us: {company.website}</div>
           </div>
         </>)}

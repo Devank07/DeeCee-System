@@ -1,6 +1,11 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.7', date: '2026-12-01', items: [
+    'Quotation page 1: the subject line now says the height, e.g. “Proposal for Passenger Elevator — 8 FT Cabin Height”',
+    'Quotation sign-off: the designation is no longer printed; the office address prints under the email — “Office: 2/49, Ramnagar Colony, Civil Lines, Agra, Uttar Pradesh 282002”',
+    'New quotation asks which office it is sent from (Agra to start with; remembers your last choice). Add more offices in Settings → Company → “Offices quotations are sent from”',
+  ] },
   { v: '2.7.6', date: '2026-12-01', items: [
     'Quotation → Car & finish: pick the elevator height — 7 ft (cabin 2100, door 2000), 8 ft (cabin 2400, door 2150 or 2300) or 9 ft (cabin 2700, door 2600) — and the cabin and door heights fill in by themselves',
     'Door clear width in one tap: 600, 650, 700, 800, 900, 1000, 1100 or 1200 mm. Any other size can still be typed (shown as “Custom size”)',

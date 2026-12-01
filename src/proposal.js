@@ -15,9 +15,13 @@ export const COMPANY_DEFAULTS = {
   quotePrefix: 'DCEPL',
   quoteNextSerial: 2830,
   freightNote: 'Freight from JAIPUR Inclusive.',
+  // Offices a quotation can be sent from — one per line: City | full address
+  offices: 'Agra | 2/49, Ramnagar Colony, Civil Lines, Agra, Uttar Pradesh 282002',
   amcWithout: 3,
   amcComp: 6,
 };
+
+export const officesOf = (company) => String(company.offices || '').split('\n').map((l) => l.split('|')).filter((a) => a.length > 1 && a[0].trim()).map(([n, ...a]) => ({ name: n.trim(), address: a.join('|').trim() }));
 
 export const ORIGINS = ['INDIGENEOUS', 'IMPORTED'];
 export const LIFT_KINDS = ['PASSENGER', 'HOME', 'HOSPITAL / STRETCHER', 'GOODS', 'CAR', 'DUMBWAITER', 'CAPSULE'];

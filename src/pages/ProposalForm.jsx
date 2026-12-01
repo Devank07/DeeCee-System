@@ -6,6 +6,7 @@ import { num, today, addDays, inr, calcTotals, sum } from '../utils';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
   ORIGINS, LIFT_KINDS, DRIVE_KINDS, OPERATIONS, DOORS, COLORS, PANELS, CEILINGS, FLOORINGS, LOPCOP, BUILDING_TYPES, KEY_FEATURES, CLIENT_SCOPE,
+  officesOf,
 } from '../proposal';
 
 function Combo({ options, placeholder = 'Pick from the list or type your own', ...p }) {
@@ -53,6 +54,14 @@ function SizePicker({ x, setX }) {
   );
 }
 
+// New quotations start with the office used last time (or the first office in Settings)
+function defaultOffice(company) {
+  const list = officesOf(company);
+  let stored = null; try { stored = localStorage.getItem('dc_quote_office'); } catch { /* ignore */ }
+  const o = stored === '' ? null : list.find((y) => y.name === stored) || list[0]; // '' = last time "don't print"
+  return o ? { officeName: o.name, officeAddress: o.address } : { officeName: '', officeAddress: '' };
+}
+
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
 
 /* Step-by-step quotation in the DCEPL proposal format.
@@ -78,7 +87,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       existingId: clientId || '', name: '', contactPerson: '', phone: '', email: '', gstin: '',
       siteAddress: '', siteCity: '', siteState: '', cityCode: '',
       source: 'Phone', referredBy: '', referredPhone: '', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
-      x: base, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
+      x: { ...base, ...defaultOffice(company) }, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
     };
   });
   const existing = clients.find((c) => c.id === f.existingId);
@@ -181,6 +190,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : 'Their phone (optional)'}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
           </>}
           <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>
+          <Field label="Quotation sent from office" hint="Its address prints under the sign-off"><Select options={officesOf(company).map((o) => o.name)} placeholder="— Don't print an office address —" value={f.x.officeName ?? ''} onChange={(e) => { const o = officesOf(company).find((y) => y.name === e.target.value); setX('officeName', o?.name || ''); setX('officeAddress', o?.address || ''); try { localStorage.setItem('dc_quote_office', o?.name || ''); } catch { /* ignore */ } }} /></Field>
           <Field label="Sales person (signs page 1)"><Select options={staff.filter((s) => s.active !== false).map((s) => ({ value: s.id, label: s.name }))} {...b('salesBy')} /></Field>
           <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client asked for or mentioned (not printed)" /></Field>
         </>}
