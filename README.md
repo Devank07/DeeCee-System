@@ -112,6 +112,7 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 - **+ New** (top bar) starts a new enquiry, client, payment, invoice, complaint, site diary, task or leave request from any page.
 
 ## Phones
+- **Works on phones for every team** (v2.8): bottom tab bar with each person's main pages, full-screen forms with the buttons always at the bottom, one-day view of the team calendar, price lines as cards.
 - **Lists on phones** turn into cards with **Call** and **WhatsApp** buttons.- **Install as an app**: the ⤓ button (or on iPhone: Share → Add to Home Screen) puts a Dee Cee icon on the home screen; it opens full-screen. The app keeps working when the signal drops — changes are sent when the internet is back.
 - **Technician check-in** with a selfie and GPS location, and check-out; field jobs record where they were started and completed. The office sees the photo and 📍 map links in *Staff & Teams → Mark attendance* and on each job.
 - **Hindi**: the हिंदी / EN button in the technician app and the client portal.

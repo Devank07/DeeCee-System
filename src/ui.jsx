@@ -269,11 +269,11 @@ export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscoun
                       onChange(items.map((x, j) => (j === i ? { ...x, desc: e.target.value, name: e.target.value, ...(c ? { itemId: c.id, rate: x.rate || c.rate } : {}) } : x)));
                     }} />
                 </td>
-                {hsn && <td><input value={it.hsn || ''} onChange={(e) => upd(i, 'hsn', e.target.value)} /></td>}
-                <td><input type="number" className="r" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
-                <td><input type="number" className={'r' + (!num(it.rate) ? ' need' : '')} value={it.rate} onChange={(e) => upd(i, 'rate', e.target.value)} /></td>
-                <td className="r">{inr(num(it.qty) * num(it.rate))}</td>
-                <td><button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Remove line">✕</button></td>
+                {hsn && <td data-l="HSN/SAC"><input value={it.hsn || ''} onChange={(e) => upd(i, 'hsn', e.target.value)} placeholder="HSN / SAC code" /></td>}
+                <td data-l="Qty"><input type="number" inputMode="decimal" className="r" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
+                <td data-l="Rate (₹)"><input type="number" inputMode="decimal" className={'r' + (!num(it.rate) ? ' need' : '')} value={it.rate} onChange={(e) => upd(i, 'rate', e.target.value)} /></td>
+                <td className="r li-amt" data-l="Amount">{inr(num(it.qty) * num(it.rate))}</td>
+                <td className="li-x"><button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Remove line">✕</button></td>
               </tr>
             ))}
           </tbody>

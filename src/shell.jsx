@@ -141,6 +141,36 @@ export function SideNav({ allowed, current, badges }) {
   );
 }
 
+/* ================= Phone: bottom tab bar with the pages this person uses most ================= */
+const PHONE_TABS = {
+  admin: ['dashboard', 'orders', 'enquiries', 'billing'],
+  sales: ['dashboard', 'enquiries', 'clients', 'orders'],
+  projects: ['dashboard', 'orders', 'calendar', 'tech'],
+  service: ['dashboard', 'service', 'calendar', 'tech'],
+  accounts: ['dashboard', 'billing', 'orders', 'tasks'],
+  stores: ['dashboard', 'orders', 'inventory', 'tasks'],
+  drawing: ['dashboard', 'orders', 'tasks'],
+};
+const SHORT = { dashboard: 'My day', enquiries: 'Enquiries', orders: 'Orders', clients: 'Clients', billing: 'Billing', calendar: 'Calendar', tech: 'Field app', service: 'Service', tasks: 'Tasks', inventory: 'Material', staff: 'Staff', reports: 'Reports', gallery: 'Gallery' };
+export function PhoneNav({ user, allowed, current, badges, onMenu }) {
+  const r = rolesOf(user);
+  const key = ['admin', 'sales', 'projects', 'service', 'accounts', 'stores', 'drawing'].find((k) => r.includes(k));
+  const want = [...(PHONE_TABS[key] || []), ...r.flatMap((k) => PHONE_TABS[k] || []), 'tasks', 'orders'];
+  const tabs = [...new Set(want)].map((k) => allowed.find((n) => n.key === k)).filter(Boolean).slice(0, 4);
+  const inTabs = tabs.some((n) => n.key === current);
+  return (
+    <nav className="phone-nav" aria-label="Main">
+      {tabs.map((n) => (
+        <a key={n.key} href={'#/' + n.key} className={current === n.key ? 'on' : ''}>
+          <span className="pn-ico">{n.icon}</span><span>{SHORT[n.key] || n.label}</span>
+          {badges[n.key] > 0 && <i className="pn-dot">{badges[n.key]}</i>}
+        </a>
+      ))}
+      <button className={!inTabs ? 'on' : ''} onClick={onMenu}><span className="pn-ico">☰</span><span>{inTabs ? 'More' : SHORT[current] || 'More'}</span></button>
+    </nav>
+  );
+}
+
 /* ================= Top bar ================= */
 export function TopBar({ user, title, onMenu }) {
   const [searchOpen, setSearchOpen] = useState(false);

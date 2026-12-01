@@ -1,6 +1,14 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.0', date: '2026-12-01', items: [
+    'Phones: a bottom tab bar with the 4 pages each person uses most (e.g. Installation: My day, Orders, Calendar, Field app) and “More” for the full menu',
+    'Phones: every form opens full-screen with Back / Next / Save always visible at the bottom — the new quotation no longer runs off the screen, and its 4 steps always fit',
+    'Phones: quotation and invoice price lines become one card per line (description, HSN, qty, rate, amount)',
+    'Phones: tabs show as buttons that wrap, so every tab is visible (no hidden tabs off the edge)',
+    'Phones: Team calendar shows one day at a time — tap a day, see each team’s jobs and sites, “+ Plan job” per team',
+    'Phones: slimmer complaint alert, shorter page headers, bigger buttons and text boxes (no zooming when typing), tidier reminders',
+  ] },
   { v: '2.7.9', date: '2026-12-01', items: [
     'New quotation: “Quotation no.” box — leave blank for the next number, type only a serial number (e.g. from the paper register) or the full Ref No.',
     'Change a quotation number: open the quotation (Edit / Enter price) and change “Quotation no.”; the change is noted on the client tab',

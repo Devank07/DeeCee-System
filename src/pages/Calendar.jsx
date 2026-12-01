@@ -19,6 +19,7 @@ export default function Calendar({ user }) {
   const sites = useCol('projects', [['status', '==', 'Order']]);
   const diary = useCol('diary', [['date', '>=', addDays(today(), -30)]]);
   const [newJob, setNewJob] = useState(null);
+  const [day, setDay] = useState(today()); // phone view: one day at a time
   const canPlan = hasAny(user, 'projects', 'service');
   const working = (teamId) => sites.filter((p) => p.teamId === teamId && ['Dispatched', 'Delivered'].includes(p.material?.status) && !p.handoverAt);
   const waiting = (teamId) => sites.filter((p) => p.teamId === teamId && !['Dispatched', 'Delivered'].includes(p.material?.status));
@@ -33,7 +34,31 @@ export default function Calendar({ user }) {
     <div className="page">
       <PageHeader title="Team calendar" sub="Which team is where this week — installation sites, surveys, service and AMC visits"
         actions={<div className="row gap"><button className="btn ghost" onClick={() => setWeek(addDays(week, -7))}>‹</button><button className="btn ghost" onClick={() => setWeek(mondayOf(today()))}>This week</button><button className="btn ghost" onClick={() => setWeek(addDays(week, 7))}>›</button></div>} />
-      <Card pad={false}>
+      {/* Phone: pick a day, then each team's jobs for that day */}
+      <div className="cal-phone">
+        <div className="cal-days">{days.map((d) => <button key={d} className={(d === (days.includes(day) ? day : days[0]) ? 'on ' : '') + (d === today() ? 'today' : '')} onClick={() => setDay(d)}><span>{new Date(d).toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{new Date(d).getDate()}</b></button>)}</div>
+        {rows.map((tm) => {
+          const d = days.includes(day) ? day : days[0];
+          const dv = visits.filter((v) => (v.teamId || null) === tm.id && v.date === d);
+          const dd = diary.filter((x) => x.teamId === tm.id && x.date === d);
+          const w = tm.id ? working(tm.id) : [];
+          if (tm.id === null && !dv.length) return null;
+          return (
+            <section key={tm.id || 'none'} className="card cal-p-team">
+              <div className="cal-p-head"><div><b>{tm.name}</b>{tm.type && <span className="muted small"> · {tm.type}</span>}</div>
+                {canPlan && tm.id && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
+              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}>🏗 {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
+              {dv.length === 0 && dd.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
+                <div className="cal-p-list">
+                  {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>)}
+                  {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)}>📓 {x.clientName}<span>{x.men ? x.men + ' men · ' : ''}{x.work}</span></button>)}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      <Card pad={false} className="cal-desktop">
         <div className="cal-wrap">
           <table className="cal">
             <thead><tr><th className="cal-team">Team</th>{days.map((d) => <th key={d} className={d === today() ? 'today' : ''}>{dayName(d)}</th>)}</tr></thead>

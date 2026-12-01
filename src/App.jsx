@@ -1,7 +1,7 @@
 import Tasks, { useTaskBadge, LeaveButton } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync } from './clientRef';
-import { MyDayProvider, SideNav, TopBar } from './shell';
+import { MyDayProvider, SideNav, TopBar, PhoneNav } from './shell';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne } from './data';
@@ -100,6 +100,7 @@ function Shell({ user }) {
         {hasAny(user, 'service') && <ComplaintAlerts />}
         <Page user={user} params={rest} />
       </main>
+      {!tech && <PhoneNav user={user} allowed={allowed} current={current} badges={badges} onMenu={() => setMenu(true)} />}
     </div>
     </MyDayProvider>
   );
