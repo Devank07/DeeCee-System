@@ -1,18 +1,19 @@
 // What clients send from the portal (payment proof, drawing approval, site ready, messages, AMC renewal)
 // and how the office answers them.
 import React, { useState } from 'react';
+import { Icon } from '../icons';
 import { useCol, Card, Badge, Empty, act, go } from '../ui';
 import { updateDoc, postActivity, me } from '../data';
 import { inr, fmtDate, fmtDateTime } from '../utils';
 import { hasAny } from '../roles';
 
 export const REQ_TYPES = {
-  quote: { label: 'Quotation accepted', icon: '✍️', roles: ['sales'] },
-  payment: { label: 'Payment made', icon: '₹', roles: ['accounts', 'stores'] },
-  drawing: { label: 'Drawing review', icon: '📐', roles: ['drawing', 'sales', 'projects'] },
-  site: { label: 'Site ready', icon: '🏗', roles: ['projects'] },
-  message: { label: 'Message', icon: '💬', roles: ['sales', 'projects', 'service', 'accounts', 'stores', 'drawing'] },
-  amc: { label: 'AMC renewal', icon: '🔧', roles: ['service', 'sales'] },
+  quote: { label: 'Quotation accepted', icon: 'pen', roles: ['sales'] },
+  payment: { label: 'Payment made', icon: 'billing', roles: ['accounts', 'stores'] },
+  drawing: { label: 'Drawing review', icon: 'ruler', roles: ['drawing', 'sales', 'projects'] },
+  site: { label: 'Site ready', icon: 'site', roles: ['projects'] },
+  message: { label: 'Message', icon: 'chat', roles: ['sales', 'projects', 'service', 'accounts', 'stores', 'drawing'] },
+  amc: { label: 'AMC renewal', icon: 'wrench', roles: ['service', 'sales'] },
 };
 
 export function reqSummary(r) {
@@ -41,7 +42,7 @@ export function RequestRow({ r, user, extra, showClient }) {
   return (
     <li className={'req ' + (r.status === 'New' ? 'req-new' : '')}>
       <div className="req-head" onClick={() => setOpen(!open)}>
-        <span className="req-ico">{t.icon}</span>
+        <span className="req-ico"><Icon k={t.icon} size={18} /></span>
         <div className="grow">
           <b>{t.label}</b>{showClient && <span className="muted"> · {r.clientName}{r.projectCode ? ' · ' + r.projectCode : ''}</span>}
           <div className="small">{reqSummary(r)}</div>
@@ -52,7 +53,7 @@ export function RequestRow({ r, user, extra, showClient }) {
       {open && (
         <div className="req-body">
           {r.text && <p className="pre small">{r.text}</p>}
-          {r.attachment?.data && <a className="btn ghost sm" href={r.attachment.data} download={r.attachment.name || 'attachment'}>📎 {r.attachment.name || 'Attachment'}</a>}
+          {r.attachment?.data && <a className="btn ghost sm" href={r.attachment.data} download={r.attachment.name || 'attachment'}><Icon k="clip" size={14} /> {r.attachment.name || 'Attachment'}</a>}
           {r.images?.length > 0 && <div className="req-imgs">{r.images.map((src, i) => <img key={i} src={src} alt="" onClick={() => setImg(src)} />)}</div>}
           {r.reply && <p className="small"><b>Our reply:</b> {r.reply}</p>}
           {r.status === 'New' && canAct && onTab && (

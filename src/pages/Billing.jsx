@@ -41,7 +41,7 @@ export default function Billing({ user, params }) {
         <Stat label="Invoiced this month" value={inr(sum(invoices.filter((i) => live(i) && (i.date || '').startsWith(month)), 'total'))} />
         <Stat label="Received this month" value={inr(sum(payments.filter((p) => (p.date || '').startsWith(month)), 'amount'))} tone="green" />
       </div>
-      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `⚠ Check payments (${problems})` : 'Check payments' }]} />
+      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `Check payments (${problems})` : 'Check payments' }]} />
       {problems > 0 && tab !== 'check' && <Note tone="red"><b>{problems} payment problem{problems > 1 ? 's' : ''} found</b> — money entered twice, an order paid more than its value, or an invoice showing the wrong balance. <button className="link" onClick={() => go('billing/check')}>Check and fix ›</button></Note>}
       {tab === 'invoices' && <AmcBillsDue user={user} compact />}
       {tab === 'invoices' && (

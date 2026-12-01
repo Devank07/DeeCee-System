@@ -54,7 +54,7 @@ export default function Clients({ user, params }) {
       <Card pad={false}>
         <DataTable
           csvName="clients"
-          empty={{ icon: '◉', title: 'No clients yet', children: 'Add a client, or import your old client list from Settings → Import.', action: <button className="btn" onClick={() => setForm({})}>+ New client</button> }}
+          empty={{ icon: 'clients', title: 'No clients yet', children: 'Add a client, or import your old client list from Settings → Import.', action: <button className="btn" onClick={() => setForm({})}>+ New client</button> }}
           rows={clients}
           onRow={(r) => go('clients/' + r.id)}
           initialSort={{ key: 'name' }}

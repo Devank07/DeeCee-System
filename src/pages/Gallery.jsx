@@ -1,5 +1,6 @@
 // Client photo gallery — managed here by Sales / Admin, shown to clients on the public /gallery page.
 import React, { useMemo, useState } from 'react';
+import { Icon } from '../icons';
 import { useCol, useDoc, PageHeader, Card, Tabs, Modal, Empty, Note, Field, toast, act, useRoute, go } from '../ui';
 import { setQuiet, setDoc, addDoc, deleteDoc, logAudit, nextSerial, backend, getOne, DEMO } from '../data';
 import { uid, fmtDate } from '../utils';
@@ -14,7 +15,7 @@ export function Thumb({ p }) {
   const src = thumbOf(p);
   return (<>
     {src && !bad ? <img src={src} alt={p.code} loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : isVideo(p) ? <span className="gal-novid">{p.provider === 'drive' ? 'Google Drive video' : 'Video'}</span> : null}
-    {isVideo(p) && <span className="gal-play" aria-hidden="true">▶</span>}
+    {isVideo(p) && <span className="gal-play" aria-hidden="true"><Icon k="play" size={22} /></span>}
   </>);
 }
 
@@ -218,7 +219,7 @@ function Uploader({ cfg }) {
       } catch (err) {
         console.error(err);
         const perm = String(err?.code || '').includes('permission');
-        setJob(j.key, { status: perm ? '✗ No permission' : '✗ ' + (err.message?.length < 60 ? err.message : 'Upload failed'), ok: false });
+        setJob(j.key, { status: perm ? 'Failed: no permission' : 'Failed: ' + (err.message?.length < 60 ? err.message : 'Upload failed'), ok: false });
       }
     }
     if (done) toast(`${done} photo${done > 1 ? 's' : ''} added to ${c.n}`);
@@ -227,8 +228,8 @@ function Uploader({ cfg }) {
   return (
     <Card title="Add photos & videos" actions={
       <div className="seg seg-wide" role="tablist" aria-label="What to add">
-        <button role="tab" aria-selected={mode === 'photos'} className={mode === 'photos' ? 'on' : ''} onClick={() => setMode('photos')}>📷 Photos</button>
-        <button role="tab" aria-selected={mode === 'video'} className={mode === 'video' ? 'on' : ''} onClick={() => setMode('video')}>▶ Video link</button>
+        <button role="tab" aria-selected={mode === 'photos'} className={mode === 'photos' ? 'on' : ''} onClick={() => setMode('photos')}>Photos</button>
+        <button role="tab" aria-selected={mode === 'video'} className={mode === 'video' ? 'on' : ''} onClick={() => setMode('video')}>Video link</button>
       </div>}>
       <div className="form-grid">
         <Field label="Category">

@@ -45,7 +45,7 @@ export default function PaymentCheck({ canWrite, admin }) {
   const nothing = !over.length && !dups.length && !wrongInv.length;
   return (<>
     <Note tone="blue">This page checks every payment and invoice. <b>Revoke</b> a payment that was entered by mistake or twice (it stays on record, crossed out, and stops counting). <b>Fix</b> updates an invoice to what was really received.</Note>
-    {nothing && <Card><Empty icon="✓" title="All payments match">No double entries, no order paid more than its value, and every invoice shows the right balance.</Empty></Card>}
+    {nothing && <Card><Empty icon="tasks" title="All payments match">No double entries, no order paid more than its value, and every invoice shows the right balance.</Empty></Card>}
 
     {over.length > 0 && (
       <Card title={<>Orders paid more than their value <Badge tone="red">{over.length}</Badge></>}>

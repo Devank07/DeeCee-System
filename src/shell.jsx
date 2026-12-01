@@ -13,7 +13,7 @@ import { TaskForm, MyLeave } from './pages/Team';
 import { ComplaintForm } from './pages/Service';
 import { InvoiceForm, PaymentForm } from './pages/shared';
 import { DiaryForm } from './pages/Calendar';
-import { NavIcon } from './icons';
+import { NavIcon, Icon } from './icons';
 
 /* ================= My day: everything waiting for this person ================= */
 const TONE_RANK = { red: 0, amber: 1, blue: 2, grey: 3 };
@@ -181,11 +181,11 @@ export function TopBar({ user, title, onMenu }) {
   const [searchOpen, setSearchOpen] = useState(false);
   return (
     <div className={'topbar2' + (searchOpen ? ' searching' : '')}>
-      <button className="icon-btn tb-menu" onClick={onMenu} aria-label="Menu">☰</button>
+      <button className="icon-btn tb-menu" onClick={onMenu} aria-label="Menu"><NavIcon k="more" size={22} /></button>
       <b className="tb-title">{title}</b>
       <GlobalSearch user={user} open={searchOpen} setOpen={setSearchOpen} />
       <div className="tb-actions">
-        <button className="icon-btn tb-search-btn" onClick={() => setSearchOpen(true)} aria-label="Search">🔍</button>
+        <button className="icon-btn tb-search-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Icon k="search" size={20} /></button>
         <NewMenu user={user} />
         <Bell />
       </div>
@@ -240,7 +240,7 @@ export function GlobalSearch({ user, open: mobileOpen, setOpen: setMobileOpen })
   const loading = active && q.trim().length >= 2 && !projects.length && !staff.length;
   return (
     <div className={'gsearch' + (mobileOpen ? ' open' : '')}>
-      <span className="gs-ico" aria-hidden="true">🔍</span>
+      <span className="gs-ico" aria-hidden="true"><Icon k="search" size={15} /></span>
       <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => { setActive(true); setOpen(true); }} onBlur={() => setTimeout(() => { setOpen(false); if (!q) setMobileOpen?.(false); }, 160)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setSel((x) => Math.min(results.length - 1, x + 1)); }
@@ -272,14 +272,14 @@ export function NewMenu({ user }) {
   const [form, setForm] = useState(null);
   const has = (...r) => hasAny(user, ...r);
   const options = [
-    has('sales') && { k: 'enquiry', icon: '✦', label: 'New enquiry / quotation', run: () => go('enquiries/new') },
-    has('sales', 'service', 'accounts') && { k: 'client', icon: '◉', label: 'New client' },
-    has('accounts') && { k: 'payment', icon: '₹', label: 'Record a payment' },
-    has('accounts') && { k: 'invoice', icon: '🧾', label: 'New invoice' },
-    has('service') && { k: 'complaint', icon: '🚨', label: 'Log a complaint' },
-    has('projects') && { k: 'diary', icon: '📓', label: 'Site diary for an order' },
-    { k: 'task', icon: '☑', label: 'New task for someone' },
-    user.staffId && { k: 'leave', icon: '🗓', label: 'Apply for leave' },
+    has('sales') && { k: 'enquiry', icon: 'enquiries', label: 'New enquiry / quotation', run: () => go('enquiries/new') },
+    has('sales', 'service', 'accounts') && { k: 'client', icon: 'clients', label: 'New client' },
+    has('accounts') && { k: 'payment', icon: 'billing', label: 'Record a payment' },
+    has('accounts') && { k: 'invoice', icon: 'receipt', label: 'New invoice' },
+    has('service') && { k: 'complaint', icon: 'alert', label: 'Log a complaint' },
+    has('projects') && { k: 'diary', icon: 'diary', label: 'Site diary for an order' },
+    { k: 'task', icon: 'tasks', label: 'New task for someone' },
+    user.staffId && { k: 'leave', icon: 'leave', label: 'Apply for leave' },
   ].filter(Boolean);
   useEffect(() => {
     if (!open) return;
@@ -294,7 +294,7 @@ export function NewMenu({ user }) {
       {open && <>
         <div className="pop-scrim" onClick={() => setOpen(false)} />
         <ul className="pop-menu" role="menu">
-          {options.map((o) => <li key={o.k}><button role="menuitem" onClick={() => choose(o)}><span className="pm-ico">{o.icon}</span>{o.label}</button></li>)}
+          {options.map((o) => <li key={o.k}><button role="menuitem" onClick={() => choose(o)}><span className="pm-ico"><Icon k={o.icon} size={18} /></span>{o.label}</button></li>)}
         </ul>
       </>}
       {form && createPortal(<div className="version-host">
@@ -344,13 +344,13 @@ export function Bell() {
   return (
     <div className="bell">
       <button className="icon-btn bell-btn" onClick={toggle} aria-label={`Notifications${unseen.length ? ', ' + unseen.length + ' new' : ''}`} aria-expanded={open}>
-        <span aria-hidden="true">🔔</span>{unseen.length > 0 && <span className="bell-n">{unseen.length > 99 ? '99+' : unseen.length}</span>}
+        <Icon k="bell" size={21} />{unseen.length > 0 && <span className="bell-n">{unseen.length > 99 ? '99+' : unseen.length}</span>}
       </button>
       {open && <>
         <div className="pop-scrim" onClick={close} />
         <div className="pop-menu bell-pop" role="dialog" aria-label="Notifications">
           <div className="bell-head"><b>Waiting for you</b><span className="muted small">{items.length ? `${items.length} item${items.length > 1 ? 's' : ''}` : ''}</span></div>
-          {items.length === 0 ? <div className="empty">You're all caught up 🎉</div> : (
+          {items.length === 0 ? <div className="empty">You're all caught up</div> : (
             <ul className="attention myday-list">
               {items.slice(0, 40).map((a) => (
                 <li key={a.k} className={seen.includes(a.k) ? '' : 'unseen'} onClick={() => { close(); go(a.go); }}>

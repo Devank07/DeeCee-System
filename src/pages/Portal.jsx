@@ -168,7 +168,7 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
 
   return (<>
     <h1 className="portal-hello">{t('Namaste')}{(p?.contactPerson || user.name) ? ', ' + (p?.contactPerson || user.name) : ''}</h1>
-    {(projects.find((x) => x.clientNo)?.clientNo || user.phone) && <div className="portal-id">{projects.find((x) => x.clientNo)?.clientNo && <span>{t('Client No.')} <b>{projects.find((x) => x.clientNo).clientNo}</b></span>}{user.phone && <span>📱 {user.phone}</span>}</div>}
+    {(projects.find((x) => x.clientNo)?.clientNo || user.phone) && <div className="portal-id">{projects.find((x) => x.clientNo)?.clientNo && <span>{t('Client No.')} <b>{projects.find((x) => x.clientNo).clientNo}</b></span>}{user.phone && <span><Icon k="phone" size={13} /> {user.phone}</span>}</div>}
     {!p ? <div className="p-card"><Empty>{t("Your project will appear here once your order is booked.")}</Empty></div> : (
       <section className="hero">
         <div className="hero-top">
@@ -183,11 +183,11 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
           <div className="hero-now hero-quote">
             <div className="hq-amt"><span>{t("Amount")}</span><b>{inr(quoteTotal(p))} <small>{t("incl. GST")}</small></b>{p.quote?.validTill && <small>{t('Valid till')} {fmtDate(p.quote.validTill)}</small>}</div>
             <button className="btn hero-btn" onClick={() => setM({ t: 'quote', p })}>{t("View proposal")}</button>
-            {quoteAccepted(p) ? <span className="hero-note">✓ {t('Acceptance sent — we will confirm your order')}</span> : <button className="btn hero-btn accept" onClick={() => setM({ t: 'accept', p })}>✍️ {t('Accept quotation')}</button>}
+            {quoteAccepted(p) ? <span className="hero-note">✓ {t('Acceptance sent — we will confirm your order')}</span> : <button className="btn hero-btn accept" onClick={() => setM({ t: 'accept', p })}>{t('Accept quotation')}</button>}
           </div>
         ) : (
           <div className="hero-now">
-            <div><span>{t("Now")}</span><b>{cur ? t(cur.label) : t('Handed over') + ' 🎉'}</b>{cur && <small>{t(STEP_INFO[cur.key].text)}</small>}</div>
+            <div><span>{t("Now")}</span><b>{cur ? t(cur.label) : t('Handed over')}</b>{cur && <small>{t(STEP_INFO[cur.key].text)}</small>}</div>
             {p.status === 'Order' && p.expectedHandover && <div><span>{t("Target handover")}</span><b>{fmtDate(p.expectedHandover)}</b></div>}
             {p.handoverAt && <div><span>{t("Handed over")}</span><b>{fmtDate(p.handoverAt)}</b></div>}
             {num(p.contractValue) > 0 && <div><span>{t("Paid")}</span><b>{inr(paid)} <small>of {inr(p.contractValue)}</small></b></div>}
@@ -491,7 +491,7 @@ function Service({ user, company, amcs, complaints, visits, requests, setM }) {
   const renewReq = (a) => requests.find((r) => r.type === 'amc' && r.amcId === a.id && r.status === 'New');
   const askRenew = (a) => act(() => addDoc('clientRequests', { type: 'amc', status: 'New', at: Date.now(), clientId: user.clientId, clientName: user.name, projectId: a.projectId || null, amcId: a.id, amcNumber: a.number, text: `Please renew AMC ${a.number} (${a.type}, ${a.lifts} lift(s)).` }), 'Renewal request sent');
   return (<>
-    <button className="btn danger-btn wide big" onClick={() => setM({ t: 'complaint' })}>{t("🚨 Report a lift problem")}</button>
+    <button className="btn danger-btn wide big" onClick={() => setM({ t: 'complaint' })}><Icon k="alert" size={18} /> {t("Report a lift problem")}</button>
     {company.phone && <p className="muted small center">{t("Someone stuck inside the lift? Call us now:")} <a href={'tel:' + company.phone}><b>{company.phone}</b></a></p>}
 
     <section className="p-card">
@@ -759,7 +759,7 @@ function AcceptQuote({ p, user, onClose }) {
     onClose();
   };
   return (
-    <Modal title={t('Accept quotation')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn green-btn" onClick={save}>✍️ {t('Accept quotation')}</button></>}>
+    <Modal title={t('Accept quotation')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn green-btn" onClick={save}>{t('Accept quotation')}</button></>}>
       <div className="accept-box">
         <div><span className="muted small">{t('Quotation')}</span><b>{p.quote?.refNo || p.quoteNo}</b></div>
         <div><span className="muted small">{p.title}</span><b>{inr(amount)} <small className="muted">{t('incl. GST')}</small></b></div>
@@ -768,7 +768,7 @@ function AcceptQuote({ p, user, onClose }) {
         <Field label={t('Your name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={t('Your PO / work order no. (optional)')}><input value={poNo} onChange={(e) => setPoNo(e.target.value)} /></Field>
         <Field label={t('Attach PO or signed quotation (optional)')} span={2}>
-          <label className="btn ghost sm file-pick">📎 {file ? file.name : t('Choose photo or PDF')}<input type="file" accept="image/*,application/pdf" hidden onChange={pick} /></label>
+          <label className="btn ghost sm file-pick"><Icon k="clip" size={14} /> {file ? file.name : t('Choose photo or PDF')}<input type="file" accept="image/*,application/pdf" hidden onChange={pick} /></label>
         </Field>
       </div>
       <label className="check strong"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {t('I accept this quotation, its price and terms, and want to place the order.')}</label>

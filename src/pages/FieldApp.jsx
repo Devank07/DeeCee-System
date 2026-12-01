@@ -1,4 +1,5 @@
 import { DiaryForm } from './Calendar';
+import { Icon } from '../icons';
 import { SurveyForm, SurveyView } from './Survey';
 import { markDelivered, requestMaterial } from './material';
 import { t, getLang, setLang } from '../i18n';
@@ -38,7 +39,7 @@ export default function FieldApp({ user, params }) {
           <header className="tech-head">
             <div>
               <div className="muted small">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>
-              <h1>Hi {((isTech ? meStaff?.name : user.name) || '').split(' ')[0]} 👋</h1>
+              <h1>Hi {((isTech ? meStaff?.name : user.name) || '').split(' ')[0]}</h1>
               {team && <div className="muted small">{team.name}</div>}
             </div>
             <div className="tech-head-r">
@@ -82,16 +83,16 @@ function Home({ teamId }) {
             <div className="job-top"><Badge tone={p.site?.status === 'Ready' ? 'green' : 'amber'}>Site {p.site?.status === 'Ready' ? 'ready' : (p.site?.status || 'not checked').toLowerCase()}</Badge><span className="muted small">{p.code}</span></div>
             <b>{p.clientName}</b>
             <span className="muted">{p.title}</span>
-            <span className="muted small">📍 {p.siteAddress}</span>
+            <span className="muted small"><Icon k="pin" size={13} /> {p.siteAddress}</span>
             {p.install?.progress > 0 && <span className="row gap"><ProgressBar value={p.install.progress} tone="green" /><span className="small">{p.install.progress}%</span></span>}
           </button>
         ))
-      ) : list.length === 0 ? <Empty>{t(tab === 'today' ? 'No jobs for today 🎉' : 'Nothing here')}</Empty> : list.map((v) => (
+      ) : list.length === 0 ? <Empty>{t(tab === 'today' ? 'No jobs for today' : 'Nothing here')}</Empty> : list.map((v) => (
         <button key={v.id} className={'job-card' + (v.date < td && v.status !== 'Done' ? ' late' : '') + (v.type.startsWith('Breakdown') ? ' urgent' : v.type.startsWith('AMC') ? ' amc' : '')} onClick={() => go('tech/' + v.id)}>
           <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{v.type}</Badge><span className="muted small">{v.status === 'Done' ? 'Done ' + fmtDateTime(v.doneAt) : v.date < td ? 'Overdue · ' + fmtDate(v.date) : fmtDate(v.date)}</span></div>
           <b>{v.title}</b>
           <span className="muted">{v.clientName}</span>
-          {v.siteAddress && <span className="muted small">📍 {v.siteAddress}</span>}
+          {v.siteAddress && <span className="muted small"><Icon k="pin" size={13} /> {v.siteAddress}</span>}
         </button>
       ))}
     </>
@@ -133,10 +134,10 @@ function CheckInSheet({ mode, staffId, name, onClose }) {
       footer={<><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn" disabled={busy || loc === undefined} onClick={save}>{t(mode === 'in' ? 'Check in' : 'Check out')}</button></>}>
       <p className="muted small">{t('Take a selfie at the site and we save your location.')}</p>
       <label className="selfie-box">
-        {photo ? <img src={photo} alt="" /> : <span>📷 {t('Take selfie')}</span>}
+        {photo ? <img src={photo} alt="" /> : <span><Icon k="camera" size={22} /> {t('Take selfie')}</span>}
         <input type="file" accept="image/*" capture="user" hidden onChange={pick} />
       </label>
-      <p className="small">{loc === undefined ? '⏳ ' + t('Getting your location…') : loc ? <>📍 {t('Location saved')} (±{loc.acc} m) · <a href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`} target="_blank" rel="noreferrer">map</a></> : '⚠︎ ' + t('Location not available — check-in will be saved without it.')}</p>
+      <p className="small">{loc === undefined ? t('Getting your location…') : loc ? <><Icon k="pin" size={13} /> {t('Location saved')} (±{loc.acc} m) · <a href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`} target="_blank" rel="noreferrer">map</a></> : t('Location not available — check-in will be saved without it.')}</p>
     </Modal>
   );
 }
@@ -163,10 +164,10 @@ function SiteScreen({ id, teamId }) {
         <h1>{p.clientName}</h1>
         <p className="muted">{p.title}</p>
         <div className="quick">
-          {p.contactPhone && <a className="qbtn" href={'tel:' + p.contactPhone}>{t("📞 Call site")}</a>}
-          <a className="qbtn" target="_blank" rel="noreferrer" href={mapsLink(p.siteAddress)}>{t("🧭 Navigate")}</a>
+          {p.contactPhone && <a className="qbtn" href={'tel:' + p.contactPhone}><Icon k="phone" /> {t("Call site")}</a>}
+          <a className="qbtn" target="_blank" rel="noreferrer" href={mapsLink(p.siteAddress)}><Icon k="compass" /> {t("Navigate")}</a>
         </div>
-        <p className="small">📍 {p.siteAddress}</p>
+        <p className="small"><Icon k="pin" size={13} /> {p.siteAddress}</p>
         <p className="small muted">{p.lifts} × {p.liftSpec?.type} · {p.liftSpec?.capacity} · {p.liftSpec?.stops} · {p.liftSpec?.drive}</p>
       </div>
 
@@ -200,12 +201,12 @@ function SiteScreen({ id, teamId }) {
         <section className="tech-sec">
           <div className="row between"><h3>{t("Today's site diary")}</h3></div>
           <p className="muted small">{t('Men, hours, work done and any delay — 30 seconds at the end of the day.')}</p>
-          <button className="btn wide" onClick={() => setModal('diary')}>📓 {t('Fill today’s diary')}</button>
+          <button className="btn wide" onClick={() => setModal('diary')}><Icon k="diary" /> {t('Fill today’s diary')}</button>
         </section>
       )}
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Site photos")}</h3><PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || teamId} label="📷 Add photo" /></div>
+        <div className="row between"><h3>{t("Site photos")}</h3><PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || teamId} label="Add photo" /></div>
         <p className="muted small">{t("Photos are shared with the office and the client.")}</p>
         <PhotoGrid refId={p.id} />
       </section>
@@ -264,10 +265,10 @@ function JobScreen({ id, me, isTech }) {
         <h1>{v.title}</h1>
         <p className="muted">{v.clientName} · {fmtDate(v.date)} · {v.teamName}</p>
         <div className="quick">
-          {v.contactPhone && <a className="qbtn" href={'tel:' + v.contactPhone}>{t("📞 Call")}</a>}
-          {v.siteAddress && <a className="qbtn" target="_blank" rel="noreferrer" href={mapsLink(v.siteAddress)}>{t("🧭 Navigate")}</a>}
+          {v.contactPhone && <a className="qbtn" href={'tel:' + v.contactPhone}><Icon k="phone" /> {t("Call")}</a>}
+          {v.siteAddress && <a className="qbtn" target="_blank" rel="noreferrer" href={mapsLink(v.siteAddress)}><Icon k="compass" /> {t("Navigate")}</a>}
         </div>
-        {v.siteAddress && <p className="small">📍 {v.siteAddress}</p>}
+        {v.siteAddress && <p className="small"><Icon k="pin" size={13} /> {v.siteAddress}</p>}
         {v.instructions && <div className="note-box"><b>{t("Office instructions:")}</b> {v.instructions}</div>}
         {v.projectId && v.type !== 'Site Survey' && <button className="link" onClick={() => go('tech/site/' + v.projectId)}>{t("Open site — drawings & status ›")}</button>}
       </div>
@@ -276,7 +277,7 @@ function JobScreen({ id, me, isTech }) {
         <section className="tech-sec">
           <div className="row between"><h3>{t('Site survey')}</h3>{v.survey && <Badge tone="green">{t('Done')}</Badge>}</div>
           {v.survey ? <SurveyView s={v.survey} /> : <p className="muted small">{t('Measure the shaft, pit and overhead and take photos.')}</p>}
-          <button className="btn wide" onClick={() => setSurvey(true)}>{v.survey ? t('Edit survey') : t('📏 Fill site survey')}</button>
+          <button className="btn wide" onClick={() => setSurvey(true)}>{v.survey ? t('Edit survey') : t('Fill site survey')}</button>
           {survey && <SurveyForm initial={v.survey || {}} onClose={() => setSurvey(false)} onSave={(s) => updateDoc('visits', v.id, { survey: s, ...(v.status === 'Scheduled' ? { status: 'In Progress', startedAt: Date.now() } : {}) }, v.title)} />}
         </section>
       )}
@@ -299,7 +300,7 @@ function JobScreen({ id, me, isTech }) {
       </section>
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Photos")}</h3>{!done && <PhotoUploader refId={v.id} clientId={v.clientId} projectId={v.projectId || null} teamId={v.teamId} label="📷 Add photo" />}</div>
+        <div className="row between"><h3>{t("Photos")}</h3>{!done && <PhotoUploader refId={v.id} clientId={v.clientId} projectId={v.projectId || null} teamId={v.teamId} label="Add photo" />}</div>
         <PhotoGrid refId={v.id} />
       </section>
 
@@ -308,7 +309,7 @@ function JobScreen({ id, me, isTech }) {
         <input disabled={done} value={cn} onChange={(e) => setCustName(e.target.value)} placeholder="Customer / guard name" />
         {sig && !signing ? (
           <div><img className="sig-img" src={sig} alt="Signature" />{!done && <button className="link" onClick={() => setSigning(true)}>{t("Sign again")}</button>}</div>
-        ) : !done && (signing ? <SignaturePad onSave={(s) => { setSignature(s); setSigning(false); }} onCancel={() => setSigning(false)} /> : <button className="btn ghost wide" onClick={() => setSigning(true)}>{t("✍️ Take signature")}</button>)}
+        ) : !done && (signing ? <SignaturePad onSave={(s) => { setSignature(s); setSigning(false); }} onCancel={() => setSigning(false)} /> : <button className="btn ghost wide" onClick={() => setSigning(true)}><Icon k="pen" /> {t("Take signature")}</button>)}
         {!done && !sig && <Note>{t("Take the customer's signature before completing the job.")}</Note>}
       </section>
 

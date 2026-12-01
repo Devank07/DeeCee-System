@@ -151,7 +151,7 @@ export default function Reports({ user }) {
       </Card>
 
       <Card title="Who owes us (all open invoices)" pad={false}>
-        {oweRows.length === 0 ? <Empty>Nothing outstanding 🎉</Empty> : (
+        {oweRows.length === 0 ? <Empty>Nothing outstanding</Empty> : (
           <DataTable csvName="dues-by-client" rows={oweRows} initialSort={{ key: 'overdue', desc: true }} onRow={(r) => r.id && go('clients/' + r.id)}
             columns={[
               { key: 'clientName', label: 'Client' },

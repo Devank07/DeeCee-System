@@ -2,7 +2,7 @@ import Tasks, { useTaskBadge, LeaveButton } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync } from './clientRef';
 import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor } from './shell';
-import { NavIcon } from './icons';
+import { NavIcon, Icon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne } from './data';
@@ -134,7 +134,7 @@ function ComplaintAlerts() {
   const c = fresh[0];
   return (
     <div className={'alert-bar' + (c.priority?.startsWith('Critical') ? ' critical' : '')} role="alert">
-      <span className="alert-ico">🚨</span>
+      <span className="alert-ico"><Icon k="alert" size={18} /></span>
       <span className="alert-text"><b>New complaint{fresh.length > 1 ? ` (${fresh.length})` : ''}:</b> {c.clientName} — {c.issue} <span className="muted-inv">· {c.priority}</span></span>
       <span className="row gap">
         {perm === 'default' && <button className="btn sm ghost-inv" onClick={() => Notification.requestPermission().then(setPerm)}>Turn on desktop alerts</button>}
@@ -278,7 +278,7 @@ function Login() {
         <div className="login-switch">
           {client
             ? <button className="btn ghost wide" onClick={() => switchTo('staff')}>Dee Cee staff? Staff sign in</button>
-            : <button className="btn ghost wide client-btn" onClick={() => switchTo('client')}>👤 Client login</button>}
+            : <button className="btn ghost wide client-btn" onClick={() => switchTo('client')}><Icon k="user" /> Client login</button>}
         </div>
         <div className="login-ver"><VersionTag /></div>
       </div>

@@ -176,7 +176,7 @@ function renderGrid() {
     const o = el('button', 'o'); o.type = 'button'; o.setAttribute('aria-label', 'Open ' + label(p));
     const img = el('img'); img.alt = p.title || catOf(p.cat)?.n || p.code; img.loading = 'lazy'; setThumb(img, p);
     o.append(img); o.onclick = () => openLb(i);
-    if (isVideo(p)) { d.classList.add('vid'); o.append(el('span', 'play', '▶')); }
+    if (isVideo(p)) { d.classList.add('vid'); { const pl = el('span', 'play'); pl.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>'; o.append(pl); } }
     const f = el('button', 'fav'); f.type = 'button'; f.dataset.id = p.id; f.innerHTML = heart;
     f.setAttribute('aria-pressed', fav.includes(p.id)); f.setAttribute('aria-label', 'Shortlist ' + p.code);
     f.onclick = () => toggleFav(p.id);

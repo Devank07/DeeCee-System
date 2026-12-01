@@ -1,5 +1,6 @@
 // Site survey on the phone — measurements + photos, then one tap fills the quotation.
 import React, { useState } from 'react';
+import { Icon } from '../icons';
 import { Modal, Field, Select, act, Card, Badge, useCol, useForm } from '../ui';
 import { updateDoc, postActivity, addDoc, me } from '../data';
 import { compressImage, fmtDate, fmtDateTime, today, addDays, num } from '../utils';
@@ -64,7 +65,7 @@ export function SurveyView({ s }) {
       </div>
       {s.notes && <p className="small pre">{s.notes}</p>}
       {s.photos?.length > 0 && <div className="req-imgs">{s.photos.map((src, i) => <img key={i} src={src} alt="" onClick={() => setImg(src)} />)}</div>}
-      <p className="muted small">By {s.by || '—'} · {fmtDateTime(s.at)}{s.loc && <> · <a href={`https://www.google.com/maps?q=${s.loc.lat},${s.loc.lng}`} target="_blank" rel="noreferrer">📍 location</a></>}</p>
+      <p className="muted small">By {s.by || '—'} · {fmtDateTime(s.at)}{s.loc && <> · <a href={`https://www.google.com/maps?q=${s.loc.lat},${s.loc.lng}`} target="_blank" rel="noreferrer"><Icon k="pin" size={13} /> location</a></>}</p>
       {img && <div className="lightbox" onClick={() => setImg(null)}><img src={img} alt="" /></div>}
     </div>
   );

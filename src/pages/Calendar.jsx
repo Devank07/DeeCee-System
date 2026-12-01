@@ -1,5 +1,6 @@
 // Team calendar (week view) and the daily site diary.
 import React, { useMemo, useState } from 'react';
+import { Icon } from '../icons';
 import { useCol, PageHeader, Card, Badge, Modal, Field, Select, act, go, Empty } from '../ui';
 import { setDoc, postActivity, me } from '../data';
 import { today, addDays, fmtDate, num } from '../utils';
@@ -47,11 +48,11 @@ export default function Calendar({ user }) {
             <section key={tm.id || 'none'} className="card cal-p-team">
               <div className="cal-p-head"><div><b>{tm.name}</b>{tm.type && <span className="muted small"> · {tm.type}</span>}</div>
                 {canPlan && tm.id && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
-              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}>🏗 {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
+              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}><Icon k="site" size={13} /> {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
               {dv.length === 0 && dd.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
                 <div className="cal-p-list">
                   {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>)}
-                  {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)}>📓 {x.clientName}<span>{x.men ? x.men + ' men · ' : ''}{x.work}</span></button>)}
+                  {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men · ' : ''}{x.work}</span></button>)}
                 </div>
               )}
             </section>
@@ -70,7 +71,7 @@ export default function Calendar({ user }) {
               return (
                 <tr key={tm.id || 'none'}>
                   <td className="cal-team"><b>{tm.name}</b>{tm.type && <div className="muted small">{tm.type}</div>}
-                    {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={p.title}>🏗 {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
+                    {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={p.title}><Icon k="site" size={13} /> {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
                     {wt.length > 0 && <div className="muted small">{wt.length} site(s) waiting for material</div>}
                   </td>
                   {days.map((d) => {
@@ -79,7 +80,7 @@ export default function Calendar({ user }) {
                     return (
                       <td key={d} className={(d === today() ? 'today ' : '') + (canPlan && tm.id ? 'cal-cell add' : 'cal-cell')} onClick={(e) => { if (canPlan && tm.id && e.target === e.currentTarget) setNewJob({ teamId: tm.id, date: d }); }}>
                         {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)} title={v.title}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}</span></button>)}
-                        {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)} title={x.work}>📓 {x.clientName}<span>{x.men ? x.men + ' men' : ''}{x.hours ? ' · ' + x.hours + ' h' : ''}{x.delay && x.delay !== 'No delay' ? ' · ' + x.delay : ''}</span></button>)}
+                        {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)} title={x.work}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men' : ''}{x.hours ? ' · ' + x.hours + ' h' : ''}{x.delay && x.delay !== 'No delay' ? ' · ' + x.delay : ''}</span></button>)}
                       </td>
                     );
                   })}
@@ -88,10 +89,10 @@ export default function Calendar({ user }) {
             })}</tbody>
           </table>
         </div>
-        <p className="muted small pad-x" style={{ padding: '8px 16px' }}>Click an empty box to plan a job for that team and day. 🏗 = installation site the team is working on · 📓 = site diary sent from the phone.</p>
+        <p className="muted small pad-x" style={{ padding: '8px 16px' }}>Click an empty box to plan a job for that team and day. Site icon = installation site the team is working on · Diary icon = site diary sent from the phone.</p>
       </Card>
       <Card title="Delays reported in the last 30 days">
-        {delays.length === 0 ? <Empty>No delays reported 🎉</Empty> : <ul className="list">{delays.map(([r, n]) => <li key={r}><span>{r}</span><b>{n} day{n > 1 ? 's' : ''}</b></li>)}</ul>}
+        {delays.length === 0 ? <Empty>No delays reported</Empty> : <ul className="list">{delays.map(([r, n]) => <li key={r}><span>{r}</span><b>{n} day{n > 1 ? 's' : ''}</b></li>)}</ul>}
       </Card>
       {newJob && <VisitForm initial={newJob} onClose={() => setNewJob(null)} />}
     </div>

@@ -59,10 +59,10 @@ One link for clients instead of sending 60+ photos on WhatsApp: **https://deecee
   - category tiles with a cover photo and photo count
   - a grid of photos; tap one to view it full size (swipe on phones)
   - a code on every photo (CAB-014…)
-  - **♥ shortlist → Send on WhatsApp**, with the codes in the message
+  - **heart shortlist → Send on WhatsApp**, with the codes in the message
   - links straight to one category, e.g. `/gallery#home`
 - **Client gallery** page (Sales & Admin):
-  - **Add videos**: switch to **▶ Video link**, paste a Google Drive link (shared as *Anyone with the link → Viewer*) or a YouTube link (Unlisted is fine). It gets a code like **VID-001** and plays inside the gallery. The video file stays on Drive / YouTube, so it uses none of the system's storage. Tick *Vertical video* for phone videos; add a cover photo if Drive's preview picture isn't ready yet.
+  - **Add videos**: switch to **Video link**, paste a Google Drive link (shared as *Anyone with the link → Viewer*) or a YouTube link (Unlisted is fine). It gets a code like **VID-001** and plays inside the gallery. The video file stays on Drive / YouTube, so it uses none of the system's storage. Tick *Vertical video* for phone videos; add a cover photo if Drive's preview picture isn't ready yet.
   - **Add photos**: pick a category, add an optional title (no client names), select many photos. Each is resized in the browser (full photo ≤1800 px under ~900 KB, thumbnail 560 px), stored in Firestore — no paid Storage — and given a code.
   - **Organise**: **Pin** (shown first and used as the category cover), **Hide** (clients can't see it), change title or category, delete. Every change is in the Audit log.
   - **Client selections**: *Make a client selection* → tap photos → *Create link*. Send the link on WhatsApp; it shows only those photos, with a button to the full gallery. Edit or delete a selection any time (deleting stops its link).
@@ -93,7 +93,7 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 ## Client number & phone
 - Every client gets a permanent **client number** (DCC-0001, DCC-0002…) when created; existing clients were numbered oldest first the first time the Admin opened the new version. The number is copied onto the client's enquiries/orders, invoices, payments, AMCs and complaints.
 - It shows on the client page and client tab, in the Clients / Orders / Enquiries / Invoices / Service lists, on quotations (ref box), invoices and challans (“Client No.”), payment receipts, the handover pack, the client portal and the portal invite.
-- Phone numbers show with **📞 tap-to-call** and **WhatsApp** buttons.
+- Phone numbers show with **tap-to-call** and **WhatsApp** buttons.
 - **Find client** (top of the sidebar, or Ctrl+K): type a name, client number, phone (any 4+ digits), quotation ref or order number and press Enter. Every table's search box also matches client number and phone.
 
 ## Owner tools
@@ -107,14 +107,14 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 
 ## Finding your way (v2.7)
 - **Side menu** is grouped: Sales, Projects & site, Money, Team, Admin. People only see the groups their role uses. Tap a group heading to fold it.
-- **My day** (home page) lists what is waiting for you right now, with the most urgent first. The same list is behind the 🔔 bell in the top bar.
+- **My day** (home page) lists what is waiting for you right now, with the most urgent first. The same list is behind the bell in the top bar.
 - **Search** (top bar, or press Ctrl K or /) finds clients, client numbers, phone numbers, quotes, orders, invoices, complaints, staff and gallery codes.
 - **+ New** (top bar) starts a new enquiry, client, payment, invoice, complaint, site diary, task or leave request from any page.
 
 ## Phones
 - **Works on phones for every team** (v2.8): bottom tab bar with each person's main pages, full-screen forms with the buttons always at the bottom, one-day view of the team calendar, price lines as cards.
 - **Lists on phones** turn into cards with **Call** and **WhatsApp** buttons.- **Install as an app**: the ⤓ button (or on iPhone: Share → Add to Home Screen) puts a Dee Cee icon on the home screen; it opens full-screen. The app keeps working when the signal drops — changes are sent when the internet is back.
-- **Technician check-in** with a selfie and GPS location, and check-out; field jobs record where they were started and completed. The office sees the photo and 📍 map links in *Staff & Teams → Mark attendance* and on each job.
+- **Technician check-in** with a selfie and GPS location, and check-out; field jobs record where they were started and completed. The office sees the photo and map links in *Staff & Teams → Mark attendance* and on each job.
 - **Hindi**: the हिंदी / EN button in the technician app and the client portal.
 
 ## Other modules
@@ -123,7 +123,7 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 - **Alerts**: a new complaint (e.g. from the client portal) shows a red banner with a sound for Admin and Service, plus a desktop notification if turned on. *(Phone push notifications need Firebase's paid plan and are not included yet.)*
 - **Material & Stock**: stock with minimum levels, purchase orders (receive → stock in), dispatch challans, vendors, stock ledger. Stock and payment totals update safely even when two people save at the same moment.
 - **Staff & Teams**: staff records, **site teams** (installation crews, service team), attendance; salaries visible only to Admin & Accounts.
-- **Send on WhatsApp**: every quotation, invoice, delivery challan, purchase order, drawing and uploaded document has a green *Send on WhatsApp* button. It makes the PDF (named after the client), fills in the client's number and a ready message. On a phone (or a Windows PC with the WhatsApp app) the PDF is attached directly through the share menu; on other computers the PDF is downloaded and the client's WhatsApp chat opens with the message — attach it with 📎 → Document.
+- **Send on WhatsApp**: every quotation, invoice, delivery challan, purchase order, drawing and uploaded document has a green *Send on WhatsApp* button. It makes the PDF (named after the client), fills in the client's number and a ready message. On a phone (or a Windows PC with the WhatsApp app) the PDF is attached directly through the share menu; on other computers the PDF is downloaded and the client's WhatsApp chat opens with the message — attach it with the attachment button → Document.
 - **Revoke a payment** (Accounts / Admin): for a bounced cheque or failed transfer — the entry stays, marked *Reversed* with the reason, and stops counting everywhere (invoice balance goes back up; optionally the advance is un-confirmed). **Delete** (Admin) is for test or wrong entries.
 - **Reset test data** (*Settings → Backup & reset*, Admin): when testing is over, download a backup, tick what to clear, type RESET. Clients, orders, invoices, payments, AMC, service, files and photos are deleted (optionally stock, attendance, client logins, audit log and numbering). Staff, teams, staff logins and company settings are always kept. Test client logins also need deleting in the Firebase console → Authentication if you want to reuse those mobile numbers.
 - **Audit log**, **CSV export** on every table, **full backup** in Settings.

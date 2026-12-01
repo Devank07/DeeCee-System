@@ -1,5 +1,6 @@
 // Install-as-app button, offline notice and service worker registration.
 import React, { useEffect, useState } from 'react';
+import { Icon } from './icons';
 import { Modal } from './ui';
 import { t } from './i18n';
 
@@ -32,7 +33,7 @@ export function InstallButton({ className = 'btn ghost sm' }) {
     {help && (
       <Modal title={t('Install app')} onClose={() => setHelp(false)} footer={<button className="btn" onClick={() => setHelp(false)}>OK</button>}>
         <ol className="install-steps">
-          <li>Tap the <b>Share</b> button <span aria-hidden="true">⬆︎</span> at the bottom of Safari.</li>
+          <li>Tap the <b>Share</b> button <Icon k="share" size={15} /> at the bottom of Safari.</li>
           <li>Scroll and tap <b>Add to Home Screen</b>.</li>
           <li>Tap <b>Add</b>. The Dee Cee icon appears on your home screen and opens like an app.</li>
         </ol>
@@ -49,5 +50,5 @@ export function OfflineBanner() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', offf); };
   }, []);
   if (!off) return null;
-  return <div className="offline-bar">⚠︎ {t('You are offline — changes will be sent when the internet is back.')}</div>;
+  return <div className="offline-bar"><Icon k="wifi" size={15} /> {t('You are offline — changes will be sent when the internet is back.')}</div>;
 }

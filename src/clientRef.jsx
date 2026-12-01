@@ -1,5 +1,6 @@
 // Client number + phone shown everywhere, the one-time numbering of existing clients, and the quick "Find client" search.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { useCol, go, WaIcon, toast } from './ui';
 import { backfillClientNos } from './data';
 import { waLink } from './utils';
@@ -11,7 +12,7 @@ export function Phone({ phone, msg = '', className = '' }) {
   if (!phone) return null;
   return (
     <span className={'phone-links ' + className} onClick={(e) => e.stopPropagation()}>
-      <a href={'tel:' + phone} title={'Call ' + phone}>📞 {phone}</a>
+      <a href={'tel:' + phone} title={'Call ' + phone}><Icon k="phone" size={14} /> {phone}</a>
       <a className="wa" href={waLink(phone, msg)} target="_blank" rel="noreferrer" title="WhatsApp"><WaIcon /></a>
     </span>
   );
@@ -33,7 +34,7 @@ export function ClientNoSync({ user }) {
     setMsg('Giving client numbers…');
     backfillClientNos(setMsg).then((n) => { setMsg(null); if (n) toast(`Client numbers added (${n} records updated)`); }).catch(() => { setMsg(null); ran.current = false; });
   }, [admin, clients, projects]);
-  return msg ? <div className="sync-bar">⏳ {msg} — please keep this page open</div> : null;
+  return msg ? <div className="sync-bar">{msg} — please keep this page open</div> : null;
 }
 
 /* Quick search: name, client number, phone, quotation ref, order no. */

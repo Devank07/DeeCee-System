@@ -66,7 +66,7 @@ export default function Dashboard({ user }) {
 
       <div className="grid-2">
         <Card title={isAdminU(user) ? `Orders waiting on a team (${tasks.length})` : `Waiting for your team (${tasks.length})`}>
-          {tasks.length === 0 ? <Empty>Nothing is waiting for your team 🎉</Empty> : (
+          {tasks.length === 0 ? <Empty>Nothing is waiting for your team</Empty> : (
             <ul className="attention">
               {tasks.slice(0, 16).map(({ p, s }) => (
                 <li key={p.id + s.key} onClick={() => go('orders/' + p.id)}><Badge tone="blue">{s.label}</Badge><span>{p.clientName} — {p.title}{isAdminU(user) && <span className="muted small"> · {s.team}</span>}</span><span className="chev">›</span></li>
@@ -118,7 +118,7 @@ function MyDayCard({ user }) {
   const red = all.filter((x) => x.tone === 'red').length;
   return (
     <Card className="myday-card" title={<>Your day {all.length > 0 && <Badge tone={red ? 'red' : 'amber'}>{all.length} waiting</Badge>}</>}>
-      {all.length === 0 ? <Empty>Nothing is waiting for you right now 🎉</Empty> : (<>
+      {all.length === 0 ? <Empty>Nothing is waiting for you right now</Empty> : (<>
         {Object.keys(counts).length > 0 && <p className="myday-sum">{Object.entries(counts).map(([k, n]) => <span key={k}><b>{n}</b> {k}</span>)}<span className="muted small">— see below</span></p>}
         {own.length > 0 && <MyDayList items={own} limit={more ? 60 : 8} />}
         {own.length > 8 && <button className="link" onClick={() => setMore(!more)}>{more ? 'Show less' : `Show all ${own.length}`}</button>}

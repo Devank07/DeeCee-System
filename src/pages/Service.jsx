@@ -1,4 +1,5 @@
 import { ClientNo, Phone } from '../clientRef';
+import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note } from '../ui';
@@ -51,7 +52,7 @@ function Complaints({ openId, user }) {
       </div>
       <Card pad={false}>
         <DataTable
-          empty={{ icon: '✓', title: 'No complaints here', children: 'Complaints from calls and from the client portal show up here with their priority.' }}
+          empty={{ icon: 'tasks', title: 'No complaints here', children: 'Complaints from calls and from the client portal show up here with their priority.' }}
           csvName="complaints" rows={rows} onRow={(r) => go('service/complaints/' + r.id)} initialSort={{ key: 'priority', desc: true }}
           columns={[
             { key: 'number', label: 'No.', render: (r) => <><b>{r.number}</b><div className="muted small">{fmtDateTime(r.reportedAt)}</div></>, csv: (r) => r.number },
@@ -344,7 +345,7 @@ export function VisitReport({ id, user, onClose }) {
           {v.projectId && <><dt>Order</dt><dd><a href={'#/orders/' + v.projectId}>Open client tab</a></dd></>}
           <dt>Date</dt><dd>{fmtDate(v.date)}</dd>
           <dt>Team</dt><dd>{v.teamName || '—'}</dd>
-          {(v.startLoc || v.doneLoc) && <><dt>Location</dt><dd>{v.startLoc && <a href={`https://www.google.com/maps?q=${v.startLoc.lat},${v.startLoc.lng}`} target="_blank" rel="noreferrer">📍 started here</a>}{v.startLoc && v.doneLoc && ' · '}{v.doneLoc && <a href={`https://www.google.com/maps?q=${v.doneLoc.lat},${v.doneLoc.lng}`} target="_blank" rel="noreferrer">📍 completed here</a>}</dd></>}
+          {(v.startLoc || v.doneLoc) && <><dt>Location</dt><dd>{v.startLoc && <a href={`https://www.google.com/maps?q=${v.startLoc.lat},${v.startLoc.lng}`} target="_blank" rel="noreferrer"><Icon k="pin" size={13} /> started here</a>}{v.startLoc && v.doneLoc && ' · '}{v.doneLoc && <a href={`https://www.google.com/maps?q=${v.doneLoc.lat},${v.doneLoc.lng}`} target="_blank" rel="noreferrer"><Icon k="pin" size={13} /> completed here</a>}</dd></>}
           <dt>Site</dt><dd>{v.siteAddress || '—'}</dd>
           {v.instructions && <><dt>Instructions</dt><dd>{v.instructions}</dd></>}
           {v.notes && <><dt>Work done</dt><dd className="pre">{v.notes}</dd></>}

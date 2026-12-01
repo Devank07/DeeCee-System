@@ -48,7 +48,7 @@ export default function Enquiries({ user, params }) {
       </div>
       <Card pad={false}>
         <DataTable
-          empty={{ icon: '✦', title: filter === 'Open' ? 'No open enquiries' : 'Nothing in this list', children: 'When a client calls or messages, add them here — the system makes the quotation for you.', action: <button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button> }}
+          empty={{ icon: 'enquiries', title: filter === 'Open' ? 'No open enquiries' : 'Nothing in this list', children: 'When a client calls or messages, add them here — the system makes the quotation for you.', action: <button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button> }}
           csvName="enquiries" rows={groups[filter]} onRow={(r) => go('orders/' + r.id)} initialSort={{ key: 'follow' }}
           columns={[
             { key: 'clientNo', label: 'Client no.', render: (r) => <ClientNo no={r.clientNo || cnos[r.clientId]} />, sortValue: (r) => r.clientNo || cnos[r.clientId] || 'ZZZ', csv: (r) => r.clientNo || cnos[r.clientId] || '' },

@@ -1,4 +1,5 @@
 import { reportsUnder } from '../org';
+import { Icon } from '../icons';
 // Team tools: tasks between staff, leave requests, salary slips, monthly performance.
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -41,7 +42,7 @@ export default function Tasks({ user, params }) {
         <label className="check small"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
       </div>
       <Card pad={false}>
-        {rows.length === 0 ? <Empty>{view === 'mine' ? 'Nothing pending for you 🎉' : 'No tasks'}</Empty> : <TaskList rows={rows} user={user} onEdit={setForm} showWho={view !== 'mine'} />}
+        {rows.length === 0 ? <Empty>{view === 'mine' ? 'Nothing pending for you' : 'No tasks'}</Empty> : <TaskList rows={rows} user={user} onEdit={setForm} showWho={view !== 'mine'} />}
       </Card>
       {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
     </div>
@@ -136,7 +137,7 @@ export function LeaveButton({ user, className = 'btn ghost sm' }) {
   const [open, setOpen] = useState(false);
   if (!user.staffId) return null;
   return (<>
-    <button className={className} onClick={() => setOpen(true)}>🗓 {t('Leave')}</button>
+    <button className={className} onClick={() => setOpen(true)}><Icon k="leave" /> {t('Leave')}</button>
     {open && createPortal(<div className="version-host"><MyLeave user={user} onClose={() => setOpen(false)} /></div>, document.body)}
   </>);
 }

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
 import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink } from './utils';
 import { stateCode } from './constants';
@@ -113,7 +114,7 @@ export const Stat = ({ label, value, sub, tone = '', onClick }) => (
 );
 export const Empty = ({ children = 'Nothing here yet', icon, title, action }) => (
   <div className={'empty' + (icon || title || action ? ' empty-rich' : '')}>
-    {icon && <div className="empty-ico" aria-hidden="true">{icon}</div>}
+    {icon && <div className="empty-ico" aria-hidden="true">{typeof icon === 'string' && /^[a-z]+$/.test(icon) ? <Icon k={icon} size={24} /> : icon}</div>}
     {title && <b className="empty-title">{title}</b>}
     <div>{children}</div>
     {action && <div className="empty-act">{action}</div>}
@@ -205,7 +206,7 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
                   {columns.map((c) => <td key={c.key || c.label} className={(c.align || '') + mClass(c)} data-label={c.label}>{c.render ? c.render(row) : c.value ? c.value(row) : row[c.key] ?? '—'}</td>)}
                   {phoneOf && phoneOf(row) ? (
                     <td className="m-only m-actions" data-label="" onClick={(e) => e.stopPropagation()}>
-                      <a className="btn ghost sm" href={'tel:' + phoneOf(row)}>📞 Call</a>
+                      <a className="btn ghost sm" href={'tel:' + phoneOf(row)}><Icon k="phone" size={14} /> Call</a>
                       <a className="btn ghost sm m-wa" href={waLink(phoneOf(row), waText ? waText(row) : '')} target="_blank" rel="noreferrer"><WaIcon /> WhatsApp</a>
                       {onRow && <span className="m-open">Open ›</span>}
                     </td>
@@ -330,7 +331,7 @@ export function PhotoGrid({ refId, canDelete, canToggleClient }) {
         {[...photos].sort((a, b) => b.at - a.at).map((p) => (
           <div key={p.id} className="photo">
             <img src={p.data} alt="Site photo" onClick={() => setOpen(p)} />
-            {canToggleClient && <button className={'photo-eye' + (p.visibleToClient ? ' on' : '')} title={p.visibleToClient ? 'Client can see this — tap to hide' : 'Hidden from client — tap to show'} onClick={() => updateDoc('photos', p.id, { visibleToClient: !p.visibleToClient })}>{p.visibleToClient ? '👁' : '⊘'}</button>}
+            {canToggleClient && <button className={'photo-eye' + (p.visibleToClient ? ' on' : '')} title={p.visibleToClient ? 'Client can see this — tap to hide' : 'Hidden from client — tap to show'} onClick={() => updateDoc('photos', p.id, { visibleToClient: !p.visibleToClient })}>{p.visibleToClient ? <Icon k="eye" /> : <Icon k="eyeoff" />}</button>}
             {canDelete && <button className="photo-x" onClick={() => setOpen({ ...p, confirmDelete: true })} aria-label="Delete photo">✕</button>}
           </div>
         ))}
@@ -682,7 +683,7 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
     try { await navigator.share({ files: [file], text: msg, title: fileName }); onClose(); }
     catch (e) { if (e.name !== 'AbortError') toast('Sharing was blocked — use “Download & open chat” instead', 'err'); }
   };
-  const openChat = () => { saveFile(file); window.open(waUrl(to, msg), '_blank', 'noopener'); toast('PDF saved — attach it in the WhatsApp chat (📎 → Document)'); };
+  const openChat = () => { saveFile(file); window.open(waUrl(to, msg), '_blank', 'noopener'); toast('PDF saved — attach it in the WhatsApp chat (attachment → Document)'); };
   return (
     <Modal title="Send on WhatsApp" onClose={onClose} footer={<button className="btn ghost" onClick={onClose}>Close</button>}>
       {err ? <Note tone="red">{err}</Note> : !file ? <div className="row gap"><div className="spinner sm" /> <span className="muted">Preparing PDF…</span></div> : (
@@ -693,7 +694,7 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
           {canShareFile && <button className="btn wa-btn wide" onClick={shareNow}><WaIcon /> Send PDF on WhatsApp</button>}
           <button className={'btn wide ' + (canShareFile ? 'ghost' : 'wa-btn')} onClick={openChat}><WaIcon /> Download &amp; open chat{to ? ' with ' + to : ''}</button>
           <button className="btn ghost wide" onClick={() => saveFile(file)}>Download PDF only</button>
-          <p className="muted small">{canShareFile ? '“Send PDF on WhatsApp” opens your phone’s share menu with the PDF attached — pick WhatsApp, then the client.' : 'This computer can’t attach files to WhatsApp directly. The PDF is saved and the chat opens with the message — attach it with 📎 → Document.'}</p>
+          <p className="muted small">{canShareFile ? '“Send PDF on WhatsApp” opens your phone’s share menu with the PDF attached — pick WhatsApp, then the client.' : 'This computer can’t attach files to WhatsApp directly. The PDF is saved and the chat opens with the message — attach it with the attachment button → Document.'}</p>
         </div>
       )}
     </Modal>
