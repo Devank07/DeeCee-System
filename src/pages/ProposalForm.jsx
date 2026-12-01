@@ -13,6 +13,9 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
   return (<><input list={id} placeholder={placeholder} {...p} /><datalist id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist></>);
 }
 
+// sources where we note who sent the client to us
+const REF_SOURCES = ['Referral', 'Architect / Builder'];
+
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
 
 /* Step-by-step quotation in the DCEPL proposal format.
@@ -37,7 +40,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
     return {
       existingId: clientId || '', name: '', contactPerson: '', phone: '', email: '', gstin: '',
       siteAddress: '', siteCity: '', siteState: '', cityCode: '',
-      source: 'Phone', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
+      source: 'Phone', referredBy: '', referredPhone: '', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
       x: base, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
     };
   });
@@ -58,6 +61,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
 
   const validate = () => {
     if (!editing && !existing && (!f.name.trim() || !f.phone.trim())) { setStep(0); return 'Enter the client name and phone number'; }
+    if (!editing && f.source === 'Referral' && !f.referredBy.trim()) { setStep(0); return 'Enter who referred this client'; }
     if (!f.siteState) { setStep(0); return 'Select the state of the site (needed for GST and the reference number)'; }
     if (Math.round(payTotal) !== 100) { setStep(3); return `Payment terms add up to ${payTotal}% — they must total 100%`; }
     return null;
@@ -101,7 +105,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
           quoteNo: refNo, clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
           siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState,
           title: titleFromProposal(x), lifts: num(x.lifts) || 1, liftSpec: spec, proposal: x, status: 'Enquiry',
-          enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, followUpDate: f.followUpDate, notes: f.notes },
+          enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, ...(REF_SOURCES.includes(f.source) && f.referredBy.trim() ? { referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim() } : {}), followUpDate: f.followUpDate, notes: f.notes },
           salesBy: f.salesBy || '', salesName: sales?.name || me()?.name || '',
           quote: { number: refNo, refNo, serial, rev: 0, date: f.date, validTill: f.validTill, items: f.items, gstRate: num(f.gstRate), discount: num(f.discount) },
         }, refNo);
@@ -135,6 +139,10 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Site visit (date / by)"><input {...bx('siteVisit')} placeholder="Date of visit and who visited" /></Field>
         {!editing && <>
           <Field label="Enquiry source"><Select options={LEAD_SOURCES} placeholder={false} {...b('source')} /></Field>
+          {REF_SOURCES.includes(f.source) && <>
+            <Field label={f.source === 'Referral' ? 'Referred by *' : 'Architect / builder name'}><input {...b('referredBy')} autoFocus placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field>
+            <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : 'Their phone (optional)'}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
+          </>}
           <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>
           <Field label="Sales person (signs page 1)"><Select options={staff.filter((s) => s.active !== false).map((s) => ({ value: s.id, label: s.name }))} {...b('salesBy')} /></Field>
           <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client asked for or mentioned (not printed)" /></Field>

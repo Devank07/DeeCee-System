@@ -45,6 +45,7 @@ function ClientBlock({ p, x }) {
       {x.buildingType && <span>{up(x.buildingType)}</span>}
       {(p.siteAddress || '').split('\n').filter(Boolean).map((l, i) => <span key={i}>{up(l)}</span>)}
       {city && <span>{city} ({dotted(stateAbbr(p.siteState))}) INDIA</span>}
+      {p.contactPhone && <span>MOB: {p.contactPhone}</span>}
     </div>
   );
 }

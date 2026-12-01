@@ -124,9 +124,9 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
 }
 
 export function EnquiryStatus({ p, onClose }) {
-  const { f, bind } = useForm({ status: p.enquiry?.status || 'New', followUpDate: p.enquiry?.followUpDate || '', notes: p.enquiry?.notes || '', lost: false, lostReason: '' });
+  const { f, bind } = useForm({ source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '', status: p.enquiry?.status || 'New', followUpDate: p.enquiry?.followUpDate || '', notes: p.enquiry?.notes || '', lost: false, lostReason: '' });
   const save = async () => {
-    const enquiry = { ...(p.enquiry || {}), status: f.status, followUpDate: f.followUpDate, notes: f.notes, ...(f.lost ? { lostReason: f.lostReason } : {}) };
+    const enquiry = { ...(p.enquiry || {}), source: f.source, referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim(), status: f.status, followUpDate: f.followUpDate, notes: f.notes, ...(f.lost ? { lostReason: f.lostReason } : {}) };
     await act(() => updateDoc('projects', p.id, { enquiry, ...(f.lost ? { status: 'Lost' } : {}) }, p.quoteNo), f.lost ? 'Marked as lost' : 'Saved');
     onClose();
   };
@@ -135,6 +135,9 @@ export function EnquiryStatus({ p, onClose }) {
       <div className="form-grid">
         <Field label="Stage"><Select options={ENQ_STATUSES} placeholder={false} {...bind('status')} /></Field>
         <Field label="Next follow-up"><input type="date" {...bind('followUpDate')} /></Field>
+        <Field label="Enquiry source"><Select options={LEAD_SOURCES} placeholder="— not set —" {...bind('source')} /></Field>
+        {['Referral', 'Architect / Builder'].includes(f.source) ? <Field label={f.source === 'Referral' ? 'Referred by' : 'Architect / builder name'}><input {...bind('referredBy')} placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field> : <span />}
+        {['Referral', 'Architect / Builder'].includes(f.source) && <Field label="Their phone (optional)"><input {...bind('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>}
         <Field label="Call notes" span={2}><textarea rows={3} {...bind('notes')} /></Field>
       </div>
       <label className="check"><input type="checkbox" checked={f.lost} onChange={(e) => bind('lost').onChange({ target: { value: e.target.checked } })} /> Client did not go ahead — mark as lost</label>

@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.5', date: '2026-12-01', items: [
+    'New enquiry: choosing “Referral” as the source asks who referred the client (name required, phone optional). “Architect / Builder” asks for their name too. Shown on the client tab and can be changed in “Update follow-up”',
+    'Quotation: the client’s mobile number is printed under the client’s address (page 1 and the specifications page)',
+  ] },
   { v: '2.7.4', date: '2026-11-30', items: [
     'Fixed: an invoice raised for an order stage that was already paid showed the full amount as due (the earlier payment was not counted). New invoices now count it, and the client portal no longer asks a client to pay what they have already paid',
     'Recording a payment now warns — and needs a tick — if the same amount was already entered for the order (same reference or within 10 days), if it would take the order above its value, or if it is more than the invoice balance',

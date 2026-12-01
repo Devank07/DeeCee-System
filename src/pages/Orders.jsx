@@ -176,6 +176,7 @@ function ClientTab({ id, user }) {
             <dl className="dl">
               <dt>Stage</dt><dd><Badge>{p.status === 'Lost' ? 'Lost' : p.enquiry?.status}</Badge></dd>
               <dt>Source</dt><dd>{p.enquiry?.source || '—'}</dd>
+              {p.enquiry?.referredBy && <><dt>{p.enquiry.source === 'Referral' ? 'Referred by' : 'Architect / builder'}</dt><dd>{p.enquiry.referredBy}{p.enquiry.referredPhone && <> · <Phone phone={p.enquiry.referredPhone} msg={`Hello ${p.enquiry.referredBy}, `} /></>}</dd></>}
               <dt>Follow-up</dt><dd className={p.enquiry?.followUpDate <= today() ? 'danger-text' : ''}>{fmtDate(p.enquiry?.followUpDate)}</dd>
               <dt>Sales</dt><dd>{p.salesName || '—'}</dd>
               {p.enquiry?.notes && <><dt>Notes</dt><dd className="pre">{p.enquiry.notes}</dd></>}
