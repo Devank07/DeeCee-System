@@ -131,3 +131,22 @@ export const LIFT_HEIGHTS = [
 export const DOOR_WIDTHS = [600, 650, 700, 800, 900, 1000, 1100, 1200];
 // Which height class a cabin / door height pair belongs to (null = custom size)
 export const heightClassOf = (carH, entH) => LIFT_HEIGHTS.find((h) => Number(carH) === h.car && (!entH || h.doors.includes(Number(entH)))) || null;
+
+// Door: how it opens + what it is made of → one line printed on the quotation
+export const DOOR_OPS = [
+  { k: 'central', n: 'Automatic Central Opening' },
+  { k: 'tele', n: 'Automatic Telescopic Side Opening' },
+  { k: 'manual', n: 'Manual' },
+];
+export const DOOR_DIRS = ['Left to Right', 'Right to Left'];
+export const DOOR_PANELS = ['Full Glass', 'Half Glass', 'Solid'];
+export const doorText = ({ op, dir, panel }) => {
+  const o = DOOR_OPS.find((d) => d.k === op) || DOOR_OPS[0];
+  return `${o.n}${op === 'tele' ? ` (${dir || DOOR_DIRS[0]})` : ''} — ${panel || 'Full Glass'} Door`;
+};
+// Read the choices back from a saved door line (also works for older quotations)
+export const doorParts = (s = '') => ({
+  op: /manual/i.test(s) ? 'manual' : /telescopic|side opening/i.test(s) ? 'tele' : 'central',
+  dir: /right to left/i.test(s) ? 'Right to Left' : 'Left to Right',
+  panel: /half glass/i.test(s) ? 'Half Glass' : /glass/i.test(s) ? 'Full Glass' : 'Solid',
+});

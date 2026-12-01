@@ -145,7 +145,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
               {heightClassOf(x.carH, x.entH) && row('Elevator Height', <b>{heightClassOf(x.carH, x.entH).n.toUpperCase()} CABIN</b>)}
               {row('Car Size', x.carW ? <><b>{x.carW}</b> W × <b>{x.carD}</b> D × <b>{x.carH}</b> H mm approx. (as per GAD)</> : null)}
               {row('Clear Entrance', x.entW ? <><b>{x.entW}</b> W × <b>{x.entH}</b> H mm</> : null)}
-              {row('Door Operation / Type', x.door ? boldPart(x.door, /(Glass Door|SS Hairline Door|SS Door|Swing Door|Collapsible Door)/) : null)}
+              {row('Door Operation / Type', x.door ? boldPart(x.door, /(Full Glass Door|Half Glass Door|Solid Door|Glass Door|SS Hairline Door|SS Door|Swing Door|Collapsible Door)/) : null)}
               {row('Lift Colour (Car + Doors)', x.color ? <b>{up(x.color)}</b> : null)}
               {row('Car Design', (x.panels || x.ceiling || x.flooring) ? <>
                 {x.panels && <div>Car panels: {boldPart(x.panels, /^(\S+)/)}</div>}

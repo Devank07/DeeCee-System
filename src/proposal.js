@@ -105,7 +105,7 @@ export function defaultProposal(company = {}) {
     floors: '', stops: '', openings: 'All Openings on same side',
     machine: '2.8 KW Gearless Traction Machine (Sharp/Techtronic)', control: 'Microprocessor with V3F Drive', operation: 'Simplex All Collective',
     shaftW: '', shaftD: '', pit: 1500, overhead: 4800, overheadNote: 'Top Slab', carW: '', carD: '', carH: 2100, entW: 700, entH: 2000,
-    door: DOORS[0], color: 'ROSE GOLD', panels: PANELS[0], ceiling: CEILINGS[0], flooring: FLOORINGS[0], flooringNote: '(For stone provision Client would have to provide the stone)',
+    door: 'Automatic Central Opening — Full Glass Door', color: 'ROSE GOLD', panels: PANELS[0], ceiling: CEILINGS[0], flooring: FLOORINGS[0], flooringNote: '(For stone provision Client would have to provide the stone)',
     lopcop: 'Push Button', powerMain: '415 volts, 50 Hz, Three Phase with double earthing.', powerLight: '230 volts, 50Hz, Single Phase',
     features: Object.fromEntries(KEY_FEATURES.map((f) => [f, true])),
     clientScope: Object.fromEntries(CLIENT_SCOPE.map((f) => [f, true])),

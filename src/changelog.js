@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.8', date: '2026-12-01', items: [
+    'Quotation → Car & finish: door in taps — Automatic Central Opening, Automatic Telescopic Side Opening (Left → Right or Right → Left) or Manual; and Full Glass, Half Glass or Solid door',
+    'The door line on the quotation is built from these choices (e.g. “Automatic Telescopic Side Opening (Left to Right) — Half Glass Door”) and can still be edited',
+  ] },
   { v: '2.7.7', date: '2026-12-01', items: [
     'Quotation page 1: the subject line now says the height, e.g. “Proposal for Passenger Elevator — 8 FT Cabin Height”',
     'Quotation sign-off: the designation is no longer printed; the office address prints under the email — “Office: 2/49, Ramnagar Colony, Civil Lines, Agra, Uttar Pradesh 282002”',

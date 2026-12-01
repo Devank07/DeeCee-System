@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me } from '../data';
-import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf } from '../constants';
+import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum } from '../utils';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
@@ -50,6 +50,31 @@ function SizePicker({ x, setX }) {
         <Field label="Clear entrance width (mm)"><input type="number" value={x.entW ?? ''} onChange={(e) => setX('entW', e.target.value)} placeholder="Door clear width, mm" /></Field>
         <Field label="Size">{cls ? <div className="sp-tag">{cls.n} elevator</div> : <div className="sp-tag custom">Custom size</div>}</Field>
       </div>
+    </div>
+  );
+}
+
+/* Door: how it opens, which way (telescopic), glass or solid → builds the printed line; the line can still be edited */
+function DoorPicker({ x, setX }) {
+  const d = doorParts(x.door);
+  const set = (patch) => setX('door', doorText({ ...d, ...patch }));
+  return (
+    <div className="size-pick">
+      <div className="sp-row">
+        <span className="field-label">Door operation</span>
+        <div className="sp-opts">{DOOR_OPS.map((o) => <button key={o.k} type="button" className={'chip' + (d.op === o.k ? ' on' : '')} onClick={() => set({ op: o.k })}>{o.n}</button>)}</div>
+      </div>
+      {d.op === 'tele' && (
+        <div className="sp-row">
+          <span className="field-label">Opening direction</span>
+          <div className="sp-opts">{DOOR_DIRS.map((v) => <button key={v} type="button" className={'chip' + (d.dir === v ? ' on' : '')} onClick={() => set({ dir: v })}>{v === 'Left to Right' ? 'Left → Right' : 'Right → Left'}</button>)}</div>
+        </div>
+      )}
+      <div className="sp-row">
+        <span className="field-label">Door type</span>
+        <div className="sp-opts">{DOOR_PANELS.map((v) => <button key={v} type="button" className={'chip' + (d.panel === v ? ' on' : '')} onClick={() => set({ panel: v })}>{v === 'Solid' ? 'Solid door' : v}</button>)}</div>
+      </div>
+      <Field label="Printed on the quotation as" hint="Filled from the choices above — you can add to it, e.g. the frame finish"><input value={x.door ?? ''} onChange={(e) => setX('door', e.target.value)} placeholder="Door operation and type" /></Field>
     </div>
   );
 }
@@ -232,7 +257,10 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       </div>
       <SizePicker x={f.x} setX={setX} />
       <div className="form-grid four">
-        <Field label="Door operation / type" span={2}><Combo options={DOORS} {...bx('door')} /></Field>
+        <span /><span />
+      </div>
+      <DoorPicker x={f.x} setX={setX} />
+      <div className="form-grid four">
         <Field label="Lift colour (car + doors)"><Combo options={COLORS} {...bx('color')} /></Field>
         <Field label="Car panels" span={2}><Combo options={PANELS} {...bx('panels')} /></Field>
         <Field label="LOP / COP"><Combo options={LOPCOP} {...bx('lopcop')} /></Field>
