@@ -1273,3 +1273,32 @@ input.need { border-color: #e8a317; background: #fffaf0; }
   .grid-2 { gap: 12px; }
 }
 @media (max-width: 860px) { .shell:not(.tech-shell) .tech-actions { bottom: calc(62px + env(safe-area-inset-bottom)); } }
+
+/* menu icons (line icons, same on every phone) */
+.ico { width: 22px; height: 22px; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 0; color: inherit; }
+.side-nav a { min-height: 40px; }
+.drawer-user, .drawer-sub { display: none; }
+@media (max-width: 860px) {
+  /* phone menu = who you are + the pages that are not in the bottom bar */
+  .sidebar { z-index: 60; width: min(86vw, 330px); padding: 0 0 calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .scrim { z-index: 55; }
+  .sidebar .brand, .sidebar > .userbox { display: none; }
+  .drawer-user { display: flex; flex-direction: column; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 16px; background: linear-gradient(160deg, #0a4fb0, #0a66d8 60%, #2f8cf0); color: #fff; }
+  .du-top { display: flex; align-items: center; gap: 12px; }
+  .avatar.big { width: 48px; height: 48px; font-size: 20px; background: rgba(255, 255, 255, 0.2); color: #fff; }
+  .du-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .du-text b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .du-text span { font-size: 13px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .du-x { color: #fff; align-self: flex-start; }
+  .du-x:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+  .du-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .du-btns .btn { flex: 1 1 40%; background: rgba(255, 255, 255, 0.16); color: #fff; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; }
+  .du-btns .du-out { flex-basis: 100%; }
+  .du-ver { font-size: 11px; opacity: 0.8; }
+  .du-ver .version-tag, .du-ver a, .du-ver button { color: #fff; }
+  .drawer-sub { display: block; padding: 14px 18px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .sidebar .side-nav { padding: 0 10px; margin: 0; overflow: visible; flex: none; }
+  .side-nav a.in-tabs, .nav-group.all-in-tabs { display: none; }
+  .side-nav a { min-height: 46px; font-size: 15px; }
+  .nav-group + .nav-group { margin-top: 4px; }
+}

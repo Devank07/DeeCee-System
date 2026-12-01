@@ -1,7 +1,8 @@
 import Tasks, { useTaskBadge, LeaveButton } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync } from './clientRef';
-import { MyDayProvider, SideNav, TopBar, PhoneNav } from './shell';
+import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor } from './shell';
+import { NavIcon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne } from './data';
@@ -19,7 +20,7 @@ import Inventory from './pages/Inventory';
 import Staff from './pages/Staff';
 import FieldApp from './pages/FieldApp';
 import Portal from './pages/Portal';
-import { toLoginId, phoneLoginEmail, waLink } from './utils';
+import { toLoginId, phoneLoginEmail, waLink, loginLabel } from './utils';
 import { COMPANY_DEFAULTS } from './proposal';
 import Reports from './pages/Reports';
 import { InstallButton, OfflineBanner } from './pwa';
@@ -88,8 +89,10 @@ function Shell({ user }) {
       {!tech && (
         <aside className={'sidebar' + (menu ? ' open' : '')}>
           <div className="brand"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
+          <DrawerUser user={user} onClose={() => setMenu(false)} />
           <ClientNoSync user={user} />
-          <SideNav allowed={allowed} current={current} badges={badges} />
+          <div className="drawer-sub">Other pages</div>
+          <SideNav allowed={allowed} current={current} badges={badges} phoneTabs={phoneTabsFor(user, allowed)} />
           <UserBox user={user} />
         </aside>
       )}
@@ -152,6 +155,25 @@ function beep(urgent) {
       o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22);
     });
   } catch { /* sound blocked until the user interacts with the page */ }
+}
+
+/* Phone menu: who is signed in, with Leave / Install / Sign out — the main pages are in the bottom bar */
+function DrawerUser({ user, onClose }) {
+  return (
+    <div className="drawer-user">
+      <div className="du-top">
+        <div className="avatar big">{(user.name || user.email || '?').slice(0, 1).toUpperCase()}</div>
+        <div className="du-text"><b>{user.name || user.email}</b><span>{roleLabel(user)}</span><span className="du-mail">{loginLabel(user.email)}</span></div>
+        <button className="icon-btn du-x" onClick={onClose} aria-label="Close menu">✕</button>
+      </div>
+      <div className="du-btns">
+        <LeaveButton user={user} className="btn ghost" />
+        <InstallButton className="btn ghost" />
+        <button className="btn ghost du-out" onClick={() => backend().logout()}><NavIcon k="logout" size={18} /> Sign out</button>
+      </div>
+      <div className="du-ver">Dee Cee Elevators · Company OS · <VersionTag /></div>
+    </div>
+  );
 }
 
 export function UserBox({ user, compact }) {

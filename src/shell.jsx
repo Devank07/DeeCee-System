@@ -13,6 +13,7 @@ import { TaskForm, MyLeave } from './pages/Team';
 import { ComplaintForm } from './pages/Service';
 import { InvoiceForm, PaymentForm } from './pages/shared';
 import { DiaryForm } from './pages/Calendar';
+import { NavIcon } from './icons';
 
 /* ================= My day: everything waiting for this person ================= */
 const TONE_RANK = { red: 0, amber: 1, blue: 2, grey: 3 };
@@ -106,7 +107,8 @@ export function MyDayList({ items, limit = 50, onPick }) {
 
 /* ================= Grouped side menu ================= */
 const readCollapsed = () => { try { return JSON.parse(localStorage.getItem('dc_nav_closed') || '[]'); } catch { return []; } };
-export function SideNav({ allowed, current, badges }) {
+export function SideNav({ allowed, current, badges, phoneTabs = [] }) {
+  const inTabs = new Set(phoneTabs.map((n) => n.key));
   const [closed, setClosed] = useState(readCollapsed);
   const toggle = (g) => {
     const n = closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g];
@@ -120,7 +122,7 @@ export function SideNav({ allowed, current, badges }) {
         const isClosed = g.label && closed.includes(g.key) && !list.some((n) => n.key === current);
         const total = list.reduce((s, n) => s + (badges[n.key] || 0), 0);
         return (
-          <div key={g.key} className="nav-group">
+          <div key={g.key} className={'nav-group' + (list.every((n) => inTabs.has(n.key)) ? ' all-in-tabs' : '')}>
             {g.label && (
               <button className="nav-head" onClick={() => toggle(g.key)} aria-expanded={!isClosed}>
                 <span>{g.label}</span>
@@ -129,8 +131,8 @@ export function SideNav({ allowed, current, badges }) {
               </button>
             )}
             {!isClosed && list.map((n) => (
-              <a key={n.key} href={'#/' + n.key} className={current === n.key ? 'on' : ''}>
-                <span className="ico">{n.icon}</span><span className="nav-l">{n.label}</span>
+              <a key={n.key} href={'#/' + n.key} className={(current === n.key ? 'on' : '') + (inTabs.has(n.key) ? ' in-tabs' : '')}>
+                <span className="ico"><NavIcon k={n.key} size={19} /></span><span className="nav-l">{n.label}</span>
                 {badges[n.key] > 0 && <span className="nav-badge" title="Waiting for your team">{badges[n.key]}</span>}
               </a>
             ))}
@@ -152,21 +154,24 @@ const PHONE_TABS = {
   drawing: ['dashboard', 'orders', 'tasks'],
 };
 const SHORT = { dashboard: 'My day', enquiries: 'Enquiries', orders: 'Orders', clients: 'Clients', billing: 'Billing', calendar: 'Calendar', tech: 'Field app', service: 'Service', tasks: 'Tasks', inventory: 'Material', staff: 'Staff', reports: 'Reports', gallery: 'Gallery' };
-export function PhoneNav({ user, allowed, current, badges, onMenu }) {
+export function phoneTabsFor(user, allowed) {
   const r = rolesOf(user);
   const key = ['admin', 'sales', 'projects', 'service', 'accounts', 'stores', 'drawing'].find((k) => r.includes(k));
   const want = [...(PHONE_TABS[key] || []), ...r.flatMap((k) => PHONE_TABS[k] || []), 'tasks', 'orders'];
-  const tabs = [...new Set(want)].map((k) => allowed.find((n) => n.key === k)).filter(Boolean).slice(0, 4);
+  return [...new Set(want)].map((k) => allowed.find((n) => n.key === k)).filter(Boolean).slice(0, 4);
+}
+export function PhoneNav({ user, allowed, current, badges, onMenu }) {
+  const tabs = phoneTabsFor(user, allowed);
   const inTabs = tabs.some((n) => n.key === current);
   return (
     <nav className="phone-nav" aria-label="Main">
       {tabs.map((n) => (
         <a key={n.key} href={'#/' + n.key} className={current === n.key ? 'on' : ''}>
-          <span className="pn-ico">{n.icon}</span><span>{SHORT[n.key] || n.label}</span>
+          <span className="pn-ico"><NavIcon k={n.key} size={22} /></span><span>{SHORT[n.key] || n.label}</span>
           {badges[n.key] > 0 && <i className="pn-dot">{badges[n.key]}</i>}
         </a>
       ))}
-      <button className={!inTabs ? 'on' : ''} onClick={onMenu}><span className="pn-ico">☰</span><span>{inTabs ? 'More' : SHORT[current] || 'More'}</span></button>
+      <button className={!inTabs ? 'on' : ''} onClick={onMenu}><span className="pn-ico"><NavIcon k="more" size={22} /></span><span>{inTabs ? 'More' : SHORT[current] || 'More'}</span></button>
     </nav>
   );
 }

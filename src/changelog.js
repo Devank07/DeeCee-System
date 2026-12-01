@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.1', date: '2026-12-01', items: [
+    'Phones: the side menu (More) now opens with your details at the top — name, role, login — with Leave and Sign out, and lists only the pages that are not already in the bottom bar',
+    'Menu icons are now clean line icons, the same size and colour on every phone (iPhones were showing some as coloured emoji)',
+  ] },
   { v: '2.8.0', date: '2026-12-01', items: [
     'Phones: a bottom tab bar with the 4 pages each person uses most (e.g. Installation: My day, Orders, Calendar, Field app) and “More” for the full menu',
     'Phones: every form opens full-screen with Back / Next / Save always visible at the bottom — the new quotation no longer runs off the screen, and its 4 steps always fit',
