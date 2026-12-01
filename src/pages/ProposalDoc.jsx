@@ -2,6 +2,7 @@ import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
 import { num, inr } from '../utils';
 import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr } from '../proposal';
+import { heightClassOf } from '../constants';
 
 const dmy = (d) => { const x = new Date(d || Date.now()); return `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}.${x.getFullYear()}`; };
 const up = (s) => String(s || '').toUpperCase();
@@ -138,6 +139,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
                 {x.pit && <div>Pit depth: <b>{x.pit} mm</b></div>}
                 {x.overhead && <div>Overhead: <b>{x.overhead} mm</b>{x.overheadNote ? ` (${x.overheadNote})` : ''}</div>}
               </> : null)}
+              {heightClassOf(x.carH, x.entH) && row('Elevator Height', <b>{heightClassOf(x.carH, x.entH).n.toUpperCase()} CABIN</b>)}
               {row('Car Size', x.carW ? <><b>{x.carW}</b> W × <b>{x.carD}</b> D × <b>{x.carH}</b> H mm approx. (as per GAD)</> : null)}
               {row('Clear Entrance', x.entW ? <><b>{x.entW}</b> W × <b>{x.entH}</b> H mm</> : null)}
               {row('Door Operation / Type', x.door ? boldPart(x.door, /(Glass Door|SS Hairline Door|SS Door|Swing Door|Collapsible Door)/) : null)}

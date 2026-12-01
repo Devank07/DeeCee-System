@@ -5,6 +5,7 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'Lift height the client wants': 'ग्राहक को कितनी ऊँची लिफ्ट चाहिए', 'Not decided': 'तय नहीं',
   'UTR no.': 'UTR नंबर', 'UPI transaction ID': 'UPI ट्रांज़ैक्शन ID', 'Cheque no.': 'चेक नंबर', 'Received by (optional)': 'किसने लिया (वैकल्पिक)', 'Reference (optional)': 'रेफ़रेंस (वैकल्पिक)',
   'UTR / reference no. from the bank transfer': 'बैंक ट्रांसफर का UTR / रेफ़रेंस नंबर', 'Transaction / UTR ID shown in your UPI app': 'UPI ऐप में दिखा ट्रांज़ैक्शन / UTR ID', 'Cheque number and bank': 'चेक नंबर और बैंक', 'Name of the person who took the cash': 'नकद लेने वाले का नाम', 'Any reference number': 'कोई रेफ़रेंस नंबर',
   'Photo of cash receipt (optional)': 'नकद रसीद की फ़ोटो (वैकल्पिक)', 'Cheque photo (optional)': 'चेक की फ़ोटो (वैकल्पिक)', 'Screenshot (optional)': 'स्क्रीनशॉट (वैकल्पिक)',

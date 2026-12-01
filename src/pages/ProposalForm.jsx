@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me } from '../data';
-import { STATE_NAMES, LEAD_SOURCES, stateFromGstin } from '../constants';
+import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum } from '../utils';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
@@ -15,6 +15,43 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
 
 // sources where we note who sent the client to us
 const REF_SOURCES = ['Referral', 'Architect / Builder'];
+
+/* Elevator height (7 / 8 / 9 ft) sets the cabin and door heights; door width from the standard list. Any size can still be typed. */
+function SizePicker({ x, setX }) {
+  const cls = heightClassOf(x.carH, x.entH);
+  const pick = (h) => { setX('carH', h.car); setX('entH', h.doors.includes(Number(x.entH)) ? Number(x.entH) : h.doors[0]); };
+  return (
+    <div className="size-pick">
+      <div className="sp-row">
+        <span className="field-label">Elevator height</span>
+        <div className="sp-opts">
+          {LIFT_HEIGHTS.map((h) => (
+            <button key={h.k} type="button" className={'sp-btn' + (cls?.k === h.k ? ' on' : '')} onClick={() => pick(h)}>
+              <b>{h.n}</b><span>Cabin {h.car} · Door {h.doors.join(' / ')}</span>
+            </button>
+          ))}
+          <span className={'sp-btn custom' + (!cls ? ' on' : '')}><b>Custom</b><span>Type below</span></span>
+        </div>
+      </div>
+      {cls && cls.doors.length > 1 && (
+        <div className="sp-row">
+          <span className="field-label">Door height for {cls.n}</span>
+          <div className="sp-opts">{cls.doors.map((d) => <button key={d} type="button" className={'chip' + (Number(x.entH) === d ? ' on' : '')} onClick={() => setX('entH', d)}>{d} mm</button>)}</div>
+        </div>
+      )}
+      <div className="sp-row">
+        <span className="field-label">Door clear width</span>
+        <div className="sp-opts">{DOOR_WIDTHS.map((w) => <button key={w} type="button" className={'chip' + (Number(x.entW) === w ? ' on' : '')} onClick={() => setX('entW', w)}>{w}</button>)}</div>
+      </div>
+      <div className="form-grid four">
+        <Field label="Car height (mm)"><input type="number" value={x.carH ?? ''} onChange={(e) => setX('carH', e.target.value)} placeholder="Inside height, mm" /></Field>
+        <Field label="Clear entrance height (mm)"><input type="number" value={x.entH ?? ''} onChange={(e) => setX('entH', e.target.value)} placeholder="Door clear height, mm" /></Field>
+        <Field label="Clear entrance width (mm)"><input type="number" value={x.entW ?? ''} onChange={(e) => setX('entW', e.target.value)} placeholder="Door clear width, mm" /></Field>
+        <Field label="Size">{cls ? <div className="sp-tag">{cls.n} elevator</div> : <div className="sp-tag custom">Custom size</div>}</Field>
+      </div>
+    </div>
+  );
+}
 
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
 
@@ -181,10 +218,10 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       <div className="form-grid four">
         <Field label="Car width (mm)"><input type="number" {...bx('carW')} placeholder="Inside width, mm" /></Field>
         <Field label="Car depth (mm)"><input type="number" {...bx('carD')} placeholder="Inside depth, mm" /></Field>
-        <Field label="Car height (mm)"><input type="number" {...bx('carH')} placeholder="Inside height, mm" /></Field>
-        <span />
-        <Field label="Clear entrance width"><input type="number" {...bx('entW')} placeholder="Door clear width, mm" /></Field>
-        <Field label="Clear entrance height"><input type="number" {...bx('entH')} placeholder="Door clear height, mm" /></Field>
+        <span /><span />
+      </div>
+      <SizePicker x={f.x} setX={setX} />
+      <div className="form-grid four">
         <Field label="Door operation / type" span={2}><Combo options={DOORS} {...bx('door')} /></Field>
         <Field label="Lift colour (car + doors)"><Combo options={COLORS} {...bx('color')} /></Field>
         <Field label="Car panels" span={2}><Combo options={PANELS} {...bx('panels')} /></Field>

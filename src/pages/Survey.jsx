@@ -6,6 +6,7 @@ import { compressImage, fmtDate, fmtDateTime, today, addDays, num } from '../uti
 import { hasAny } from '../roles';
 import { teamOptions } from './shared';
 import { t } from '../i18n';
+import { LIFT_HEIGHTS, DOOR_WIDTHS } from '../constants';
 
 const SURVEY_FIELDS = [
   ['shaftW', 'Shaft width (mm)', 'number'], ['shaftD', 'Shaft depth (mm)', 'number'], ['pit', 'Pit depth (mm)', 'number'], ['overhead', 'Overhead / headroom (mm)', 'number'],
@@ -32,7 +33,9 @@ export function SurveyForm({ initial = {}, title, onSave, onClose }) {
   return (
     <Modal title={title || t('Site survey')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn" disabled={busy} onClick={save}>{busy ? '…' : t('Save survey')}</button></>}>
       <div className="form-grid">
-        {SURVEY_FIELDS.map(([k, l, type]) => <Field key={k} label={t(l)}><input type={type} inputMode={type === 'number' ? 'decimal' : undefined} value={f[k]} onChange={set(k)} /></Field>)}
+        {SURVEY_FIELDS.map(([k, l, type]) => <Field key={k} label={t(l)}><input type={type} inputMode={type === 'number' ? 'decimal' : undefined} value={f[k]} onChange={set(k)} list={k === 'entW' ? 'door-widths' : undefined} /></Field>)}
+        <datalist id="door-widths">{DOOR_WIDTHS.map((w) => <option key={w} value={w} />)}</datalist>
+        <Field label={t('Lift height the client wants')}><Select options={LIFT_HEIGHTS.map((h) => ({ value: h.k, label: `${h.n} — cabin ${h.car} mm` }))} placeholder={t('Not decided')} value={f.heightClass || ''} onChange={set('heightClass')} /></Field>
         <Field label={t('Machine room')}><Select options={['MRL — no machine room', 'Machine room above shaft', 'Machine room — side', 'Hydraulic — pump room']} placeholder={false} value={f.machineRoom} onChange={set('machineRoom')} /></Field>
         <Field label={t('3-phase power at site')}><Select options={['Available', 'Not yet', 'Applied']} placeholder={false} value={f.power} onChange={set('power')} /></Field>
         <Field label={t('Shaft construction')}><Select options={['RCC', 'Brick', 'Steel structure (we provide)', 'Glass / structure', 'Not built yet']} placeholder={false} value={f.shaftType} onChange={set('shaftType')} /></Field>
@@ -57,6 +60,7 @@ export function SurveyView({ s }) {
       <div className="sv-grid">
         {SURVEY_FIELDS.filter(([k]) => s[k] !== '' && s[k] != null).map(([k, l]) => <div key={k}><span>{l.replace(/\s*\(.*\)/, '')}</span><b>{s[k]}{/mm/.test(l) ? ' mm' : k === 'travel' ? ' m' : ''}</b></div>)}
         <div><span>Machine room</span><b>{s.machineRoom}</b></div><div><span>3-phase power</span><b>{s.power}</b></div><div><span>Shaft</span><b>{s.shaftType}</b></div><div><span>Building</span><b>{s.constructionStatus}</b></div>
+        {s.heightClass && <div><span>Lift height</span><b>{LIFT_HEIGHTS.find((h) => h.k === s.heightClass)?.n || s.heightClass}</b></div>}
       </div>
       {s.notes && <p className="small pre">{s.notes}</p>}
       {s.photos?.length > 0 && <div className="req-imgs">{s.photos.map((src, i) => <img key={i} src={src} alt="" onClick={() => setImg(src)} />)}</div>}
@@ -80,6 +84,8 @@ export function SurveyCard({ p, user }) {
     const s = latest; const x = { ...(p.proposal || {}) };
     ['shaftW', 'shaftD', 'pit', 'overhead', 'floors', 'stops', 'travel', 'entW'].forEach((k) => { if (s[k] !== '' && s[k] != null) x[k] = ['floors'].includes(k) ? s[k] : num(s[k]) || s[k]; });
     if (/^MRL/.test(s.machineRoom)) x.drive = 'MRL';
+    const h = LIFT_HEIGHTS.find((y) => y.k === s.heightClass);
+    if (h) { x.carH = h.car; x.entH = h.doors.includes(Number(x.entH)) ? Number(x.entH) : h.doors[0]; }
     await updateDoc('projects', p.id, { proposal: x, ...(s.floors ? { liftSpec: { ...(p.liftSpec || {}), stops: s.floors } } : {}) }, p.quoteNo);
   }, 'Survey sizes copied into the quotation — check and print');
   return (

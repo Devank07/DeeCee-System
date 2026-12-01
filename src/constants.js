@@ -120,3 +120,14 @@ export const STATES = [
 export const STATE_NAMES = STATES.map((s) => s[1]);
 export const stateCode = (name) => STATES.find((s) => s[1] === name)?.[0] || '';
 export const stateFromGstin = (g) => STATES.find((s) => s[0] === String(g || '').slice(0, 2))?.[1] || '';
+
+// Elevator heights: the height picks the cabin height and the door (clear) height that go with it
+export const LIFT_HEIGHTS = [
+  { k: '7ft', n: '7 ft', car: 2100, doors: [2000] },
+  { k: '8ft', n: '8 ft', car: 2400, doors: [2150, 2300] },
+  { k: '9ft', n: '9 ft', car: 2700, doors: [2600] },
+];
+// Standard door clear widths (mm)
+export const DOOR_WIDTHS = [600, 650, 700, 800, 900, 1000, 1100, 1200];
+// Which height class a cabin / door height pair belongs to (null = custom size)
+export const heightClassOf = (carH, entH) => LIFT_HEIGHTS.find((h) => Number(carH) === h.car && (!entH || h.doors.includes(Number(entH)))) || null;

@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.7.6', date: '2026-12-01', items: [
+    'Quotation → Car & finish: pick the elevator height — 7 ft (cabin 2100, door 2000), 8 ft (cabin 2400, door 2150 or 2300) or 9 ft (cabin 2700, door 2600) — and the cabin and door heights fill in by themselves',
+    'Door clear width in one tap: 600, 650, 700, 800, 900, 1000, 1100 or 1200 mm. Any other size can still be typed (shown as “Custom size”)',
+    'The quotation prints “Elevator Height: 7 FT / 8 FT / 9 FT CABIN” in the specifications',
+    'Site survey: asks which lift height the client wants and suggests the standard door widths; “Use in quotation” fills the heights',
+  ] },
   { v: '2.7.5', date: '2026-12-01', items: [
     'New enquiry: choosing “Referral” as the source asks who referred the client (name required, phone optional). “Architect / Builder” asks for their name too. Shown on the client tab and can be changed in “Update follow-up”',
     'Quotation: the client’s mobile number is printed under the client’s address (page 1 and the specifications page)',
