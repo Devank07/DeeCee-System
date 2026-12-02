@@ -135,7 +135,7 @@ export function EnquiryStatus({ p, onClose }) {
       <div className="form-grid">
         <Field label="Stage"><Select options={ENQ_STATUSES} placeholder={false} {...bind('status')} /></Field>
         <Field label="Next follow-up"><input type="date" {...bind('followUpDate')} /></Field>
-        <Field label="Enquiry source"><Select options={LEAD_SOURCES} placeholder="— not set —" {...bind('source')} /></Field>
+        <Field label="Enquiry source"><Select options={LEAD_SOURCES.includes(f.source) || !f.source ? LEAD_SOURCES : [f.source, ...LEAD_SOURCES]} placeholder="— not set —" {...bind('source')} /></Field>
         {['Referral', 'Architect / Builder'].includes(f.source) ? <Field label={f.source === 'Referral' ? 'Referred by' : 'Architect / builder name'}><input {...bind('referredBy')} placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field> : <span />}
         {['Referral', 'Architect / Builder'].includes(f.source) && <Field label="Their phone (optional)"><input {...bind('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>}
         <Field label="Call notes" span={2}><textarea rows={3} {...bind('notes')} /></Field>

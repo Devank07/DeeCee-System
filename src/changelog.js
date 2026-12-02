@@ -1,6 +1,13 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.3', date: '2026-12-02', items: [
+    'Fixed: editing a quotation hid the client & enquiry details (source, referred by, follow-up, office, sales person, notes). They now show when editing and are saved; the contact person and phone can be changed there too',
+    '“Edit details” on a client tab now shows the enquiry source and who referred the client, and keeps them when saving',
+    'Fixed: an enquiry source that is not in the list (e.g. “Old register” from the import) was wiped when the follow-up was updated',
+    'Renaming a client or changing their phone now updates their orders and AMCs too (issued invoices keep the details they were printed with)',
+    'Editing an invoice no longer overwrites the amount received with an old copy',
+  ] },
   { v: '2.8.2', date: '2026-12-01', items: [
     'All emoji removed across the office app, technician app and client portal — replaced by clean line icons (search, notifications, call, navigate, location, camera, signature, attachments, video play) or plain text',
   ] },

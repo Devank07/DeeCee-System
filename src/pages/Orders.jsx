@@ -7,7 +7,7 @@ import { LicenceCard } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
-import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES } from '../constants';
+import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
@@ -176,7 +176,7 @@ function ClientTab({ id, user }) {
             <dl className="dl">
               <dt>Stage</dt><dd><Badge>{p.status === 'Lost' ? 'Lost' : p.enquiry?.status}</Badge></dd>
               <dt>Source</dt><dd>{p.enquiry?.source || '—'}</dd>
-              {p.enquiry?.referredBy && <><dt>{p.enquiry.source === 'Referral' ? 'Referred by' : 'Architect / builder'}</dt><dd>{p.enquiry.referredBy}{p.enquiry.referredPhone && <> · <Phone phone={p.enquiry.referredPhone} msg={`Hello ${p.enquiry.referredBy}, `} /></>}</dd></>}
+              {p.enquiry?.referredBy && <><dt>{p.enquiry.source === 'Architect / Builder' ? 'Architect / builder' : 'Referred by'}</dt><dd>{p.enquiry.referredBy}{p.enquiry.referredPhone && <> · <Phone phone={p.enquiry.referredPhone} msg={`Hello ${p.enquiry.referredBy}, `} /></>}</dd></>}
               <dt>Follow-up</dt><dd className={p.enquiry?.followUpDate <= today() ? 'danger-text' : ''}>{fmtDate(p.enquiry?.followUpDate)}</dd>
               <dt>Sales</dt><dd>{p.salesName || '—'}</dd>
               {p.enquiry?.notes && <><dt>Notes</dt><dd className="pre">{p.enquiry.notes}</dd></>}
@@ -441,10 +441,16 @@ function HandoverModal({ p, onClose }) {
 
 function EditOrder({ p, user, onClose }) {
   const staff = useCol('staff');
-  const { f, bind } = useForm({ siteAddress: p.siteAddress || '', siteState: p.siteState || '', contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '', expectedHandover: p.expectedHandover || '', salesBy: p.salesBy || '', status: p.status });
+  const { f, bind } = useForm({ siteAddress: p.siteAddress || '', siteState: p.siteState || '', contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '', expectedHandover: p.expectedHandover || '', salesBy: p.salesBy || '', status: p.status,
+    source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '' });
+  const isRef = ['Referral', 'Architect / Builder'].includes(f.source);
   const save = async () => {
+    if (f.source === 'Referral' && !f.referredBy.trim()) return act(async () => { throw new Error('Enter who referred this client'); });
     const sales = staff.find((s) => s.id === f.salesBy);
-    await act(() => updateDoc('projects', p.id, { ...f, salesName: sales?.name || p.salesName || '' }, p.code || p.quoteNo), 'Saved');
+    const { source, referredBy, referredPhone, ...rest } = f;
+    // keep everything else on the enquiry (status, follow-up, notes…) — only the source / referral change here
+    const enquiry = { ...(p.enquiry || {}), source, referredBy: referredBy.trim(), referredPhone: referredPhone.trim() };
+    await act(() => updateDoc('projects', p.id, { ...rest, enquiry, salesName: sales?.name || p.salesName || '' }, p.code || p.quoteNo), 'Saved');
     onClose();
   };
   return (
@@ -456,6 +462,9 @@ function EditOrder({ p, user, onClose }) {
         <Field label="Site contact person"><input {...bind('contactPerson')} /></Field>
         <Field label="Site contact phone"><input {...bind('contactPhone')} /></Field>
         <Field label="Sales person"><Select options={staff.map((s) => ({ value: s.id, label: s.name }))} {...bind('salesBy')} /></Field>
+        <Field label="Enquiry source"><Select options={LEAD_SOURCES.includes(f.source) || !f.source ? LEAD_SOURCES : [f.source, ...LEAD_SOURCES]} placeholder="— not set —" {...bind('source')} /></Field>
+        {isRef && <Field label={f.source === 'Referral' ? 'Referred by *' : 'Architect / builder name'}><input {...bind('referredBy')} placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field>}
+        {isRef && <Field label="Their phone (optional)"><input {...bind('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>}
         {isAdminU(user) && p.status !== 'Enquiry' && p.status !== 'Lost' && <Field label="Status"><Select options={['Order', 'On Hold', 'Completed', 'Cancelled']} placeholder={false} {...bind('status')} /></Field>}
       </div>
     </Modal>

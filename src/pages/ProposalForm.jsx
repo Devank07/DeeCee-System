@@ -125,6 +125,9 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         existingId: p.clientId, name: p.clientName, siteAddress: p.siteAddress || '', siteCity: p.siteCity || '', siteState: p.siteState || '', cityCode: p.proposal?.cityCode || cityCode(p.siteCity),
         x: { ...base, ...(p.proposal || {}) }, items: p.quote?.items?.length ? p.quote.items : defaultItems(company), gstRate: p.quote?.gstRate ?? 18, discount: p.quote?.discount || 0,
         validTill: p.quote?.validTill || addDays(today(), 30), date: p.quote?.date || today(), refNo: p.quote?.refNo || p.quoteNo,
+        contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '',
+        source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '',
+        followUpDate: p.enquiry?.followUpDate || '', salesBy: p.salesBy || '', notes: p.enquiry?.notes || '',
       };
     }
     return {
@@ -151,7 +154,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
 
   const validate = () => {
     if (!editing && !existing && (!f.name.trim() || !f.phone.trim())) { setStep(0); return 'Enter the client name and phone number'; }
-    if (!editing && f.source === 'Referral' && !f.referredBy.trim()) { setStep(0); return 'Enter who referred this client'; }
+    if (f.source === 'Referral' && !f.referredBy.trim()) { setStep(0); return 'Enter who referred this client'; }
     if (!f.siteState) { setStep(0); return 'Select the state of the site (needed for GST and the reference number)'; }
     if (Math.round(payTotal) !== 100) { setStep(3); return `Payment terms add up to ${payTotal}% — they must total 100%`; }
     return null;
@@ -186,10 +189,16 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             quote = { ...quote, baseRef: baseRefOf(p), rev, refNo, number: refNo, date: today(), validTill: addDays(today(), 30) };
             Object.assign(extra, { quoteNo: refNo, revisions: [...(p.revisions || []), old] });
           }
-          const enquiry = { ...(p.enquiry || {}), status: total > 0 && ['New', 'Contacted', 'Site Visit'].includes(p.enquiry?.status) ? 'Quoted' : p.enquiry?.status || 'New' };
+          // keep everything already on the enquiry (status, lost reason…) and save what was changed here
+          const enquiry = {
+            ...(p.enquiry || {}), source: f.source, referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim(), notes: f.notes,
+            ...(p.status === 'Enquiry' ? { followUpDate: f.followUpDate, status: total > 0 && ['New', 'Contacted', 'Site Visit'].includes(p.enquiry?.status) ? 'Quoted' : p.enquiry?.status || 'New' } : {}),
+          };
+          const sales = staff.find((s) => s.id === f.salesBy);
           await updateDoc('projects', p.id, {
             proposal: x, quote, liftSpec: spec, lifts: num(x.lifts) || 1, title: titleFromProposal(x),
-            siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, ...(p.status === 'Enquiry' ? { enquiry } : {}), ...extra,
+            siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, enquiry,
+            contactPerson: f.contactPerson, contactPhone: f.contactPhone, salesBy: f.salesBy || '', salesName: sales?.name || (f.salesBy ? p.salesName : '') || p.salesName || '', ...extra,
           }, extra.quoteNo || p.quoteNo);
           if (t) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation no. changed from ${oldRef} to ${t.refNo}.`, visibleToClient: false, kind: 'quote' });
           if (revise) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation revised: ${extra.quoteNo} replaces ${p.quote?.refNo || p.quoteNo} (old version kept).`, visibleToClient: false, kind: 'quote' });
@@ -223,6 +232,13 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
     /* 1 — client & site */
     <>
       {!editing && <div className="form-grid"><Field label="Existing client?" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="— No, this is a new client —" value={f.existingId} onChange={(e) => pickExisting(e.target.value)} /></Field></div>}
+      {editing && (
+        <div className="form-grid">
+          <Field label="Client" hint="To change the client's name, use Clients → Edit"><input value={p.clientName} disabled /></Field>
+          <Field label="Contact person"><input {...b('contactPerson')} placeholder="Person we will deal with" /></Field>
+          <Field label="Contact phone" hint="Printed on the quotation"><input {...b('contactPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
+        </div>
+      )}
       {!editing && !existing && (
         <div className="form-grid">
           <Field label="Client name (as printed) *" hint="Exactly as it should print on the quotation, with Mr. / Mrs. / M/s."><input {...b('name')} autoFocus placeholder="Client's full name or company name" /></Field>
@@ -250,17 +266,17 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Architect"><input {...bx('architect')} placeholder="Architect's name, if any" /></Field>
         <Field label="Site supervisor"><input {...bx('siteSupervisor')} placeholder="Person in charge at site, if any" /></Field>
         <Field label="Site visit (date / by)"><input {...bx('siteVisit')} placeholder="Date of visit and who visited" /></Field>
-        {!editing && <>
-          <Field label="Enquiry source"><Select options={LEAD_SOURCES} placeholder={false} {...b('source')} /></Field>
+        <>
+          <Field label="Enquiry source"><Select options={LEAD_SOURCES.includes(f.source) || !f.source ? LEAD_SOURCES : [f.source, ...LEAD_SOURCES]} placeholder={editing ? '— not set —' : false} {...b('source')} /></Field>
           {REF_SOURCES.includes(f.source) && <>
             <Field label={f.source === 'Referral' ? 'Referred by *' : 'Architect / builder name'}><input {...b('referredBy')} autoFocus placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field>
             <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : 'Their phone (optional)'}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
           </>}
-          <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>
+          {(!editing || p.status === 'Enquiry') && <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>}
           <Field label="Quotation sent from office" hint="Its address prints under the sign-off"><Select options={officesOf(company).map((o) => o.name)} placeholder="— Don't print an office address —" value={f.x.officeName ?? ''} onChange={(e) => { const o = officesOf(company).find((y) => y.name === e.target.value); setX('officeName', o?.name || ''); setX('officeAddress', o?.address || ''); try { localStorage.setItem('dc_quote_office', o?.name || ''); } catch { /* ignore */ } }} /></Field>
           <Field label="Sales person (signs page 1)"><Select options={staff.filter((s) => s.active !== false).map((s) => ({ value: s.id, label: s.name }))} {...b('salesBy')} /></Field>
           <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client asked for or mentioned (not printed)" /></Field>
-        </>}
+        </>
       </div>
     </>,
     /* 2 — lift & shaft */

@@ -2,7 +2,7 @@ import { ClientNo, Phone } from '../clientRef';
 import PortalInvite from './PortalInvite';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline } from '../ui';
-import { addDoc, updateDoc, deleteDoc, backend } from '../data';
+import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
 import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil } from '../utils';
 import { STATE_NAMES, stateFromGstin } from '../constants';
 import { nextText } from '../workflow';
@@ -16,6 +16,18 @@ export function ClientForm({ client, onClose, onSaved }) {
     const id = client?.id
       ? (await act(() => updateDoc('clients', client.id, data, data.name), 'Client updated'), client.id)
       : await act(() => addDoc('clients', data, data.name), 'Client added');
+    // a renamed client / new phone shows on their orders and AMCs too (issued invoices keep the old copy)
+    if (client?.id && (client.name !== data.name || client.phone !== data.phone)) {
+      for (const col of ['projects', 'amcs']) {
+        const rows = await queryOnce(col, [['clientId', '==', client.id]]).catch(() => []);
+        for (const r of rows) {
+          const patch = {};
+          if (client.name !== data.name && r.clientName === client.name) patch.clientName = data.name;
+          if (client.phone !== data.phone && col === 'projects' && (!r.contactPhone || r.contactPhone === client.phone)) patch.contactPhone = data.phone;
+          if (Object.keys(patch).length) await updateDoc(col, r.id, patch, data.name).catch(() => {});
+        }
+      }
+    }
     onSaved?.(id, data);
     onClose();
   };

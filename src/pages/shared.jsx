@@ -72,6 +72,7 @@ export function InvoiceForm({ initial = {}, onClose, onSaved }) {
     const { id, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...data } = f;
     Object.assign(data, { clientName: client?.name || data.clientName, clientGstin: client?.gstin || '', address: client?.address || '', phone: client?.phone || '', placeOfSupply: pos, total: t.total });
     if (id) {
+      delete data.paid; // received is kept up to date by payments — never overwrite it from an old copy
       await act(() => updateDoc('invoices', id, data, data.number), 'Invoice updated');
       onSaved?.(id, data);
     } else {
