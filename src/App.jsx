@@ -1,6 +1,6 @@
 import Tasks, { useTaskBadge, LeaveButton } from './pages/Team';
 import Calendar from './pages/Calendar';
-import { ClientNoSync } from './clientRef';
+import { ClientNoSync, OrderCodeSync } from './clientRef';
 import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor } from './shell';
 import { NavIcon, Icon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
@@ -91,6 +91,7 @@ function Shell({ user }) {
           <div className="brand"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
           <DrawerUser user={user} onClose={() => setMenu(false)} />
           <ClientNoSync user={user} />
+          <OrderCodeSync user={user} />
           <div className="drawer-sub">Other pages</div>
           <SideNav allowed={allowed} current={current} badges={badges} phoneTabs={phoneTabsFor(user, allowed)} />
           <UserBox user={user} />

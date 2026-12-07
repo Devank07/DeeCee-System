@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { useCol, go, WaIcon, toast } from './ui';
-import { backfillClientNos } from './data';
+import { backfillClientNos, updateDoc, queryOnce } from './data';
 import { waLink } from './utils';
 import { isAdminU } from './roles';
 
@@ -34,6 +34,34 @@ export function ClientNoSync({ user }) {
     setMsg('Giving client numbers…');
     backfillClientNos(setMsg).then((n) => { setMsg(null); if (n) toast(`Client numbers added (${n} records updated)`); }).catch(() => { setMsg(null); ran.current = false; });
   }, [admin, clients, projects]);
+  return msg ? <div className="sync-bar">{msg} — please keep this page open</div> : null;
+}
+
+/* Orders confirmed before v2.8.5 got a separate project number (PRJ/…). Once, for the admin:
+   give them their quotation number back, and update the copies on payments, dispatches and client requests. */
+export function OrderCodeSync({ user }) {
+  const admin = isAdminU(user);
+  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed', 'Cancelled']]], admin);
+  const ran = useRef(false);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => {
+    if (!admin || ran.current) return;
+    const todo = projects.filter((p) => /^PRJ\//.test(p.code || '') && (p.quote?.refNo || p.quoteNo));
+    if (!todo.length) return;
+    ran.current = true;
+    setMsg('Changing order numbers back to quotation numbers…');
+    (async () => {
+      for (const p of todo) {
+        const code = p.quote?.refNo || p.quoteNo;
+        await updateDoc('projects', p.id, { code, oldCode: p.code }, code);
+        for (const col of ['payments', 'dispatches', 'clientRequests']) {
+          const rows = await queryOnce(col, [['projectId', '==', p.id]]).catch(() => []);
+          for (const r of rows) if (r.projectCode === p.code) await updateDoc(col, r.id, { projectCode: code }, code).catch(() => {});
+        }
+      }
+      setMsg(null); toast(`${todo.length} order${todo.length > 1 ? 's' : ''} now use the quotation number`);
+    })().catch(() => { setMsg(null); ran.current = false; });
+  }, [admin, projects]);
   return msg ? <div className="sync-bar">{msg} — please keep this page open</div> : null;
 }
 

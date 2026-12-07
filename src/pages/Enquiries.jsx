@@ -81,7 +81,8 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
     if (value <= 0) return act(async () => { throw new Error('Enter the final order value'); });
     if (Math.round(pct) !== 100) return act(async () => { throw new Error('Payment milestones must add up to 100%'); });
     await act(async () => {
-      const code = await nextNumber('PRJ');
+      // the order keeps the quotation number — no separate project number
+      const code = p.quote?.refNo || p.quoteNo || await nextNumber('PRJ');
       const team = teams.find((t) => t.id === f.teamId);
       await updateDoc('projects', p.id, {
         code, status: 'Order', orderConfirmedAt: Date.now(), orderBy: me()?.name || '', orderRef: f.orderRef, contractValue: value, expectedHandover: f.expectedHandover,

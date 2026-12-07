@@ -225,7 +225,7 @@ export function GlobalSearch({ user, open: mobileOpen, setOpen: setMobileOpen })
     clients.forEach((c) => { if (hit(c.name) || hit(c.clientNo) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin) || hit(c.city)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
     projects.forEach((p) => {
       const quote = p.status === 'Enquiry';
-      if (hit(p.code) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || hit(p.siteAddress) || ((hit(p.clientName) || hit(p.clientNo) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId)))
+      if (hit(p.code) || hit(p.oldCode) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || hit(p.siteAddress) || ((hit(p.clientName) || hit(p.clientNo) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId)))
         out.push({ k: 'p' + p.id, title: p.clientName + (p.title ? ' — ' + p.title : ''), sub: [p.clientNo, p.code || p.quote?.refNo || p.quoteNo, p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: quote ? 'Quote' : 'Order' });
     });
     invoices.forEach((i) => { if (hit(i.number) || (digits.length >= 3 && String(i.number || '').replace(/\D/g, '').endsWith(digits))) out.push({ k: 'i' + i.id, title: `${i.number} — ${i.clientName}`, sub: [i.clientNo, inr(i.total), fmtDate(i.date)].filter(Boolean).join(' · '), go: 'billing/invoices/' + i.id, kind: 'Invoice' }); });

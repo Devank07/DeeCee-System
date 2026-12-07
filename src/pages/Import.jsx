@@ -63,7 +63,7 @@ export default function ImportOld() {
             byName.set(key, cid);
           }
           const project = { ...rec.project, clientId: cid };
-          if (project.status !== 'Enquiry') project.code = await nextNumber('PRJ');
+          if (project.status !== 'Enquiry') project.code = project.quoteNo || await nextNumber('PRJ');
           const pid = await addQuiet('projects', project);
           if (rec.costing) await setQuiet('costings', pid, { ...rec.costing, projectId: pid, clientName: rec.name });
           maxSerial = Math.max(maxSerial, Number(r.serial) || 0);
