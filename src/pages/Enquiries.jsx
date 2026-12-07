@@ -1,4 +1,5 @@
 import { ClientNo, Phone, useClientNos } from '../clientRef';
+import { ClientTab } from './Orders';
 import { ContactSync } from '../contacts';
 import React, { useState } from 'react';
 import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note } from '../ui';
@@ -24,6 +25,11 @@ export function defaultQuoteItems(spec, lifts, company) {
 export const liftTitle = (spec, lifts) => `${num(lifts) || 1} × ${spec.type} lift${spec.stops ? ' (' + spec.stops + ')' : ''}`;
 
 export default function Enquiries({ user, params }) {
+  if (params[0] && params[0] !== 'new') return <ClientTab id={params[0]} user={user} />;
+  return <EnquiryList user={user} params={params} />;
+}
+
+function EnquiryList({ user, params }) {
   const all = useCol('projects', [['status', 'in', ['Enquiry', 'Lost']]]);
   const cnos = useClientNos();
   const staff = useCol('staff');

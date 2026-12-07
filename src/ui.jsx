@@ -17,6 +17,8 @@ export function useRoute() {
   return r;
 }
 export const go = (path) => { location.hash = '#/' + path; };
+// change the address without adding a Back step (used to keep a client tab under the right menu item)
+export const goReplace = (path) => { history.replaceState(null, '', '#/' + path); dispatchEvent(new HashChangeEvent('hashchange')); };
 
 /* ---------- scope: technicians only see their own team's records ---------- */
 export const Scope = createContext({ teamId: null });

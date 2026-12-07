@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.11', date: '2026-12-07', items: [
+    'Opening an enquiry now keeps you in Enquiries & Quotes (the menu no longer jumps to Orders). Once the order is confirmed, the same client tab shows under Orders',
+  ] },
   { v: '2.8.10', date: '2026-12-07', items: [
     'Quotation: Travel / rise fills itself at 3.1 m per stop (G+1 → 6.2 m, G+2 → 9.3 m, G+4 → 15.5 m). Type your own figure and it stays',
   ] },

@@ -4,8 +4,8 @@ import { SurveyCard } from './Survey';
 import { MaterialCard } from './material';
 import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { LicenceCard } from './Reminders';
-import React, { useState } from 'react';
-import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings } from '../ui';
+import React, { useEffect, useState } from 'react';
+import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
@@ -77,8 +77,14 @@ function OrderList({ user }) {
 }
 
 /* ================= CLIENT TAB ================= */
-function ClientTab({ id, user }) {
+export function ClientTab({ id, user }) {
   const p = useDoc('projects', id);
+  // an enquiry opens under "Enquiries", an order under "Orders" — whichever link was used
+  useEffect(() => {
+    if (!p) return;
+    const want = ['Enquiry', 'Lost'].includes(p.status) ? 'enquiries' : 'orders';
+    if (!location.hash.startsWith('#/' + want + '/')) goReplace(want + '/' + id);
+  }, [p?.status, id]);
   const company = useSettings();
   const office = isOfficeU(user);
   const moneyRoles = can(user, 'stores', 'accounts', 'sales');
