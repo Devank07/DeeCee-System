@@ -171,7 +171,13 @@ const mClass = (c) => { const m = c.mobile || (c.key === 'clientNo' ? 'sub' : ''
 const rowPhone = (r) => r.phone || r.contactPhone || r.clientPhone || '';
 export function DataTable({ columns, rows, onRow, csvName, searchable = true, empty, toolbar, initialSort, phoneOf = rowPhone, waText }) {
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState(initialSort || null);
+  // the sort you pick is remembered for this list, so it opens the same way next time
+  const sortStore = csvName ? 'dc_sort_' + csvName : null;
+  const [sort, setSortState] = useState(() => {
+    try { const v = sortStore && JSON.parse(localStorage.getItem(sortStore) || 'null'); if (v && columns.some((c) => c.key === v.key)) return v; } catch { /* ignore */ }
+    return initialSort || null;
+  });
+  const setSort = (fn) => setSortState((s) => { const v = typeof fn === 'function' ? fn(s) : fn; try { if (sortStore) localStorage.setItem(sortStore, JSON.stringify(v)); } catch { /* ignore */ } return v; });
   const filtered = useMemo(() => {
     let r = rows;
     if (q) {

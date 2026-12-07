@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.7', date: '2026-12-07', items: [
+    'Lists remember how you sorted them: click a column heading (↑ ascending, click again ↓ descending) and the list opens in that order next time too',
+  ] },
   { v: '2.8.6', date: '2026-12-07', items: [
     'Enquiries, Orders and Clients lists: the “Client no.” column now shows the short quotation number (DCEPL/UP/AG/26/12/2866A → 2866A) instead of DCC-0001, and sorts by it. Clients with more than one quotation show all of them',
   ] },
