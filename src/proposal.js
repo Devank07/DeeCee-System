@@ -118,7 +118,7 @@ export function defaultProposal(company = {}) {
 }
 
 export const typeLine = (x) => `${x.origin} ${x.liftKind} LIFT ${x.drive} TYPE`;
-export const floorsLine = (x) => [x.floors, x.stops ? `(${x.stops}/${x.stops} Stops)` : '', x.openings ? `(${x.openings})` : ''].filter(Boolean).join(' ');
+export const floorsLine = (x) => [x.floors, x.stops ? `(${x.stops}/${x.openingsN || x.stops} Stops)` : '', x.openings ? `(${x.openings})` : ''].filter(Boolean).join(' ');
 
 // Keep the short lift spec (used everywhere else in the app) in step with the proposal
 export function specFromProposal(x) {
@@ -133,6 +133,18 @@ export function specFromProposal(x) {
     cabin: `${x.color} · ${x.panels}`,
   };
 }
+// Stops from the floors line: G+4 → 5, B+G+4 → 6, 2B+G+10 → 13 (letters = one floor each, numbers = that many floors)
+export const stopsFromFloors = (floors) => {
+  const tokens = String(floors || '').toUpperCase().split(/[+,]/).map((t) => t.trim()).filter(Boolean);
+  let n = 0;
+  for (const t of tokens) {
+    if (/^\d+$/.test(t)) n += Number(t);
+    else if (/\d/.test(t)) n += Number(t.match(/\d+/)[0]);
+    else if (/^[A-Z ]+$/.test(t)) n += 1;
+  }
+  return n > 0 && n < 200 ? n : '';
+};
+
 export const titleFromProposal = (x) => `${num(x.lifts) || 1} × ${specFromProposal(x).type} lift${x.floors ? ' (' + x.floors + ')' : ''}`;
 
 export function defaultItems(company = {}) {

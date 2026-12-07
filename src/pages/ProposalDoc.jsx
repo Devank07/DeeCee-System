@@ -133,7 +133,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
               {row('Capacity & Load', <><b>{x.persons}</b> Persons / <b>{x.capacityKg}</b> kg</>)}
               {row('Speed', <><b>{x.speed}</b> mps</>)}
               {row('Travel / Rise', x.travel ? <>Approx. <b>{x.travel}</b> mtr</> : null)}
-              {row('Floors / Openings', x.floors ? <><b>{x.floors}</b>{x.stops ? ` (${x.stops}/${x.stops} Stops)` : ''}{x.openings ? ` — ${x.openings}` : ''}</> : null)}
+              {row('Floors / Openings', x.floors ? <><b>{x.floors}</b>{x.stops ? ` (${x.stops} Stops / ${x.openingsN || x.stops} Openings)` : ''}{x.openings ? ` — ${x.openings}` : ''}</> : null)}
               {row('Machine', x.machine ? boldPart(x.machine, /^(\S+ \S+)/) : null)}
               {row('Drive & Control', x.control)}
               {row('Operation', x.operation)}

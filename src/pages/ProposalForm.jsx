@@ -1,12 +1,12 @@
 import React, { useId, useState } from 'react';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
-import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
+import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, stateOfCity, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum } from '../utils';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
   ORIGINS, LIFT_KINDS, DRIVE_KINDS, OPERATIONS, DOORS, COLORS, PANELS, CEILINGS, FLOORINGS, LOPCOP, BUILDING_TYPES, KEY_FEATURES, CLIENT_SCOPE,
-  officesOf,
+  officesOf, stopsFromFloors,
 } from '../proposal';
 
 function Combo({ options, placeholder = 'Pick from the list or type your own', ...p }) {
@@ -16,6 +16,8 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
 
 // sources where we note who sent the client to us
 const REF_SOURCES = ['Referral', 'Architect / Builder'];
+// openings: one per stop; front & rear / front & side doors at every stop doubles it (can be changed by hand)
+const openingsFor = (stops, side) => { const n = Number(stops) || 0; return n ? (/rear|side openings/i.test(side || '') && !/same side/i.test(side || '') ? n * 2 : n) : ''; };
 // who sent the client: for Architect / Builder it is the name in the Architect box
 const refName = (f) => (f.source === 'Architect / Builder' ? (f.x.architect || f.referredBy || '') : f.referredBy).trim();
 
@@ -253,8 +255,12 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       <div className="form-grid">
         <Field label="Building type"><Combo options={BUILDING_TYPES} {...bx('buildingType')} placeholder="House, hospital, mall… pick or type" /></Field>
         <Field label="Site address" span={2} hint="One line per row, as it should print"><textarea rows={2} {...b('siteAddress')} placeholder="House / plot no., colony, area — where the lift will be installed" /></Field>
-        <Field label="City"><input value={f.siteCity} onChange={(e) => setF((s) => ({ ...s, siteCity: e.target.value, cityCode: s.cityCodeTouched ? s.cityCode : cityCode(e.target.value) }))} placeholder="City of the site" /></Field>
-        <Field label="State *"><Select options={STATE_NAMES} {...b('siteState')} /></Field>
+        <Field label="City"><input value={f.siteCity} onChange={(e) => setF((s) => {
+          const city = e.target.value; const st = stateOfCity(city);
+          // fill the state from the city, unless someone picked the state by hand
+          return { ...s, siteCity: city, cityCode: s.cityCodeTouched ? s.cityCode : cityCode(city), ...(st && (!s.siteState || s.stateAuto) ? { siteState: st, stateAuto: true } : !st && s.stateAuto ? { siteState: '', stateAuto: false } : {}) };
+        })} placeholder="City of the site" /></Field>
+        <Field label="State *" hint={f.stateAuto && f.siteState ? 'From the city — change if needed' : ''}><Select options={STATE_NAMES} value={f.siteState} onChange={(e) => setF((s) => ({ ...s, siteState: e.target.value, stateAuto: false }))} /></Field>
         {!editing ? (
           <Field label="Quotation no." hint={f.manualRef.trim() ? 'Ref: ' + (typedRef(f.manualRef, { prefix: company.quotePrefix, state: f.siteState || existing?.state, code: f.cityCode || cityCode(f.siteCity || existing?.city), date: f.date })?.refNo || '') : 'Leave blank for the next number. Type only the serial number, or the full Ref No.'}>
             <input {...b('manualRef')} placeholder={'Automatic — ' + refPreview.replace('####', 'next no.')} />
@@ -295,9 +301,25 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Load (kg)" hint="Filled from persons (68 kg each)"><input type="number" {...bx('capacityKg')} placeholder="Load in kg" /></Field>
         <Field label="Speed (mps)"><input {...bx('speed')} placeholder="Metres per second" /></Field>
         <Field label="Travel / rise (mtr)"><input {...bx('travel')} placeholder="Lowest to top floor, in metres" /></Field>
-        <Field label="Floors"><input {...bx('floors')} placeholder="Floors served, written as G+…" /></Field>
-        <Field label="Stops"><input type="number" {...bx('stops')} placeholder="Number of stops" /></Field>
-        <Field label="Openings" span={2}><Combo options={['All Openings on same side', 'Front & rear openings', 'Front & side openings']} {...bx('openings')} /></Field>
+        {/* floors → stops → openings fill themselves; typing in stops or openings yourself stops the auto-fill for that box */}
+        <Field label="Floors"><input value={f.x.floors ?? ''} onChange={(e) => {
+          const v = e.target.value; const n = stopsFromFloors(v);
+          setF((s) => {
+            const x = { ...s.x, floors: v };
+            if (s.x.stopsAuto !== false) { x.stops = n; x.stopsAuto = true; }
+            if (s.x.openingsAuto !== false) { x.openingsN = openingsFor(x.stops, x.openings); x.openingsAuto = true; }
+            return { ...s, x };
+          });
+        }} placeholder="Floors served, written as G+…" /></Field>
+        <Field label="Stops" hint={f.x.stopsAuto !== false && f.x.stops ? 'From the floors — you can change it' : ''}><input type="number" value={f.x.stops ?? ''} onChange={(e) => {
+          const v = e.target.value;
+          setF((s) => ({ ...s, x: { ...s.x, stops: v, stopsAuto: false, ...(s.x.openingsAuto !== false ? { openingsN: openingsFor(v, s.x.openings), openingsAuto: true } : {}) } }));
+        }} placeholder="Number of stops" /></Field>
+        <Field label="No. of openings" hint={f.x.openingsAuto !== false && f.x.openingsN ? 'From the stops — you can change it' : ''}><input type="number" value={f.x.openingsN ?? ''} onChange={(e) => setF((s) => ({ ...s, x: { ...s.x, openingsN: e.target.value, openingsAuto: false } }))} placeholder="Number of landing doors" /></Field>
+        <Field label="Opening side"><Combo options={['All Openings on same side', 'Front & rear openings', 'Front & side openings']} value={f.x.openings ?? ''} onChange={(e) => {
+          const v = e.target.value;
+          setF((s) => ({ ...s, x: { ...s.x, openings: v, ...(s.x.openingsAuto !== false ? { openingsN: openingsFor(s.x.stops, v), openingsAuto: true } : {}) } }));
+        }} /></Field>
         <Field label="Machine" span={2}><Combo options={['2.8 KW Gearless Traction Machine (Sharp/Techtronic)', '3.7 KW Gearless Traction Machine (Sharp/Techtronic)', '5.5 KW Gearless Traction Machine (Montanari)', '7.5 KW Geared Traction Machine']} {...bx('machine')} /></Field>
         <Field label="Drive & control"><Combo options={['Microprocessor with V3F Drive']} {...bx('control')} /></Field>
         <Field label="Operation"><Combo options={OPERATIONS} {...bx('operation')} /></Field>

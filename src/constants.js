@@ -150,3 +150,32 @@ export const doorParts = (s = '') => ({
   dir: /right to left/i.test(s) ? 'Right to Left' : 'Left to Right',
   panel: /half glass/i.test(s) ? 'Half Glass' : /glass/i.test(s) ? 'Full Glass' : 'Solid',
 });
+
+// City → state, so typing the city fills the state (only when the state box is empty or was filled this way)
+const CITY_STATE = {
+  ...Object.fromEntries(['agra', 'aligarh', 'allahabad', 'prayagraj', 'ambedkar nagar', 'amroha', 'auraiya', 'ayodhya', 'faizabad', 'azamgarh', 'badaun', 'bahraich', 'ballia', 'banda', 'barabanki', 'bareilly', 'basti', 'bijnor', 'bulandshahr', 'chandauli', 'deoria', 'etah', 'etawah', 'farrukhabad', 'fatehpur', 'firozabad', 'noida', 'greater noida', 'ghaziabad', 'ghazipur', 'gonda', 'gorakhpur', 'hamirpur', 'hapur', 'hardoi', 'hathras', 'jalaun', 'jaunpur', 'jhansi', 'kannauj', 'kanpur', 'kasganj', 'kaushambi', 'lakhimpur', 'lalitpur', 'lucknow', 'maharajganj', 'mahoba', 'mainpuri', 'mathura', 'vrindavan', 'mau', 'meerut', 'mirzapur', 'moradabad', 'muzaffarnagar', 'pilibhit', 'pratapgarh', 'raebareli', 'rampur', 'saharanpur', 'sambhal', 'shahjahanpur', 'shamli', 'sitapur', 'sonbhadra', 'sultanpur', 'unnao', 'varanasi', 'tundla', 'shikohabad', 'khurja', 'modinagar', 'loni', 'fatehabad'].map((c) => [c, 'Uttar Pradesh'])),
+  ...Object.fromEntries(['jaipur', 'jodhpur', 'udaipur', 'kota', 'ajmer', 'bikaner', 'alwar', 'bhilwara', 'bharatpur', 'sikar', 'pali', 'tonk', 'kishangarh', 'beawar', 'hanumangarh', 'sri ganganagar', 'ganganagar', 'dholpur', 'bhiwadi', 'neemrana', 'chittorgarh', 'jhunjhunu', 'barmer', 'jaisalmer', 'nagaur', 'sawai madhopur', 'bundi', 'banswara', 'dungarpur', 'karauli', 'dausa', 'mount abu', 'sirohi', 'churu', 'jhalawar', 'pushkar'].map((c) => [c, 'Rajasthan'])),
+  ...Object.fromEntries(['delhi', 'new delhi'].map((c) => [c, 'Delhi'])),
+  ...Object.fromEntries(['gurugram', 'gurgaon', 'faridabad', 'panipat', 'ambala', 'yamunanagar', 'rohtak', 'hisar', 'karnal', 'sonipat', 'panchkula', 'bhiwani', 'sirsa', 'bahadurgarh', 'jind', 'thanesar', 'kurukshetra', 'kaithal', 'rewari', 'palwal', 'manesar', 'narnaul', 'hodal'].map((c) => [c, 'Haryana'])),
+  ...Object.fromEntries(['bhopal', 'indore', 'gwalior', 'jabalpur', 'ujjain', 'sagar', 'dewas', 'satna', 'ratlam', 'rewa', 'morena', 'bhind', 'datia', 'shivpuri', 'guna', 'chhindwara', 'khandwa', 'burhanpur', 'vidisha', 'katni', 'singrauli'].map((c) => [c, 'Madhya Pradesh'])),
+  ...Object.fromEntries(['dehradun', 'haridwar', 'roorkee', 'haldwani', 'rudrapur', 'kashipur', 'rishikesh', 'nainital', 'mussoorie', 'kotdwar'].map((c) => [c, 'Uttarakhand'])),
+  ...Object.fromEntries(['ludhiana', 'amritsar', 'jalandhar', 'patiala', 'bathinda', 'mohali', 'pathankot', 'hoshiarpur', 'moga', 'firozpur', 'phagwara', 'zirakpur'].map((c) => [c, 'Punjab'])),
+  ...Object.fromEntries(['chandigarh'].map((c) => [c, 'Chandigarh'])),
+  ...Object.fromEntries(['shimla', 'solan', 'mandi', 'dharamshala', 'kullu', 'manali', 'baddi'].map((c) => [c, 'Himachal Pradesh'])),
+  ...Object.fromEntries(['jammu', 'srinagar', 'katra'].map((c) => [c, 'Jammu and Kashmir'])),
+  ...Object.fromEntries(['ahmedabad', 'surat', 'vadodara', 'rajkot', 'bhavnagar', 'jamnagar', 'gandhinagar', 'junagadh', 'anand', 'navsari', 'morbi', 'vapi', 'bharuch', 'mehsana'].map((c) => [c, 'Gujarat'])),
+  ...Object.fromEntries(['mumbai', 'pune', 'nagpur', 'nashik', 'thane', 'aurangabad', 'solapur', 'kolhapur', 'amravati', 'navi mumbai', 'kalyan', 'vasai', 'akola', 'latur', 'jalgaon'].map((c) => [c, 'Maharashtra'])),
+  ...Object.fromEntries(['patna', 'gaya', 'bhagalpur', 'muzaffarpur', 'darbhanga', 'purnia', 'arrah', 'begusarai'].map((c) => [c, 'Bihar'])),
+  ...Object.fromEntries(['kolkata', 'howrah', 'durgapur', 'asansol', 'siliguri'].map((c) => [c, 'West Bengal'])),
+  ...Object.fromEntries(['bengaluru', 'bangalore', 'mysuru', 'mysore', 'hubli', 'mangaluru', 'mangalore', 'belagavi'].map((c) => [c, 'Karnataka'])),
+  ...Object.fromEntries(['chennai', 'coimbatore', 'madurai', 'tiruchirappalli', 'salem'].map((c) => [c, 'Tamil Nadu'])),
+  ...Object.fromEntries(['hyderabad', 'secunderabad', 'warangal'].map((c) => [c, 'Telangana'])),
+  ...Object.fromEntries(['visakhapatnam', 'vijayawada', 'guntur', 'tirupati'].map((c) => [c, 'Andhra Pradesh'])),
+  ...Object.fromEntries(['kochi', 'thiruvananthapuram', 'kozhikode', 'thrissur'].map((c) => [c, 'Kerala'])),
+  ...Object.fromEntries(['bhubaneswar', 'cuttack', 'rourkela', 'puri'].map((c) => [c, 'Odisha'])),
+  ...Object.fromEntries(['ranchi', 'jamshedpur', 'dhanbad', 'bokaro'].map((c) => [c, 'Jharkhand'])),
+  ...Object.fromEntries(['raipur', 'bhilai', 'bilaspur', 'durg', 'korba'].map((c) => [c, 'Chhattisgarh'])),
+  ...Object.fromEntries(['guwahati', 'dibrugarh', 'silchar'].map((c) => [c, 'Assam'])),
+  ...Object.fromEntries(['panaji', 'margao', 'vasco da gama'].map((c) => [c, 'Goa'])),
+};
+export const stateOfCity = (city) => CITY_STATE[String(city || '').trim().toLowerCase().replace(/\s+/g, ' ')] || '';
