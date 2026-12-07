@@ -442,7 +442,7 @@ function HandoverModal({ p, onClose }) {
 function EditOrder({ p, user, onClose }) {
   const staff = useCol('staff');
   const { f, bind } = useForm({ siteAddress: p.siteAddress || '', siteState: p.siteState || '', contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '', expectedHandover: p.expectedHandover || '', salesBy: p.salesBy || '', status: p.status,
-    source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '' });
+    source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || (p.enquiry?.source === 'Architect / Builder' ? p.proposal?.architect || '' : ''), referredPhone: p.enquiry?.referredPhone || '' });
   const isRef = ['Referral', 'Architect / Builder'].includes(f.source);
   const save = async () => {
     if (f.source === 'Referral' && !f.referredBy.trim()) return act(async () => { throw new Error('Enter who referred this client'); });
@@ -450,7 +450,9 @@ function EditOrder({ p, user, onClose }) {
     const { source, referredBy, referredPhone, ...rest } = f;
     // keep everything else on the enquiry (status, follow-up, notes…) — only the source / referral change here
     const enquiry = { ...(p.enquiry || {}), source, referredBy: referredBy.trim(), referredPhone: referredPhone.trim() };
-    await act(() => updateDoc('projects', p.id, { ...rest, enquiry, salesName: sales?.name || p.salesName || '' }, p.code || p.quoteNo), 'Saved');
+    // the architect named here is the same one printed on the quotation
+    const proposal = source === 'Architect / Builder' && p.proposal ? { proposal: { ...p.proposal, architect: referredBy.trim() } } : {};
+    await act(() => updateDoc('projects', p.id, { ...rest, enquiry, ...proposal, salesName: sales?.name || p.salesName || '' }, p.code || p.quoteNo), 'Saved');
     onClose();
   };
   return (

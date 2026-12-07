@@ -16,6 +16,8 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
 
 // sources where we note who sent the client to us
 const REF_SOURCES = ['Referral', 'Architect / Builder'];
+// who sent the client: for Architect / Builder it is the name in the Architect box
+const refName = (f) => (f.source === 'Architect / Builder' ? (f.x.architect || f.referredBy || '') : f.referredBy).trim();
 
 /* Elevator height (7 / 8 / 9 ft) sets the cabin and door heights; door width from the standard list. Any size can still be typed. */
 function SizePicker({ x, setX }) {
@@ -123,7 +125,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
     if (p) {
       return {
         existingId: p.clientId, name: p.clientName, siteAddress: p.siteAddress || '', siteCity: p.siteCity || '', siteState: p.siteState || '', cityCode: p.proposal?.cityCode || cityCode(p.siteCity),
-        x: { ...base, ...(p.proposal || {}) }, items: p.quote?.items?.length ? p.quote.items : defaultItems(company), gstRate: p.quote?.gstRate ?? 18, discount: p.quote?.discount || 0,
+        x: { ...base, ...(p.proposal || {}), ...(!p.proposal?.architect && p.enquiry?.source === 'Architect / Builder' && p.enquiry?.referredBy ? { architect: p.enquiry.referredBy } : {}) }, items: p.quote?.items?.length ? p.quote.items : defaultItems(company), gstRate: p.quote?.gstRate ?? 18, discount: p.quote?.discount || 0,
         validTill: p.quote?.validTill || addDays(today(), 30), date: p.quote?.date || today(), refNo: p.quote?.refNo || p.quoteNo,
         contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '',
         source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '',
@@ -191,7 +193,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
           }
           // keep everything already on the enquiry (status, lost reason…) and save what was changed here
           const enquiry = {
-            ...(p.enquiry || {}), source: f.source, referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim(), notes: f.notes,
+            ...(p.enquiry || {}), source: f.source, referredBy: refName(f), referredPhone: f.referredPhone.trim(), notes: f.notes,
             ...(p.status === 'Enquiry' ? { followUpDate: f.followUpDate, status: total > 0 && ['New', 'Contacted', 'Site Visit'].includes(p.enquiry?.status) ? 'Quoted' : p.enquiry?.status || 'New' } : {}),
           };
           const sales = staff.find((s) => s.id === f.salesBy);
@@ -218,7 +220,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
           quoteNo: refNo, clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
           siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState,
           title: titleFromProposal(x), lifts: num(x.lifts) || 1, liftSpec: spec, proposal: x, status: 'Enquiry',
-          enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, ...(REF_SOURCES.includes(f.source) && f.referredBy.trim() ? { referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim() } : {}), followUpDate: f.followUpDate, notes: f.notes },
+          enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, ...(REF_SOURCES.includes(f.source) && refName(f) ? { referredBy: refName(f), referredPhone: f.referredPhone.trim() } : {}), followUpDate: f.followUpDate, notes: f.notes },
           salesBy: f.salesBy || '', salesName: sales?.name || me()?.name || '',
           quote: { number: refNo, refNo, serial, rev: 0, date: f.date, validTill: f.validTill, items: f.items, gstRate: num(f.gstRate), discount: num(f.discount) },
         }, refNo);
@@ -269,8 +271,11 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <>
           <Field label="Enquiry source"><Select options={LEAD_SOURCES.includes(f.source) || !f.source ? LEAD_SOURCES : [f.source, ...LEAD_SOURCES]} placeholder={editing ? '— not set —' : false} {...b('source')} /></Field>
           {REF_SOURCES.includes(f.source) && <>
-            <Field label={f.source === 'Referral' ? 'Referred by *' : 'Architect / builder name'}><input {...b('referredBy')} autoFocus placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field>
-            <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : 'Their phone (optional)'}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
+            {f.source === 'Referral'
+              ? <Field label="Referred by *"><input {...b('referredBy')} autoFocus placeholder="Name of the person who referred this client" /></Field>
+              // architect / builder: the name is the one in the “Architect” box — not asked twice
+              : <Field label="Architect / builder" hint={f.x.architect?.trim() ? 'From the Architect box above' : 'Type the name in the Architect box above'}><input value={f.x.architect || ''} onChange={(e) => setX('architect', e.target.value)} placeholder="Architect's name, if any" /></Field>}
+            <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : "Architect's phone (optional)"}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
           </>}
           {(!editing || p.status === 'Enquiry') && <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>}
           <Field label="Quotation sent from office" hint="Its address prints under the sign-off"><Select options={officesOf(company).map((o) => o.name)} placeholder="— Don't print an office address —" value={f.x.officeName ?? ''} onChange={(e) => { const o = officesOf(company).find((y) => y.name === e.target.value); setX('officeName', o?.name || ''); setX('officeAddress', o?.address || ''); try { localStorage.setItem('dc_quote_office', o?.name || ''); } catch { /* ignore */ } }} /></Field>

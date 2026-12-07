@@ -124,10 +124,11 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
 }
 
 export function EnquiryStatus({ p, onClose }) {
-  const { f, bind } = useForm({ source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || '', referredPhone: p.enquiry?.referredPhone || '', status: p.enquiry?.status || 'New', followUpDate: p.enquiry?.followUpDate || '', notes: p.enquiry?.notes || '', lost: false, lostReason: '' });
+  const { f, bind } = useForm({ source: p.enquiry?.source || '', referredBy: p.enquiry?.referredBy || (p.enquiry?.source === 'Architect / Builder' ? p.proposal?.architect || '' : ''), referredPhone: p.enquiry?.referredPhone || '', status: p.enquiry?.status || 'New', followUpDate: p.enquiry?.followUpDate || '', notes: p.enquiry?.notes || '', lost: false, lostReason: '' });
   const save = async () => {
     const enquiry = { ...(p.enquiry || {}), source: f.source, referredBy: f.referredBy.trim(), referredPhone: f.referredPhone.trim(), status: f.status, followUpDate: f.followUpDate, notes: f.notes, ...(f.lost ? { lostReason: f.lostReason } : {}) };
-    await act(() => updateDoc('projects', p.id, { enquiry, ...(f.lost ? { status: 'Lost' } : {}) }, p.quoteNo), f.lost ? 'Marked as lost' : 'Saved');
+    const proposal = f.source === 'Architect / Builder' && p.proposal ? { proposal: { ...p.proposal, architect: f.referredBy.trim() } } : {};
+    await act(() => updateDoc('projects', p.id, { enquiry, ...proposal, ...(f.lost ? { status: 'Lost' } : {}) }, p.quoteNo), f.lost ? 'Marked as lost' : 'Saved');
     onClose();
   };
   return (

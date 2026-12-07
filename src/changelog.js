@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.4', date: '2026-12-07', items: [
+    'New quotation: choosing “Architect / Builder” as the source no longer asks for the name again — it uses the name in the Architect box (and only asks for their phone, optional)',
+    'The architect stays the same everywhere: changing it in Edit details or Update follow-up also changes the name printed on the quotation',
+  ] },
   { v: '2.8.3', date: '2026-12-02', items: [
     'Fixed: editing a quotation hid the client & enquiry details (source, referred by, follow-up, office, sales person, notes). They now show when editing and are saved; the contact person and phone can be changed there too',
     '“Edit details” on a client tab now shows the enquiry source and who referred the client, and keeps them when saving',
