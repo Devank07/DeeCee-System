@@ -2,7 +2,7 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   { v: '2.8.10', date: '2026-12-07', items: [
-    'Quotation: Travel / rise fills itself at 3.1 m for every floor (G+4 → 5 stops → 12.4 m). Type your own figure and it stays',
+    'Quotation: Travel / rise fills itself at 3.1 m per stop (G+1 → 6.2 m, G+2 → 9.3 m, G+4 → 15.5 m). Type your own figure and it stays',
   ] },
   { v: '2.8.9', date: '2026-12-07', items: [
     'Typing the city fills the state by itself (Agra → Uttar Pradesh, Jaipur → Rajasthan, Gurugram → Haryana… most cities in North India and all big cities). Pick a different state and it stays as you chose',

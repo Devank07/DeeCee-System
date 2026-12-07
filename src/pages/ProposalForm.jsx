@@ -16,9 +16,9 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
 
 // sources where we note who sent the client to us
 const REF_SOURCES = ['Referral', 'Architect / Builder'];
-// travel / rise: 3.1 m for every floor above the lowest stop (G+4 → 4 × 3.1 = 12.4 m)
+// travel / rise: 3.1 m for every stop (G+1 → 2 × 3.1 = 6.2 m, G+2 → 9.3 m)
 const FLOOR_HEIGHT = 3.1;
-const travelFor = (stops) => { const n = Number(stops) || 0; return n > 1 ? String(Math.round((n - 1) * FLOOR_HEIGHT * 10) / 10) : ''; };
+const travelFor = (stops) => { const n = Number(stops) || 0; return n > 0 ? String(Math.round(n * FLOOR_HEIGHT * 10) / 10) : ''; };
 // openings: one per stop; front & rear / front & side doors at every stop doubles it (can be changed by hand)
 const openingsFor = (stops, side) => { const n = Number(stops) || 0; return n ? (/rear|side openings/i.test(side || '') && !/same side/i.test(side || '') ? n * 2 : n) : ''; };
 // who sent the client: for Architect / Builder it is the name in the Architect box
