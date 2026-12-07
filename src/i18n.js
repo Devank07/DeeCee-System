@@ -5,6 +5,14 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'Add photo': 'फ़ोटो जोड़ें',
+  'Urgent': 'ज़रूरी', 'Open': 'खुला', 'In progress': 'चल रहा है', 'Done — to check': 'हो गया — जाँच बाकी', 'Closed': 'बंद', 'Cancelled': 'रद्द',
+  'for': 'के लिए', 'from': 'से', 'Start work': 'काम शुरू करें', 'Started': 'शुरू हो गया', 'Complete & report': 'पूरा करें और रिपोर्ट दें', 'Complete': 'पूरा करें',
+  'Send back': 'वापस भेजें', 'Cancel ticket': 'टिकट रद्द करें', 'Close': 'बंद करें', 'Client': 'ग्राहक', 'Address': 'पता', 'Phone': 'फ़ोन',
+  'open client tab': 'ग्राहक का पेज खोलें', 'Assigned to': 'किसको दिया', 'Given by': 'किसने दिया', 'Due': 'कब तक', 'Work report': 'काम की रिपोर्ट', 'Back': 'वापस',
+  'What was done? *': 'क्या काम किया? *', 'What you found, what you did, anything still pending — the person who gave the work reads this': 'क्या मिला, क्या किया, क्या बाकी है — काम देने वाला यह पढ़ेगा',
+  'Work done and findings': 'किया गया काम और जानकारी', 'Write what was done before completing': 'पूरा करने से पहले लिखें कि क्या काम किया', 'Completed — sent to': 'पूरा हुआ — भेजा गया',
+  'Could not read the photo': 'फ़ोटो नहीं खुली',
   'Lift height the client wants': 'ग्राहक को कितनी ऊँची लिफ्ट चाहिए', 'Not decided': 'तय नहीं',
   'UTR no.': 'UTR नंबर', 'UPI transaction ID': 'UPI ट्रांज़ैक्शन ID', 'Cheque no.': 'चेक नंबर', 'Received by (optional)': 'किसने लिया (वैकल्पिक)', 'Reference (optional)': 'रेफ़रेंस (वैकल्पिक)',
   'UTR / reference no. from the bank transfer': 'बैंक ट्रांसफर का UTR / रेफ़रेंस नंबर', 'Transaction / UTR ID shown in your UPI app': 'UPI ऐप में दिखा ट्रांज़ैक्शन / UTR ID', 'Cheque number and bank': 'चेक नंबर और बैंक', 'Name of the person who took the cash': 'नकद लेने वाले का नाम', 'Any reference number': 'कोई रेफ़रेंस नंबर',

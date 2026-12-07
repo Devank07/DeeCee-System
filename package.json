@@ -1,6 +1,6 @@
 {
   "name": "deecee-erp",
-  "version": "2.8.11",
+  "version": "2.9.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

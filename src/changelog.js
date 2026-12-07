@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.9.0', date: '2026-12-07', items: [
+    'Tasks are now tickets (TKT/26-27/0001): client name (picks address and phone from the client list), address, phone, the work, who does it, due date and priority',
+    'The worker presses Start work, then Complete & report — they must write what was done and what they found, and can add up to 3 photos',
+    'Whoever gave the ticket sees “Ticket done — check” in My day and the bell with the report, then Closes it or Sends it back with a note',
+    'Every ticket keeps a timeline: created, started, completed (with the report), sent back, closed. Technicians do all of this from the phone app, in Hindi too',
+  ] },
   { v: '2.8.11', date: '2026-12-07', items: [
     'Opening an enquiry now keeps you in Enquiries & Quotes (the menu no longer jumps to Orders). Once the order is confirmed, the same client tab shows under Orders',
   ] },

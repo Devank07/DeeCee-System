@@ -4,119 +4,238 @@ import { Icon } from '../icons';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, logoUrl, Stat } from '../ui';
-import { addDoc, updateDoc, setDoc, me } from '../data';
-import { today, addDays, fmtDate, num, inr, daysUntil, amountInWords } from '../utils';
+import { addDoc, updateDoc, setDoc, me, nextNumber } from '../data';
+import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine } from '../utils';
 import { hasAny, isAdminU } from '../roles';
 import { t } from '../i18n';
 
 const mine = (task, user) => (user.staffId && task.assigneeStaffId === user.staffId) || task.assigneeUid === user.id;
-const isLate = (x) => x.status !== 'Done' && x.due && x.due < today();
+// Ticket life: Open → In progress (worker started) → Done (worker reported, waiting for the giver to check) → Closed
+export const ACTIVE_T = ['Open', 'In progress'];
+const isActive = (x) => ACTIVE_T.includes(x.status || 'Open') && !x.cancelled;
+const isLate = (x) => isActive(x) && x.due && x.due < today();
+const TONE = { Open: 'blue', 'In progress': 'amber', Done: 'green', Closed: 'grey' };
+const statusLabel = (x) => (x.cancelled ? 'Cancelled' : x.status === 'Done' ? 'Done — to check' : x.status || 'Open');
+const canManage = (x, user) => isAdminU(user) || x.byUid === user.id;
+const step = (text) => ({ at: Date.now(), by: me()?.name || '', text });
 
-/* ================= TASKS ================= */
+/* ================= TASKS (tickets) ================= */
 export default function Tasks({ user, params }) {
   const admin = isAdminU(user);
   const tasks = useCol('tasks');
   const staffAll = useCol('staff');
   const myTeam = reportsUnder(user.staffId, staffAll);
   const [view, setView] = useState(params[0] === 'by-me' ? 'by-me' : params[0] === 'team' ? 'team' : params[0] === 'all' && admin ? 'all' : 'mine');
+  const [state, setState] = useState('active'); // active | check | closed
   const [form, setForm] = useState(null);
-  const [showDone, setShowDone] = useState(false);
+  const [open, setOpen] = useState(params[1] || null);
   const lists = {
     mine: tasks.filter((x) => mine(x, user)),
     'by-me': tasks.filter((x) => x.byUid === user.id),
     team: tasks.filter((x) => myTeam.has(x.assigneeStaffId)),
     all: tasks,
   };
-  const rows = lists[view].filter((x) => showDone || x.status !== 'Done').sort((a, b) => (a.status === 'Done') - (b.status === 'Done') || (a.due || '9') .localeCompare(b.due || '9'));
-  const open = lists.mine.filter((x) => x.status !== 'Done');
+  const inState = (x) => (state === 'active' ? isActive(x) : state === 'check' ? x.status === 'Done' && !x.cancelled : x.status === 'Closed' || x.cancelled);
+  const rows = lists[view].filter(inState).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0));
+  const myOpen = lists.mine.filter(isActive);
+  const toCheck = lists['by-me'].filter((x) => x.status === 'Done' && !x.cancelled);
+  const openTicket = tasks.find((x) => x.id === open);
   return (
     <div className="page">
-      <PageHeader title="Tasks" sub="Give work to anyone in the company with a due date — and see what's pending" actions={<button className="btn" onClick={() => setForm({})}>+ New task</button>} />
+      <PageHeader title="Tasks" sub="Tickets for daily work: client, address, who does it — and their report when it's done" actions={<button className="btn" onClick={() => setForm({})}>+ New ticket</button>} />
       <div className="stats">
-        <Stat label="My open tasks" value={open.length} tone={open.some(isLate) ? 'red' : ''} sub={`${open.filter(isLate).length} overdue`} onClick={() => setView('mine')} />
-        <Stat label="Due today" value={open.filter((x) => x.due === today()).length} tone="amber" />
-        <Stat label="Given by me, open" value={lists['by-me'].filter((x) => x.status !== 'Done').length} sub={`${lists['by-me'].filter(isLate).length} overdue`} onClick={() => setView('by-me')} />
+        <Stat label="My open tickets" value={myOpen.length} tone={myOpen.some(isLate) ? 'red' : ''} sub={`${myOpen.filter(isLate).length} overdue`} onClick={() => { setView('mine'); setState('active'); }} />
+        <Stat label="Done — waiting for my check" value={toCheck.length} tone={toCheck.length ? 'green' : ''} sub="Read the report and close" onClick={() => { setView('by-me'); setState('check'); }} />
+        <Stat label="Given by me, still open" value={lists['by-me'].filter(isActive).length} sub={`${lists['by-me'].filter(isLate).length} overdue`} onClick={() => { setView('by-me'); setState('active'); }} />
       </div>
       <div className="row between wrap">
-        <Tabs value={view} onChange={setView} tabs={[{ key: 'mine', label: `My tasks (${open.length})` }, { key: 'by-me', label: 'Given by me' }, ...(myTeam.size ? [{ key: 'team', label: `My team (${lists.team.filter((x) => x.status !== 'Done').length})` }] : []), ...(admin ? [{ key: 'all', label: 'Everyone' }] : [])]} />
-        <label className="check small"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
+        <Tabs value={view} onChange={setView} tabs={[{ key: 'mine', label: `For me (${myOpen.length})` }, { key: 'by-me', label: 'Given by me' }, ...(myTeam.size ? [{ key: 'team', label: 'My team' }] : []), ...(admin ? [{ key: 'all', label: 'Everyone' }] : [])]} />
+        <div className="chips">
+          {[['active', 'Open'], ['check', `Done — to check${view === 'by-me' && toCheck.length ? ' (' + toCheck.length + ')' : ''}`], ['closed', 'Closed']].map(([k, n]) => <button key={k} className={'chip' + (state === k ? ' on' : '')} onClick={() => setState(k)}>{n}</button>)}
+        </div>
       </div>
       <Card pad={false}>
-        {rows.length === 0 ? <Empty>{view === 'mine' ? 'Nothing pending for you' : 'No tasks'}</Empty> : <TaskList rows={rows} user={user} onEdit={setForm} showWho={view !== 'mine'} />}
+        {rows.length === 0 ? <Empty icon="tasks" title={state === 'active' ? 'No open tickets' : state === 'check' ? 'Nothing waiting for a check' : 'No closed tickets'}>{state === 'active' ? 'Give work with “+ New ticket”: client, address, who does it and what.' : ''}</Empty>
+          : <TaskList rows={rows} user={user} onOpen={(x) => setOpen(x.id)} showWho={view !== 'mine'} />}
       </Card>
       {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
+      {openTicket && <TicketView x={openTicket} user={user} onClose={() => setOpen(null)} onEdit={(x) => { setOpen(null); setForm(x); }} />}
     </div>
   );
 }
 
-export function TaskList({ rows, user, onEdit, showWho, compact }) {
-  const done = (x) => act(() => updateDoc('tasks', x.id, x.status === 'Done' ? { status: 'Open', doneAt: null } : { status: 'Done', doneAt: Date.now(), doneBy: me()?.name || '' }, x.title), x.status === 'Done' ? t('Re-opened') : t('Done ✓'));
-  return (
-    <ul className="task-list">{rows.map((x) => (
-      <li key={x.id} className={(x.status === 'Done' ? 'done ' : '') + (isLate(x) ? 'late' : '')}>
-        <button className="tick" onClick={() => done(x)} aria-label={x.status === 'Done' ? 'Re-open' : 'Mark done'}>{x.status === 'Done' ? '✓' : ''}</button>
-        <div className="grow" onClick={() => onEdit && onEdit(x)}>
-          <b>{x.title}</b>{x.priority === 'High' && <> <Badge tone="red">High</Badge></>}
+export function TaskList({ rows, user, onOpen, showWho, compact }) {
+  const [view, setView] = useState(null);
+  const pick = (x) => (onOpen ? onOpen(x) : setView(x.id));
+  const cur = rows.find((x) => x.id === view);
+  return (<>
+    <ul className="task-list ticket-list">{rows.map((x) => (
+      <li key={x.id} className={(x.status === 'Closed' || x.cancelled ? 'done ' : '') + (isLate(x) ? 'late' : '')} onClick={() => pick(x)}>
+        <div className="grow">
+          <div className="tk-top"><span className="tk-no">{x.number || 'Task'}</span><Badge tone={x.cancelled ? 'grey' : TONE[x.status || 'Open']}>{t(statusLabel(x))}</Badge>{x.priority === 'High' && <Badge tone="red">{t('Urgent')}</Badge>}</div>
+          <b>{x.title}</b>
+          {(x.clientName || x.address) && <div className="small">{x.clientName}{x.address ? <span className="muted"> · {x.address}</span> : null}</div>}
           <div className="muted small">
             {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{isLate(x) ? ` (${-daysUntil(x.due)}d late)` : ''}</span>}
-            {showWho && <> · for <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · from {x.byName}</>}
-            {x.projectLabel && <> · <a href={'#/orders/' + x.projectId} onClick={(e) => e.stopPropagation()}>{x.projectLabel}</a></>}
+            {showWho && <> · {t('for')} <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · {t('from')} {x.byName}</>}
           </div>
-          {!compact && x.notes && <div className="small pre">{x.notes}</div>}
+          {x.status === 'Done' && x.report && <div className="small tk-report">{x.report}</div>}
         </div>
+        <span className="chev">›</span>
       </li>
     ))}</ul>
+    {cur && <TicketView x={cur} user={user} onClose={() => setView(null)} />}
+  </>);
+}
+
+/* One ticket: details, what happened, and the next action for whoever is looking */
+export function TicketView({ x, user, onClose, onEdit }) {
+  const [doing, setDoing] = useState(null); // complete | reopen
+  const assignee = mine(x, user);
+  const manage = canManage(x, user);
+  const start = () => act(() => updateDoc('tasks', x.id, { status: 'In progress', startedAt: Date.now(), history: [...(x.history || []), step('Started the work')] }, x.number || x.title), t('Started'));
+  const closeT = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Checked and closed')] }, x.number || x.title), 'Ticket closed').then(onClose);
+  const cancel = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', cancelled: true, closedAt: Date.now(), history: [...(x.history || []), step('Cancelled')] }, x.number || x.title), 'Ticket cancelled').then(onClose);
+  if (doing === 'complete') return <CompleteTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
+  if (doing === 'reopen') return <ReopenTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
+  const phone = x.phone;
+  return (
+    <Modal title={<>{x.number || 'Task'} <Badge tone={x.cancelled ? 'grey' : TONE[x.status || 'Open']}>{t(statusLabel(x))}</Badge></>} onClose={onClose} footer={<>
+      {manage && isActive(x) && <button className="btn ghost danger" onClick={cancel}>{t('Cancel ticket')}</button>}
+      {manage && isActive(x) && onEdit && <button className="btn ghost" onClick={() => onEdit(x)}>Edit</button>}
+      <span className="spacer" />
+      {assignee && (x.status || 'Open') === 'Open' && <button className="btn ghost" onClick={start}>{t('Start work')}</button>}
+      {assignee && isActive(x) && <button className="btn" onClick={() => setDoing('complete')}>{t('Complete & report')}</button>}
+      {manage && x.status === 'Done' && <><button className="btn ghost" onClick={() => setDoing('reopen')}>{t('Send back')}</button><button className="btn" onClick={closeT}>Close ticket</button></>}
+      {manage && x.status === 'Closed' && !x.cancelled && <button className="btn ghost" onClick={() => setDoing('reopen')}>Reopen</button>}
+      {!assignee && !manage && <button className="btn ghost" onClick={onClose}>{t('Close')}</button>}
+    </>}>
+      <h3 className="tk-title">{x.title}</h3>
+      {x.notes && <p className="pre">{x.notes}</p>}
+      <dl className="dl">
+        {x.clientName && <><dt>{t('Client')}</dt><dd><b>{x.clientName}</b>{x.projectLabel && x.projectId && <> · <a href={'#/orders/' + x.projectId}>{t('open client tab')}</a></>}</dd></>}
+        {x.address && <><dt>{t('Address')}</dt><dd>{x.address} · <a href={mapsLink(x.address)} target="_blank" rel="noreferrer"><Icon k="compass" size={13} /> {t('Navigate')}</a></dd></>}
+        {phone && <><dt>{t('Phone')}</dt><dd><a href={'tel:' + phone}><Icon k="phone" size={13} /> {phone}</a></dd></>}
+        <dt>{t('Assigned to')}</dt><dd>{x.assigneeName}</dd>
+        <dt>{t('Given by')}</dt><dd>{x.byName || '—'}{x.createdAt ? ' · ' + fmtDateTime(x.createdAt) : ''}</dd>
+        {x.due && <><dt>{t('Due')}</dt><dd className={isLate(x) ? 'danger-text' : ''}>{fmtDate(x.due)}</dd></>}
+      </dl>
+      {x.report && (
+        <div className="tk-done">
+          <b>{t('Work report')}</b> <span className="muted small">— {x.doneBy}{x.doneAt ? ', ' + fmtDateTime(x.doneAt) : ''}</span>
+          <p className="pre">{x.report}</p>
+          {x.photos?.length > 0 && <div className="tk-photos">{x.photos.map((src, i) => <a key={i} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" /></a>)}</div>}
+        </div>
+      )}
+      {x.history?.length > 0 && (
+        <ul className="tk-hist">{[...x.history].reverse().map((h, i) => <li key={i}><span className="muted small">{fmtDateTime(h.at)} · {h.by}</span><div>{h.text}</div></li>)}</ul>
+      )}
+    </Modal>
   );
 }
 
+function CompleteTicket({ x, onClose, onDone }) {
+  const [report, setReport] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const add = async (e) => {
+    const files = [...(e.target.files || [])].slice(0, 3 - photos.length); e.target.value = '';
+    try { const out = []; for (const f of files) out.push(await compressImage(f, 900, 0.55)); setPhotos((p) => [...p, ...out].slice(0, 3)); } catch { act(async () => { throw new Error(t('Could not read the photo')); }); }
+  };
+  const save = () => {
+    if (report.trim().length < 5) return act(async () => { throw new Error(t('Write what was done before completing')); });
+    return act(() => updateDoc('tasks', x.id, { status: 'Done', report: report.trim(), photos, doneAt: Date.now(), doneBy: me()?.name || '', history: [...(x.history || []), step('Completed: ' + report.trim())] }, x.number || x.title), t('Completed — sent to') + ' ' + (x.byName || '')).then(onDone);
+  };
+  return (
+    <Modal title={(x.number || '') + ' — ' + t('Complete & report')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t('Back')}</button><button className="btn" onClick={save}>{t('Complete')}</button></>}>
+      <p className="muted small">{x.title}{x.clientName ? ' · ' + x.clientName : ''}</p>
+      <Field label={t('What was done? *')} hint={t('What you found, what you did, anything still pending — the person who gave the work reads this')}>
+        <textarea rows={5} value={report} onChange={(e) => setReport(e.target.value)} autoFocus placeholder={t('Work done and findings')} />
+      </Field>
+      <div className="row gap wrap mt">
+        {photos.map((src, i) => <span key={i} className="tk-ph"><img src={src} alt="" /><button className="icon-btn" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} aria-label="Remove">✕</button></span>)}
+        {photos.length < 3 && <label className="btn ghost sm file-pick"><Icon k="camera" /> {t('Add photo')}<input type="file" accept="image/*" multiple hidden onChange={add} /></label>}
+      </div>
+    </Modal>
+  );
+}
+
+function ReopenTicket({ x, onClose, onDone }) {
+  const [note, setNote] = useState('');
+  const save = () => {
+    if (!note.trim()) return act(async () => { throw new Error('Say what still needs to be done'); });
+    return act(() => updateDoc('tasks', x.id, { status: 'Open', reopenNote: note.trim(), history: [...(x.history || []), step('Sent back: ' + note.trim())] }, x.number || x.title), `Sent back to ${x.assigneeName}`).then(onDone);
+  };
+  return (
+    <Modal title={'Send back ' + (x.number || '')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Back</button><button className="btn" onClick={save}>Send back</button></>}>
+      <Field label="What still needs to be done? *"><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus placeholder="Tell them what is missing" /></Field>
+    </Modal>
+  );
+}
+
+/* New ticket / edit: client, address, phone, the work, who does it */
 export function TaskForm({ initial = {}, user, project, onClose }) {
   const staff = useCol('staff').filter((s) => s.active !== false);
-  const { f, bind, setF } = useForm({ title: '', notes: '', assigneeStaffId: '', due: addDays(today(), 1), priority: 'Normal', ...initial, ...(project && !initial.id ? { projectId: project.id, projectLabel: `${project.clientName} · ${project.code || project.quoteNo}`, clientId: project.clientId } : {}) });
+  const clients = useCol('clients');
+  const fromProject = project && !initial.id ? {
+    projectId: project.id, projectLabel: `${project.clientName} · ${project.code || project.quoteNo}`, clientId: project.clientId, clientName: project.clientName,
+    address: addrLine(project.siteAddress, project.siteCity), phone: project.contactPhone || '',
+  } : {};
+  const { f, bind, setF } = useForm({ title: '', notes: '', clientName: '', address: '', phone: '', assigneeStaffId: '', due: addDays(today(), 1), priority: 'Normal', ...initial, ...fromProject });
+  const pickClient = (name) => {
+    const c = clients.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+    setF((s) => ({ ...s, clientName: name, ...(c ? { clientId: c.id, address: s.address || addrLine(c.address, c.city), phone: s.phone || c.phone || '' } : { clientId: null }) }));
+  };
   const save = async () => {
     if (!f.title.trim()) return act(async () => { throw new Error('Write the task'); });
     const s = staff.find((x) => x.id === f.assigneeStaffId);
     if (!s) return act(async () => { throw new Error('Choose who should do it'); });
     const { id, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...data } = f;
-    Object.assign(data, { title: f.title.trim(), assigneeName: s.name });
-    if (id) await act(() => updateDoc('tasks', id, data, data.title), 'Task updated');
-    else await act(() => addDoc('tasks', { ...data, status: 'Open', byUid: user.id, byName: user.name || '' }, data.title), `Task given to ${s.name}`);
+    Object.assign(data, { title: f.title.trim(), clientName: (f.clientName || '').trim(), address: (f.address || '').trim(), phone: (f.phone || '').trim(), assigneeName: s.name });
+    if (id) {
+      await act(() => updateDoc('tasks', id, { ...data, history: [...(f.history || []), step(f.assigneeStaffId !== initial.assigneeStaffId ? 'Given to ' + s.name : 'Details changed')] }, data.number || data.title), 'Ticket updated');
+    } else {
+      await act(async () => {
+        const number = await nextNumber('TKT');
+        await addDoc('tasks', { ...data, number, status: 'Open', byUid: user.id, byName: user.name || '', history: [step('Ticket created for ' + s.name)] }, number);
+      }, `Ticket given to ${s.name}`);
+    }
     onClose();
   };
   return (
-    <Modal title={f.id ? 'Task' : 'New task'} onClose={onClose} footer={<>
-      {f.id && (isAdminU(user) || f.byUid === user.id) && <button className="btn ghost danger" onClick={() => act(() => updateDoc('tasks', f.id, { status: 'Done', doneAt: Date.now(), cancelled: true }, f.title), 'Closed').then(onClose)}>Close task</button>}
-      <span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>{f.id ? 'Save' : 'Give task'}</button></>}>
+    <Modal title={f.id ? 'Edit ticket ' + (f.number || '') : 'New ticket'} onClose={onClose} footer={<><span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>{f.id ? 'Save' : 'Create ticket'}</button></>}>
       <div className="form-grid">
+        <Field label="Client name">
+          <input value={f.clientName || ''} onChange={(e) => pickClient(e.target.value)} list="tk-clients" placeholder="Pick a client or type a name" readOnly={!!fromProject.projectId} />
+          <datalist id="tk-clients">{clients.slice(0, 500).map((c) => <option key={c.id} value={c.name} />)}</datalist>
+        </Field>
+        <Field label="Phone"><input {...bind('phone')} inputMode="tel" placeholder="Number to call at the site" /></Field>
+        <Field label="Address" span={2}><input {...bind('address')} placeholder="Where the work is" /></Field>
         <Field label="Task *" span={2}><input {...bind('title')} autoFocus placeholder="What needs to be done" /></Field>
-        <Field label="Who should do it *"><Select options={staff.map((s) => ({ value: s.id, label: `${s.name}${s.department ? ' · ' + s.department : ''}` }))} {...bind('assigneeStaffId')} /></Field>
+        <Field label="Details" span={2}><textarea rows={3} {...bind('notes')} placeholder="Anything the worker should know (optional)" /></Field>
+        <Field label="Assign to *"><Select options={staff.map((s) => ({ value: s.id, label: `${s.name}${s.designation || s.department ? ' · ' + (s.designation || s.department) : ''}` }))} {...bind('assigneeStaffId')} /></Field>
         <Field label="Due"><input type="date" {...bind('due')} /></Field>
         <Field label="Priority"><Select options={['Normal', 'High']} placeholder={false} {...bind('priority')} /></Field>
-        {f.projectLabel && <Field label="Client / order"><input value={f.projectLabel} readOnly /></Field>}
-        <Field label="Details" span={2}><textarea rows={3} {...bind('notes')} /></Field>
       </div>
       {!staff.length && <p className="muted small">Add people in Staff & Teams first.</p>}
-      {setF && null}
     </Modal>
   );
 }
 
 export function MyTasksCard({ user }) {
-  const tasks = useCol('tasks', [['status', '==', 'Open']]);
-  const [edit, setEdit] = useState(null);
-  const rows = tasks.filter((x) => mine(x, user)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const tasks = useCol('tasks', [['status', 'in', ACTIVE_T]]);
+  const rows = tasks.filter((x) => mine(x, user) && !x.cancelled).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   if (!rows.length) return null;
   return (
-    <Card title={<>My tasks <Badge tone={rows.some(isLate) ? 'red' : 'blue'}>{rows.length}</Badge></>} actions={<button className="btn ghost sm" onClick={() => go('tasks')}>All tasks</button>}>
-      <TaskList rows={rows.slice(0, 8)} user={user} onEdit={setEdit} compact />
-      {edit && <TaskForm initial={edit} user={user} onClose={() => setEdit(null)} />}
+    <Card title={<>My tickets <Badge tone={rows.some(isLate) ? 'red' : 'blue'}>{rows.length}</Badge></>} actions={<button className="btn ghost sm" onClick={() => go('tasks')}>All tickets</button>}>
+      <TaskList rows={rows.slice(0, 8)} user={user} compact />
     </Card>
   );
 }
-/* Technician phone app: tasks the office gave me (tap the circle when done) */
+/* Technician phone app: tickets the office gave me — start, complete with a report */
 export function TechTasks({ user }) {
-  const tasks = useCol('tasks', [['assigneeStaffId', '==', user.staffId || '_none_'], ['status', '==', 'Open']], !!user.staffId);
-  if (!tasks.length) return null;
-  const rows = [...tasks].sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const tasks = useCol('tasks', [['assigneeStaffId', '==', user.staffId || '_none_'], ['status', 'in', ACTIVE_T]], !!user.staffId);
+  const rows = tasks.filter((x) => !x.cancelled).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  if (!rows.length) return null;
   return (
     <section className="tech-sec">
       <h3 className="tech-sec-h">{t('My tasks')} <Badge tone={rows.some(isLate) ? 'red' : 'blue'}>{rows.length}</Badge></h3>
@@ -125,8 +244,8 @@ export function TechTasks({ user }) {
   );
 }
 export const useTaskBadge = (user, enabled) => {
-  const tasks = useCol('tasks', [['status', '==', 'Open']], enabled);
-  return tasks.filter((x) => mine(x, user) && (!x.due || x.due <= today())).length;
+  const tasks = useCol('tasks', [['status', 'in', ACTIVE_T]], enabled);
+  return tasks.filter((x) => mine(x, user) && !x.cancelled && (!x.due || x.due <= today())).length;
 };
 
 /* ================= LEAVE ================= */

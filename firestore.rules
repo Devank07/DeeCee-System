@@ -114,10 +114,12 @@ service cloud.firestore {
 
     // Tasks between staff
     match /tasks/{id} {
-      // technicians see the tasks given to them in their phone app and can tick them done
+      // technicians see the tickets given to them in their phone app: start them, and complete them with a report and photos
       function myTask() { return isStaff() && profile().get('staffId', null) != null && resource.data.get('assigneeStaffId', null) == profile().staffId; }
       allow read: if isOffice() || myTask();
-      allow update: if isOffice() || (myTask() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy']));
+      allow update: if isOffice() || (myTask()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'startedAt', 'doneAt', 'doneBy', 'report', 'photos', 'history', 'updatedAt', 'updatedBy'])
+        && request.resource.data.status in ['In progress', 'Done']);
       allow create: if isOffice();
       allow delete: if isAdmin();
     }
