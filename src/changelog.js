@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.10', date: '2026-12-07', items: [
+    'Quotation: Travel / rise fills itself at 3.1 m for every floor (G+4 → 5 stops → 12.4 m). Type your own figure and it stays',
+  ] },
   { v: '2.8.9', date: '2026-12-07', items: [
     'Typing the city fills the state by itself (Agra → Uttar Pradesh, Jaipur → Rajasthan, Gurugram → Haryana… most cities in North India and all big cities). Pick a different state and it stays as you chose',
     'Quotation: typing the floors fills the stops (G+4 → 5, B+G+4 → 6). New box “No. of openings” fills from the stops (doubled for front & rear / front & side). Both can be changed by hand',

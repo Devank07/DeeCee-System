@@ -16,6 +16,9 @@ function Combo({ options, placeholder = 'Pick from the list or type your own', .
 
 // sources where we note who sent the client to us
 const REF_SOURCES = ['Referral', 'Architect / Builder'];
+// travel / rise: 3.1 m for every floor above the lowest stop (G+4 → 4 × 3.1 = 12.4 m)
+const FLOOR_HEIGHT = 3.1;
+const travelFor = (stops) => { const n = Number(stops) || 0; return n > 1 ? String(Math.round((n - 1) * FLOOR_HEIGHT * 10) / 10) : ''; };
 // openings: one per stop; front & rear / front & side doors at every stop doubles it (can be changed by hand)
 const openingsFor = (stops, side) => { const n = Number(stops) || 0; return n ? (/rear|side openings/i.test(side || '') && !/same side/i.test(side || '') ? n * 2 : n) : ''; };
 // who sent the client: for Architect / Builder it is the name in the Architect box
@@ -300,20 +303,21 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <Field label="Persons"><input type="number" value={f.x.persons} onChange={(e) => setF((s) => ({ ...s, x: { ...s.x, persons: e.target.value, capacityKg: kgForPersons(e.target.value) } }))} placeholder="Passengers" /></Field>
         <Field label="Load (kg)" hint="Filled from persons (68 kg each)"><input type="number" {...bx('capacityKg')} placeholder="Load in kg" /></Field>
         <Field label="Speed (mps)"><input {...bx('speed')} placeholder="Metres per second" /></Field>
-        <Field label="Travel / rise (mtr)"><input {...bx('travel')} placeholder="Lowest to top floor, in metres" /></Field>
+        <Field label="Travel / rise (mtr)" hint={f.x.travelAuto !== false && f.x.travel ? '3.1 m per floor — you can change it' : ''}><input value={f.x.travel ?? ''} onChange={(e) => { const v = e.target.value; setF((s) => ({ ...s, x: { ...s.x, travel: v, travelAuto: false } })); }} inputMode="decimal" placeholder="Lowest to top floor, in metres" /></Field>
         {/* floors → stops → openings fill themselves; typing in stops or openings yourself stops the auto-fill for that box */}
         <Field label="Floors"><input value={f.x.floors ?? ''} onChange={(e) => {
           const v = e.target.value; const n = stopsFromFloors(v);
           setF((s) => {
             const x = { ...s.x, floors: v };
             if (s.x.stopsAuto !== false) { x.stops = n; x.stopsAuto = true; }
+            if (s.x.travelAuto !== false) { x.travel = travelFor(x.stops); x.travelAuto = true; }
             if (s.x.openingsAuto !== false) { x.openingsN = openingsFor(x.stops, x.openings); x.openingsAuto = true; }
             return { ...s, x };
           });
         }} placeholder="Floors served, written as G+…" /></Field>
         <Field label="Stops" hint={f.x.stopsAuto !== false && f.x.stops ? 'From the floors — you can change it' : ''}><input type="number" value={f.x.stops ?? ''} onChange={(e) => {
           const v = e.target.value;
-          setF((s) => ({ ...s, x: { ...s.x, stops: v, stopsAuto: false, ...(s.x.openingsAuto !== false ? { openingsN: openingsFor(v, s.x.openings), openingsAuto: true } : {}) } }));
+          setF((s) => ({ ...s, x: { ...s.x, stops: v, stopsAuto: false, ...(s.x.openingsAuto !== false ? { openingsN: openingsFor(v, s.x.openings), openingsAuto: true } : {}), ...(s.x.travelAuto !== false ? { travel: travelFor(v), travelAuto: true } : {}) } }));
         }} placeholder="Number of stops" /></Field>
         <Field label="No. of openings" hint={f.x.openingsAuto !== false && f.x.openingsN ? 'From the stops — you can change it' : ''}><input type="number" value={f.x.openingsN ?? ''} onChange={(e) => setF((s) => ({ ...s, x: { ...s.x, openingsN: e.target.value, openingsAuto: false } }))} placeholder="Number of landing doors" /></Field>
         <Field label="Opening side"><Combo options={['All Openings on same side', 'Front & rear openings', 'Front & side openings']} value={f.x.openings ?? ''} onChange={(e) => {
