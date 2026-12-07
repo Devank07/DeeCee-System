@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextNumber, postActivity, me , uploadFile} from '../data';
 import { ENQ_STATUSES, LEAD_SOURCES, LIFT_TYPES, DOOR_TYPES, DRIVES, DEFAULT_MILESTONES, STATE_NAMES, stateFromGstin } from '../constants';
-import { inr, fmtDate, today, addDays, num, sum, calcTotals, shortRef, refSortKey } from '../utils';
+import { inr, fmtDate, today, addDays, num, sum, calcTotals, shortRef, refSortKey, addrLine } from '../utils';
 import { quoteTotal } from '../workflow';
 import { teamOptions } from './shared';
 import ProposalForm from './ProposalForm';
@@ -53,7 +53,7 @@ export default function Enquiries({ user, params }) {
           columns={[
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
-            { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.contactPerson}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => r.clientName },
+            { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div></>, csv: (r) => r.clientName },
             { key: 'title', label: 'Requirement', render: (r) => <>{r.title}<div className="muted small">{r.quoteNo}{r.quote?.rev ? ' R' + r.quote.rev : ''}</div></>, csv: (r) => r.title },
             { key: 'value', label: 'Quotation', align: 'r', render: (r) => (priceMissing(r) ? <Badge tone="red">Price to enter</Badge> : <b>{inr(quoteTotal(r))}</b>), sortValue: quoteTotal, csv: quoteTotal },
             { key: 'status', label: 'Stage', render: (r) => <Badge>{r.status === 'Lost' ? 'Lost' : r.enquiry?.status || 'New'}</Badge>, csv: (r) => (r.status === 'Lost' ? 'Lost' : r.enquiry?.status) },

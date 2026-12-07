@@ -5,6 +5,12 @@ export const addDays = (d, n) => { const x = new Date(d || today()); x.setDate(x
 export const addMonths = (d, n) => { const x = new Date(d || today()); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); };
 export const daysUntil = (d) => (d ? Math.round((new Date(d) - new Date(today())) / 86400000) : null);
 
+// One-line site address for lists: first line of the address + city (no repeat if the city is already in it)
+export const addrLine = (addr, city) => {
+  const a = String(addr || '').split('\n').map((x) => x.trim()).filter(Boolean).join(', ');
+  return [a, city && !a.toLowerCase().includes(String(city).toLowerCase()) ? city : ''].filter(Boolean).join(', ');
+};
+
 // Short quotation number: DCEPL/UP/AG/26/12/2866A → 2866A
 export const shortRef = (ref) => String(ref || '').split('/').pop().trim();
 const refSort = (ref) => { const m = shortRef(ref).match(/^(\d+)(.*)$/); return m ? m[1].padStart(9, '0') + m[2] : shortRef(ref) || 'ZZZ'; };

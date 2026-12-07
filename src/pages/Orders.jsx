@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
@@ -63,7 +63,7 @@ function OrderList({ user }) {
           columns={[
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
-            { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.title} · {r.code}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
+            { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div><div className="muted small">{r.title}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
             { mobile: 'hide', key: 'progress', label: 'Progress', render: (r) => <div className="stage-cell"><MiniPipeline p={r} /><span className="muted small">{progressPct(r)}%</span></div>, sortValue: progressPct, csv: progressPct },
             { key: 'next', label: 'Next step', render: (r) => <span className="small">{nextText(r)}</span>, csv: nextText },
             { key: 'teamName', label: 'Site team', value: (r) => r.teamName || '—' },

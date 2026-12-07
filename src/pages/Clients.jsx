@@ -3,7 +3,7 @@ import PortalInvite from './PortalInvite';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline } from '../ui';
 import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
-import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey } from '../utils';
+import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
 import { STATE_NAMES, stateFromGstin } from '../constants';
 import { nextText } from '../workflow';
 import { hasAny, isAdminU } from '../roles';
@@ -76,7 +76,7 @@ export default function Clients({ user, params }) {
           columns={[
             // their quotation number(s), short form: …/2866A → 2866A
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{qnos(r.id) || '—'}</span>, sortValue: (r) => refSortKey(firstRef(r.id)), csv: (r) => qnos(r.id) },
-            { mobile: 'title', key: 'name', label: 'Client', render: (r) => <><b>{r.name}</b><div className="muted small">{r.contactPerson}</div></> , csv: (r) => r.name },
+            { mobile: 'title', key: 'name', label: 'Client', render: (r) => <><b>{r.name}</b><div className="muted small">{[addrLine(r.address, r.city), r.phone].filter(Boolean).join(' · ')}</div></> , csv: (r) => r.name },
             { mobile: 'hide', key: 'phone', label: 'Phone', render: (r) => <Phone phone={r.phone} msg={`Hello ${r.contactPerson || r.name}, `} />, csv: (r) => r.phone || '' },
             { key: 'city', label: 'City' },
             { mobile: 'hide', key: 'projects', label: 'Projects', align: 'r', value: (r) => projects.filter((p) => p.clientId === r.id).length },
