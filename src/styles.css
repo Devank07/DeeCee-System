@@ -1303,3 +1303,4 @@ input.need { border-color: #e8a317; background: #fffaf0; }
   .nav-group + .nav-group { margin-top: 4px; }
 }
 .ic { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
+.qno { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

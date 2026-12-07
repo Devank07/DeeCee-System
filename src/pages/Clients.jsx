@@ -3,7 +3,7 @@ import PortalInvite from './PortalInvite';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline } from '../ui';
 import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
-import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil } from '../utils';
+import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey } from '../utils';
 import { STATE_NAMES, stateFromGstin } from '../constants';
 import { nextText } from '../workflow';
 import { hasAny, isAdminU } from '../roles';
@@ -51,6 +51,9 @@ export function ClientForm({ client, onClose, onSaved }) {
 export default function Clients({ user, params }) {
   const clients = useCol('clients');
   const projects = useCol('projects', [['status', 'in', ['Order', 'Completed', 'On Hold', 'Enquiry']]]);
+  const refsOf = (cid) => projects.filter((p) => p.clientId === cid).map((p) => p.quote?.refNo || p.quoteNo).filter(Boolean).sort((a, b) => refSortKey(a).localeCompare(refSortKey(b)));
+  const firstRef = (cid) => refsOf(cid)[0] || '';
+  const qnos = (cid) => refsOf(cid).map(shortRef).join(', ');
   const invoices = useCol('invoices', [['status', '==', 'Active']]);
   const amcs = useCol('amcs');
   const [form, setForm] = useState(null);
@@ -71,7 +74,8 @@ export default function Clients({ user, params }) {
           onRow={(r) => go('clients/' + r.id)}
           initialSort={{ key: 'name' }}
           columns={[
-            { key: 'clientNo', label: 'Client no.', render: (r) => <ClientNo no={r.clientNo} />, sortValue: (r) => r.clientNo || 'ZZZ', csv: (r) => r.clientNo || '' },
+            // their quotation number(s), short form: …/2866A → 2866A
+            { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{qnos(r.id) || '—'}</span>, sortValue: (r) => refSortKey(firstRef(r.id)), csv: (r) => qnos(r.id) },
             { mobile: 'title', key: 'name', label: 'Client', render: (r) => <><b>{r.name}</b><div className="muted small">{r.contactPerson}</div></> , csv: (r) => r.name },
             { mobile: 'hide', key: 'phone', label: 'Phone', render: (r) => <Phone phone={r.phone} msg={`Hello ${r.contactPerson || r.name}, `} />, csv: (r) => r.phone || '' },
             { key: 'city', label: 'City' },

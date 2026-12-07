@@ -5,6 +5,11 @@ export const addDays = (d, n) => { const x = new Date(d || today()); x.setDate(x
 export const addMonths = (d, n) => { const x = new Date(d || today()); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); };
 export const daysUntil = (d) => (d ? Math.round((new Date(d) - new Date(today())) / 86400000) : null);
 
+// Short quotation number: DCEPL/UP/AG/26/12/2866A → 2866A
+export const shortRef = (ref) => String(ref || '').split('/').pop().trim();
+const refSort = (ref) => { const m = shortRef(ref).match(/^(\d+)(.*)$/); return m ? m[1].padStart(9, '0') + m[2] : shortRef(ref) || 'ZZZ'; };
+export const refSortKey = refSort;
+
 export const fmtDate = (d) => {
   if (!d) return '—';
   const x = typeof d === 'number' ? new Date(d) : new Date(d);

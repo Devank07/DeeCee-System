@@ -1,6 +1,9 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { v: '2.8.6', date: '2026-12-07', items: [
+    'Enquiries, Orders and Clients lists: the “Client no.” column now shows the short quotation number (DCEPL/UP/AG/26/12/2866A → 2866A) instead of DCC-0001, and sorts by it. Clients with more than one quotation show all of them',
+  ] },
   { v: '2.8.5', date: '2026-12-07', items: [
     'Confirming an order no longer creates a separate project number (PRJ/…) — the order keeps its quotation number everywhere (order page, payments, dispatch challans, client portal)',
     'Orders confirmed earlier are switched to their quotation number automatically the first time the Owner opens the system; their old PRJ number can still be found with Search',
