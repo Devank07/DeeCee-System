@@ -2,6 +2,15 @@
 import { num, today, addDays, amountInWords, calcTotals } from './utils';
 
 export const COMPANY_DEFAULTS = {
+  // Ticket types: Name | steps separated by ; | photo / sign (what the worker must give before completing)
+  ticketTypes: [
+    'Service visit | Check car & landing doors; Check brakes & machine; Check controller & wiring; Lubricate guide rails; Test alarm & emergency light; Test run all floors | photo sign',
+    'Breakdown attend | Find the fault; Fix or replace the part; Test run all floors; Explain to the client | photo sign',
+    'Site measurement | Shaft width & depth; Pit depth; Overhead height; Floor-to-floor heights; Photos of the shaft | photo',
+    'Material pickup / delivery | Collect material; Check items against the list; Deliver and get it received | sign',
+    'Payment collection | Collect the payment; Give the receipt; Note mode and reference no. | sign',
+    'General | | ',
+  ].join('\n'),
   name: 'DEE CEE ELEVATORS PVT. LTD.',
   shortName: 'DEE CEE ELEVATORS (P) LTD',
   letterName: 'Dee Cee Elevators Pvt Ltd',

@@ -7,7 +7,7 @@ import { specFromProposal, floorsLine } from '../proposal';
 
 const exGst = (p) => Math.round(num(p.contractValue) / (1 + num(p.quote?.gstRate ?? 18) / 100));
 
-function Letterhead({ company, title, no, date }) {
+export function Letterhead({ company, title, no, date }) {
   return (
     <div className="pd-head">
       <img src={logoUrl} alt="" className="pd-logo" />

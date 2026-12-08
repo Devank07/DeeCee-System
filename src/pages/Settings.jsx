@@ -47,6 +47,7 @@ function CompanyForm({ s }) {
           <Field label="Client portal address" hint="The web address clients open. Sent to clients in the portal invite."><input {...bind('portalUrl')} placeholder="https://deecee-elevators.web.app" /></Field>
           <Field label="GSTIN"><input {...bind('gstin')} /></Field>
           <Field label="PAN"><input {...bind('pan')} /></Field>
+          <Field label="Ticket types" span={2} hint="One per line: Name | steps separated by ; | photo sign (what the worker must give before completing). Used in Tasks → New ticket."><textarea rows={6} {...bind('ticketTypes')} placeholder="Type name | step; step; step | photo sign" /></Field>
           <Field label="Offices quotations are sent from" span={2} hint="One office per line: City | full address. Chosen on each quotation; its address prints under the sign-off."><textarea rows={2} {...bind('offices')} placeholder="City | full address of the office" /></Field>
           <Field label="Bank details (printed on quotations & invoices)" span={2} hint="One line per row: account name, bank & account no., IFSC, branch"><textarea rows={3} {...bind('bank')} /></Field>
         </div>

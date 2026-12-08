@@ -14,6 +14,7 @@ import { ComplaintForm } from './pages/Service';
 import { InvoiceForm, PaymentForm } from './pages/shared';
 import { DiaryForm } from './pages/Calendar';
 import { NavIcon, Icon } from './icons';
+import { reportsUnder } from './org';
 
 /* ================= My day: everything waiting for this person ================= */
 const TONE_RANK = { red: 0, amber: 1, blue: 2, grey: 3 };
@@ -29,6 +30,7 @@ export function useMyDayData(user, company) {
   const reqs = useCol('clientRequests', [['status', '==', 'New']], office);
   const tasks = useCol('tasks', [['status', 'in', ['Open', 'In progress']]], office);
   const checkTasks = useCol('tasks', [['byUid', '==', user.id], ['status', '==', 'Done']], office);
+  const staffAll = useCol('staff', [], office);
   const teamLeave = useCol('leaves', [['managerId', '==', user.staffId || '_none_'], ['status', '==', 'Pending']], !!user.staffId);
   const allLeave = useCol('leaves', [['status', '==', 'Pending']], has('accounts'));
   const complaints = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]], has('service'));
@@ -48,6 +50,14 @@ export function useMyDayData(user, company) {
     // tickets my people finished — read the report and close
     checkTasks.filter((x) => !x.cancelled).forEach((x) => add({
       k: 'tdone' + x.id + (x.doneAt || ''), tone: 'blue', tag: 'Ticket done — check', text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} — by ${x.doneBy || x.assigneeName}: ${String(x.report || '').slice(0, 80)}`, go: 'tasks/by-me/' + x.id, area: 'My tasks',
+    }));
+    // tickets of my people that are past their due date (owner: everyone's) — so nothing slips
+    const team = reportsUnder(user.staffId, staffAll);
+    tasks.filter((x) => !x.cancelled && x.due && x.due < t && !mineTask(x, user) && x.byUid !== user.id && (admin || team.has(x.assigneeStaffId))).forEach((x) => add({
+      k: 'tlate' + x.id, tone: 'red', tag: 'Ticket overdue — ' + (x.assigneeName || ''), text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} (due ${fmtDate(x.due)})`, go: 'tasks/all/' + x.id, area: 'Team',
+    }));
+    tasks.filter((x) => !x.cancelled && x.byUid === user.id && x.due && x.due < t && !mineTask(x, user)).forEach((x) => add({
+      k: 'tlate' + x.id, tone: 'red', tag: 'Your ticket overdue — ' + (x.assigneeName || ''), text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} (due ${fmtDate(x.due)})`, go: 'tasks/by-me/' + x.id, area: 'Team',
     }));
     tasks.filter((x) => !x.cancelled && mineTask(x, user) && (!x.due || x.due <= t)).forEach((x) => add({
       k: 'task' + x.id, tone: x.due && x.due < t ? 'red' : 'amber', tag: x.due && x.due < t ? 'Task overdue' : 'Task due',
@@ -85,7 +95,7 @@ export function useMyDayData(user, company) {
     amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => add({ k: 'amc' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id, area: 'Service' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
-  }, [reqs, tasks, checkTasks, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
+  }, [reqs, tasks, checkTasks, staffAll, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
 }
 
 const MyDayCtx = createContext([]);

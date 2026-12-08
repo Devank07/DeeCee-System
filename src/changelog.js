@@ -1,6 +1,18 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  {
+    version: '2.10.0', date: '2026-12-08', title: 'Tickets: types, checklists, location, client signature, repeats',
+    items: [
+      'Ticket types (Settings → Ticket types): Service visit, Breakdown attend, Site measurement and more, each with its own steps to tick and whether a photo or client signature is required',
+      'Start work and Complete save the worker’s location and time — the ticket shows where, when and how long they were on the job',
+      'Completing asks the worker to tick each step, add photos and take the client’s signature on the phone (or write why it could not be taken)',
+      'Send report: a work report PDF on the company letterhead, ready to send to the client on WhatsApp',
+      'Repeating tickets: every day, week or month — a new ticket is made by itself on each date (Tasks → Repeating to pause or stop)',
+      'Overdue tickets of your team (all for the owner) show in My day and the bell; “Today per person” shows how loaded everyone is',
+      'Complaints: “Make ticket” turns a complaint into a filled-in Breakdown ticket in one tap; linked tickets show on the complaint',
+    ],
+  },
   { v: '2.9.0', date: '2026-12-07', items: [
     'Tasks are now tickets (TKT/26-27/0001): client name (picks address and phone from the client list), address, phone, the work, who does it, due date and priority',
     'The worker presses Start work, then Complete & report — they must write what was done and what they found, and can add up to 3 photos',

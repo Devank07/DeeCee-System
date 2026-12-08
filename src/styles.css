@@ -1319,3 +1319,23 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .tk-ph .icon-btn { position: absolute; top: -8px; right: -8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); min-width: 26px; min-height: 26px; border-radius: 50%; }
 .tk-hist { list-style: none; margin: 14px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .tk-hist li div { font-size: 13.5px; white-space: pre-wrap; }
+.tk-type { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
+.tk-type.big { display: inline-block; font-size: 12px; margin-bottom: 6px; }
+.tk-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tk-check { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
+.tk-check li { display: flex; gap: 8px; font-size: 14px; color: var(--muted); }
+.tk-check li.ok { color: var(--ink); }
+.tk-check li span { width: 16px; color: var(--green, #1a9e50); font-weight: 700; }
+.tk-steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.tk-sign { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.tk-sign img { height: 64px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.tk-signbox { display: flex; flex-direction: column; gap: 8px; }
+.workload .wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.wl { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+.wl b { font-size: 14px; }
+.wl.late { border-color: #f3c1c1; background: #fff6f6; }
+.rep-list li { gap: 8px; flex-wrap: wrap; }
+.tk-print .kv td:first-child { width: 120px; color: #555; }
+.tk-print .tk-photos.print img { width: 200px; height: 150px; object-fit: cover; border-radius: 6px; }
+.tk-print-sign { margin-top: 24px; }
+.tk-print-sign img { height: 70px; }

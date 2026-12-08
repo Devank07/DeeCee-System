@@ -1,11 +1,12 @@
 import { ClientNo, Phone } from '../clientRef';
+import { TaskForm, LinkedTickets, ticketTypesOf } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
 import React, { useState } from 'react';
-import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note } from '../ui';
+import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings } from '../ui';
 import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne } from '../data';
 import { COMPLAINT_STATUSES, PRIORITIES, AMC_TYPES, AMC_CHECKLIST } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine } from '../utils';
 import { VisitForm, InvoiceForm, teamOptions } from './shared';
 import { hasAny, isAdminU } from '../roles';
 
@@ -108,6 +109,9 @@ function ComplaintView({ id, user, onClose }) {
   const [status, setStatus] = useState(null);
   const [resolution, setResolution] = useState(null);
   const [del, setDel] = useState(false);
+  const [ticket, setTicket] = useState(false);
+  const company = useSettings();
+  const cl = useDoc('clients', c?.clientId || null);
   if (!c) return null;
   const st = status ?? c.status;
   const res = resolution ?? c.resolution ?? '';
@@ -127,6 +131,7 @@ function ComplaintView({ id, user, onClose }) {
           {isAdminU(user) && (del ? <button className="btn danger-btn" onClick={() => act(() => deleteDoc('complaints', c.id, c.number), 'Deleted').then(onClose)}>Confirm delete</button> : <button className="btn ghost danger" onClick={() => setDel(true)}>Delete</button>)}
           <span className="spacer" />
           {c.contactPhone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(c.contactPhone, `Dear Sir/Madam, your complaint ${c.number} has been registered with DeeCee Elevators.${c.teamName ? ` Our ${c.teamName} will attend.` : ' We will assign a team shortly.'}`)}>WhatsApp client</a>}
+          <button className="btn ghost" onClick={() => setTicket(true)}>Make ticket</button>
           <button className="btn ghost" onClick={() => setSchedule(true)}>Assign team & schedule visit</button>
           <button className="btn" onClick={save}>Save</button>
         </>}>
@@ -146,7 +151,15 @@ function ComplaintView({ id, user, onClose }) {
         </div>
         {visits.length > 0 && <><h4 className="section-title">Visits</h4><ul className="list">{visits.map((v) => <li key={v.id} className="clickable" onClick={() => go('service/visits/' + v.id)}><span>{fmtDate(v.date)} · {v.teamName}</span><Badge>{v.status}</Badge></li>)}</ul></>}
         {visits.map((v) => <PhotoGrid key={v.id} refId={v.id} />)}
+        <LinkedTickets field="complaintId" id={c.id} />
       </Modal>
+      {/* one tap: the complaint becomes a ticket for a technician, already filled in */}
+      {ticket && <TaskForm user={user} onClose={() => setTicket(false)} initial={{
+        type: 'Breakdown attend', title: `${c.number}: ${c.issue}`, clientId: c.clientId, clientName: c.clientName, phone: c.contactPhone || '',
+        address: c.siteAddress || addrLine(cl?.address, cl?.city), complaintId: c.id, projectId: c.projectId || null, priority: c.priority?.startsWith('Critical') || c.priority === 'High' ? 'High' : 'Normal', due: today(),
+        checklist: (ticketTypesOf(company).find((y) => y.name === 'Breakdown attend')?.steps || []).map((t2) => ({ t: t2, done: false })),
+        needPhoto: true, needSign: true,
+      }} />}
       {schedule && <VisitForm initial={{ type: 'Breakdown / Complaint', clientId: c.clientId, clientName: c.clientName, complaintId: c.id, amcId: c.amcId || '', projectId: c.projectId || '', contactPhone: c.contactPhone, title: `${c.number}: ${c.issue}`.slice(0, 80), date: today(), teamId: c.teamId || '' }} onClose={() => setSchedule(false)} />}
     </>
   );
