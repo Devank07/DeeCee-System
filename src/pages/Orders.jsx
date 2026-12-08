@@ -1,5 +1,6 @@
 import { TaskForm } from './Team';
 import { OrderLifts } from './Lifts';
+import { ChangeOrders, OrderCosts } from './OrderMoney';
 import { DiaryCard } from './Calendar';
 import { SurveyCard } from './Survey';
 import { MaterialCard } from './material';
@@ -273,6 +274,8 @@ export function ClientTab({ id, user }) {
             {p.handoverAt && <p className="ok-text">Handed over on {fmtDate(p.handoverAt)}{p.handover?.licence ? ' · Lift licence done' : ''}</p>}
           </Card>
 
+          {office && p.orderConfirmedAt && <ChangeOrders p={p} user={user} canEdit={can(user, 'sales', 'accounts')} />}
+          {can(user, 'sales', 'accounts', 'stores') && p.orderConfirmedAt && <OrderCosts p={p} canEdit={can(user, 'accounts', 'stores', 'projects')} />}
           {office && <OrderLifts p={p} />}
 
           {/* FIELD JOBS */}

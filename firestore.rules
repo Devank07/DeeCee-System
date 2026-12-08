@@ -54,6 +54,21 @@ service cloud.firestore {
     match /payroll/{id} { allow read, write: if hasRole(['accounts']); }
     // Internal costing per client tab — never visible to clients, technicians or other teams
     match /costings/{id} { allow read, write: if hasRole(['sales', 'accounts']); }
+    // costs spent on an order (labour, transport, site…) — internal
+    match /orderCosts/{id} {
+      allow read: if hasRole(['sales', 'accounts', 'stores']);
+      allow create, update: if hasRole(['accounts', 'stores', 'projects']);
+      allow delete: if hasRole(['accounts']);
+    }
+    // extra work after the order: the office makes it, the client approves or declines it in the portal
+    match /changeOrders/{id} {
+      allow read: if isOffice() || (ownsDoc() && resource.data.status != 'Draft');
+      allow create, update: if hasRole(['sales', 'accounts']);
+      allow update: if ownsDoc() && resource.data.status == 'Sent'
+        && request.resource.data.status in ['Approved', 'Rejected']
+        && onlyChanges(['status', 'decidedAt', 'decidedBy', 'clientReply', 'updatedAt', 'updatedBy']);
+      allow delete: if hasRole(['sales', 'accounts']) && resource.data.status == 'Draft';
+    }
 
     // ---- People & teams ----
     match /staff/{staffId} {

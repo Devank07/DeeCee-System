@@ -31,6 +31,7 @@ export default function Reports({ user }) {
   const payments = useCol('payments');
   const invoices = useCol('invoices');
   const costings = useCol('costings', [], hasAny(user, 'sales', 'accounts'));
+  const orderCosts = useCol('orderCosts', [], hasAny(user, 'sales', 'accounts', 'stores'));
   const pos = useCol('purchaseOrders', [], admin);
 
   // ---------- funnel (enquiries created in this FY) ----------
@@ -58,6 +59,7 @@ export default function Reports({ user }) {
   const costBy = Object.fromEntries(costings.map((c) => [c.projectId || c.id, c]));
   const poBy = {};
   pos.filter((po) => po.projectId && po.status !== 'Cancelled').forEach((po) => { poBy[po.projectId] = (poBy[po.projectId] || 0) + exGst(po.total, po.gstRate); });
+  orderCosts.forEach((c) => { if (c.projectId) poBy[c.projectId] = (poBy[c.projectId] || 0) + num(c.amount); });
   const profitRows = projects.filter((p) => p.orderConfirmedAt && (inFy(ymd(p.orderConfirmedAt)) || p.status === 'Order')).map((p) => {
     const value = Math.round(exGst(p.contractValue, p.quote?.gstRate));
     const est = num(costBy[p.id]?.costing);
@@ -117,7 +119,7 @@ export default function Reports({ user }) {
       {admin && (
         <Card title="Profit per order (before overheads)" pad={false}>
           {profitRows.length === 0 ? <Empty>No orders in this year</Empty> : (<>
-            <div className="pad-x small muted rep-note">Order value is without GST. Cost = material purchase orders linked to the order (if any), otherwise the internal costing entered by Sales. {withCost.length < profitRows.length && <b>{profitRows.length - withCost.length} orders have no cost yet.</b>}</div>
+            <div className="pad-x small muted rep-note">Order value is without GST. Cost = material purchase orders plus the costs added on the order (labour, transport, site…); if none yet, the internal costing entered by Sales. {withCost.length < profitRows.length && <b>{profitRows.length - withCost.length} orders have no cost yet.</b>}</div>
             <DataTable csvName="profit-per-order" rows={profitRows} onRow={(r) => go('orders/' + r.id)} initialSort={{ key: 'value', desc: true }}
               columns={[
                 { key: 'code', label: 'Order' },

@@ -1363,3 +1363,17 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .lp-send { width: 100%; justify-content: center; min-height: 48px; font-size: 16px; }
 .lp-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); }
 .lp-done svg { color: #1a9e50; }
+/* Change orders, costs, day summary */
+.co-list li { gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+.co-lines { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.co-line { display: grid; grid-template-columns: 1fr 130px auto; gap: 6px; align-items: center; }
+@media (max-width: 600px) { .co-line { grid-template-columns: 1fr 100px auto; } }
+.day-sum .card-actions, .day-sum .actions { gap: 8px; }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.ds { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; align-items: flex-start; }
+.ds .grow { display: flex; flex-direction: column; min-width: 0; }
+.ds b { font-size: 16px; }
+.ds-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-ico { width: 30px; height: 30px; border-radius: 9px; background: var(--grey-soft); display: grid; place-items: center; flex: none; color: var(--muted); }
+.ds.good .ds-ico { background: #e8f7ee; color: #1a9e50; }
+.ds.bad { border-color: #f3c1c1; } .ds.bad .ds-ico { background: #fdecec; color: #c62828; }

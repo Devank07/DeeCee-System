@@ -1,5 +1,6 @@
 import { MyTasksCard, TeamLeaveCard } from './Team';
 import { Reminders } from './Reminders';
+import { DailySummaryCard } from './DailySummary';
 import React from 'react';
 import { useCol, PageHeader, Card, Stat, go, ActivityFeed, Badge, Empty } from '../ui';
 import { inr, sum, today, daysUntil, fmtDate, num } from '../utils';
@@ -45,6 +46,7 @@ export default function Dashboard({ user }) {
     <div className="page">
       <PageHeader title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${(user.name || '').split(' ')[0]}`} sub={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${roleLabel(user)}`} />
       <MyDayCard user={user} />
+      {isAdminU(user) && <DailySummaryCard />}
       <div className="stats">
         {orderStats(user, [
           ['money', money && <Stat key="money" label="Received this month" value={inr(sum(payments, 'amount'))} sub={`${payments.length} payments`} tone="green" onClick={has(user, 'accounts') ? () => go('billing/payments') : undefined} />],

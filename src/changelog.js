@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.12.0', date: '2026-12-08', title: 'Change orders, costs per order, day summary',
+    items: [
+      'Extra work / change orders on the order: lines and GST, a PDF on the letterhead, send to the client to approve in their app (or mark approved after a call)',
+      'An approved change order is added to the order value as its own payment stage, and the client sees it in their updates',
+      'Costs & profit on each order: add labour, transport, site and other costs; with material POs it shows the real profit and margin so far',
+      'Reports → profit per order now counts these costs too',
+      'Day summary on the owner’s home page: enquiries, quotes, orders, payments, complaints, tickets, field jobs and dispatches for today or yesterday, with Share on WhatsApp',
+    ],
+  },
+  {
     version: '2.11.0', date: '2026-12-08', title: 'Lift register and QR stickers',
     items: [
       'Service → Lift register: every lift gets a code (DCL-0001) with its client, site, type, capacity, handover date, licence and AMC',

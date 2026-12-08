@@ -5,6 +5,7 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'Approve extra work': 'अतिरिक्त काम मंज़ूर करें',
   'Repeating': 'हर बार वाला',
   'steps': 'काम',
   'Send report': 'रिपोर्ट भेजें',

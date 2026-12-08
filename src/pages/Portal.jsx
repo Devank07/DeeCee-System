@@ -1,4 +1,5 @@
 import { VersionTag } from '../version';
+import { ApproveChangeOrder, coTotal } from './OrderMoney';
 import { t, getLang, setLang } from '../i18n';
 import { InstallButton } from '../pwa';
 // Client portal — phone-first. Home · Progress · Documents · Payments · Service
@@ -72,6 +73,7 @@ export default function Portal({ user }) {
   const activity = useCol('activity', [['clientId', '==', cid], ['visibleToClient', '==', true]]);
   const files = useCol('files', [['clientId', '==', cid], ['visibleToClient', '==', true]]).filter((f) => !f.uploading);
   const requests = useCol('clientRequests', [['clientId', '==', cid]]);
+  const changeOrders = useCol('changeOrders', [['clientId', '==', cid], ['status', 'in', ['Sent', 'Approved', 'Rejected']]]);
   const [tab, setTabRaw] = useState(() => { try { return sessionStorage.getItem('portalTab') || 'home'; } catch { return 'home'; } });
   const setTab = (t) => { setTabRaw(t); try { sessionStorage.setItem('portalTab', t); } catch { /* ignore */ } window.scrollTo(0, 0); };
   const [pid, setPid] = useState(null);
@@ -81,7 +83,7 @@ export default function Portal({ user }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   ACCEPTED.ids = new Set(requests.filter((r) => r.type === 'quote').map((r) => r.projectId));
-  const ctx = { user, cid, company, projects, orders, invoices, payments, amcs, complaints, visits, activity, files, requests, p, setPid, setTab, setM };
+  const ctx = { user, cid, company, projects, orders, invoices, payments, amcs, complaints, visits, activity, files, requests, changeOrders, p, setPid, setTab, setM };
   const contacts = p?.contacts || {};
   const officePhone = company.phone;
   const [, setL] = useState(getLang());
@@ -123,6 +125,7 @@ export default function Portal({ user }) {
       {m?.t === 'rate' && <Rate col={m.col} doc={m.doc} onClose={() => setM(null)} />}
       {m?.t === 'quote' && <ProposalDoc p={m.p} clientView onClose={() => setM(null)} />}
       {m?.t === 'accept' && <AcceptQuote p={m.p} user={user} onClose={() => setM(null)} />}
+      {m?.t === 'co' && <ApproveChangeOrder co={m.co} user={user} onClose={() => setM(null)} />}
       {m?.t === 'invoice' && <PrintDoc kind="Tax Invoice" doc={m.doc} company={company} onClose={() => setM(null)} />}
       {m?.t === 'receipt' && <Receipt pay={m.doc} company={company} user={user} onClose={() => setM(null)} />}
     </div>
@@ -130,9 +133,10 @@ export default function Portal({ user }) {
 }
 
 /* ================= HOME ================= */
-function Home({ user, company, projects, invoices, payments, complaints, activity, files, requests, p, setTab, setM, contacts }) {
+function Home({ user, company, projects, invoices, payments, complaints, activity, files, requests, changeOrders = [], p, setTab, setM, contacts }) {
   const pending = (type, f = () => true) => requests.some((r) => r.type === type && r.status === 'New' && f(r));
   const todos = [];
+  changeOrders.filter((c) => c.status === 'Sent').forEach((c) => todos.push({ tone: 'amber', title: `${t('Approve extra work')} ${c.number}`, text: `${c.title}: ${inr(coTotal(c))}`, btn: t('Review'), go: () => setM({ t: 'co', co: c }) }));
   if (p && p.status === 'Order') {
     const st = Object.fromEntries(steps(p).map((s) => [s.key, s]));
     if (!st.advance.done) {
