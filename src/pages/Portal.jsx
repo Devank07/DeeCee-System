@@ -4,7 +4,7 @@ import { t, getLang, setLang } from '../i18n';
 import { InstallButton } from '../pwa';
 // Client portal — phone-first. Home · Progress · Documents · Payments · Service
 import React, { useEffect, useMemo, useState } from 'react';
-import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, PrintDoc, PrintFrame, useSettings, ProgressBar, toast, WaIcon } from '../ui';
+import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, PrintDoc, PrintFrame, useSettings, ProgressBar, toast, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
 import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords } from '../utils';
 import { invoiceReceived } from '../payments';
@@ -259,7 +259,7 @@ function Photos({ cid, pid, limit }) {
     <section className="p-card">
       <h3 className="p-h">{t("Site photos")} <span className="muted small">({photos.length})</span></h3>
       <div className="p-photos">{list.map((ph) => <img key={ph.id} src={ph.data} alt="Site" onClick={() => setOpen(ph)} />)}</div>
-      {open && <div className="lightbox" onClick={() => setOpen(null)}><img src={open.data} alt="" /><span>{open.caption || ''} {fmtDateTime(open.at)}</span></div>}
+      {open && <PhotoViewer photos={[open.data]} caption={`${open.caption || ''} ${fmtDateTime(open.at)}`.trim()} onClose={() => setOpen(null)} />}
     </section>
   );
 }

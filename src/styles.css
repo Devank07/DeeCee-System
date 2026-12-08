@@ -1377,3 +1377,8 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .ds-ico { width: 30px; height: 30px; border-radius: 9px; background: var(--grey-soft); display: grid; place-items: center; flex: none; color: var(--muted); }
 .ds.good .ds-ico { background: #e8f7ee; color: #1a9e50; }
 .ds.bad { border-color: #f3c1c1; } .ds.bad .ds-ico { background: #fdecec; color: #c62828; }
+.lightbox { z-index: 200; background: rgba(0, 0, 0, 0.96); }
+.lb-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; cursor: default; }
+.lb-bar .btn { color: #fff; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+.tk-ph-btn { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.tk-ph img { cursor: zoom-in; }

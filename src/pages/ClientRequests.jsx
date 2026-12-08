@@ -2,7 +2,7 @@
 // and how the office answers them.
 import React, { useState } from 'react';
 import { Icon } from '../icons';
-import { useCol, Card, Badge, Empty, act, go } from '../ui';
+import { useCol, Card, Badge, Empty, act, go, PhotoViewer } from '../ui';
 import { updateDoc, postActivity, me } from '../data';
 import { inr, fmtDate, fmtDateTime } from '../utils';
 import { hasAny } from '../roles';
@@ -72,7 +72,7 @@ export function RequestRow({ r, user, extra, showClient }) {
           {r.status === 'New' && !canAct && <p className="muted small">For {t.roles.join(' / ')} team.</p>}
         </div>
       )}
-      {img && <div className="lightbox" onClick={() => setImg(null)}><img src={img} alt="" /></div>}
+      {img && <PhotoViewer photos={[img]} onClose={() => setImg(null)} />}
     </li>
   );
 }

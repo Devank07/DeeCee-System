@@ -3,7 +3,7 @@ import { Icon } from '../icons';
 // Team tools: tasks between staff, leave requests, salary slips, monthly performance.
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon } from '../ui';
+import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, setDoc, deleteDoc, getOne, me, nextNumber } from '../data';
 import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine } from '../utils';
 import { COMPANY_DEFAULTS } from '../proposal';
@@ -138,6 +138,7 @@ export function TaskList({ rows, user, onOpen, showWho, compact }) {
 /* One ticket: details, what happened, and the next action for whoever is looking */
 export function TicketView({ x, user, onClose, onEdit }) {
   const [doing, setDoing] = useState(null); // complete | reopen | report
+  const [photo, setPhoto] = useState(null);
   const [busy, setBusy] = useState(false);
   const assignee = mine(x, user);
   const manage = canManage(x, user);
@@ -187,11 +188,12 @@ export function TicketView({ x, user, onClose, onEdit }) {
         <div className="tk-done">
           <b>{t('Work report')}</b> <span className="muted small">— {x.doneBy}{x.doneAt ? ', ' + fmtDateTime(x.doneAt) : ''}</span>
           <p className="pre">{x.report}</p>
-          {x.photos?.length > 0 && <div className="tk-photos">{x.photos.map((src, i) => <a key={i} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" /></a>)}</div>}
+          {x.photos?.length > 0 && <div className="tk-photos">{x.photos.map((src, i) => <button key={i} type="button" className="tk-ph-btn" onClick={() => setPhoto(i)} aria-label={"Open photo " + (i + 1)}><img src={src} alt="" /></button>)}</div>}
           {x.signature && <div className="tk-sign"><img src={x.signature} alt="Client signature" /><span className="muted small">{t('Signed by')} {x.signedBy || t('client')}</span></div>}
           {x.noSignReason && <p className="muted small">{t('No signature')}: {x.noSignReason}</p>}
         </div>
       )}
+      {photo !== null && <PhotoViewer photos={x.photos} start={photo} caption={(x.number || 'Ticket') + ' ' + (x.clientName || '')} onClose={() => setPhoto(null)} />}
       {x.history?.length > 0 && (
         <ul className="tk-hist">{[...x.history].reverse().map((h, i) => <li key={i}><span className="muted small">{fmtDateTime(h.at)} · {h.by}</span><div>{h.text}</div></li>)}</ul>
       )}
@@ -208,6 +210,7 @@ function CompleteTicket({ x, onClose, onDone }) {
   const [signedBy, setSignedBy] = useState('');
   const [noSign, setNoSign] = useState('');
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState(null);
   const add = async (e) => {
     const files = [...(e.target.files || [])].slice(0, 3 - photos.length); e.target.value = '';
     try { const out = []; for (const f of files) out.push(await compressImage(f, 900, 0.55)); setPhotos((p) => [...p, ...out].slice(0, 3)); } catch { act(async () => { throw new Error(t('Could not read the photo')); }); }
@@ -246,7 +249,7 @@ function CompleteTicket({ x, onClose, onDone }) {
         <textarea rows={4} value={report} onChange={(e) => setReport(e.target.value)} placeholder={t('Work done and findings')} />
       </Field>
       <div className="row gap wrap mt">
-        {photos.map((src, i) => <span key={i} className="tk-ph"><img src={src} alt="" /><button className="icon-btn" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} aria-label="Remove">✕</button></span>)}
+        {photos.map((src, i) => <span key={i} className="tk-ph"><img src={src} alt="" onClick={() => setView(i)} /><button className="icon-btn" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} aria-label="Remove">✕</button></span>)}
         {photos.length < 3 && <label className="btn ghost sm file-pick"><Icon k="camera" /> {t('Add photo')}{x.needPhoto ? ' *' : ''}<input type="file" accept="image/*" multiple hidden onChange={add} /></label>}
       </div>
       <div className="tk-signbox mt">
@@ -255,6 +258,7 @@ function CompleteTicket({ x, onClose, onDone }) {
         {x.needSign && !sign && <Field label={t('Signature not possible? Why')}><input value={noSign} onChange={(e) => setNoSign(e.target.value)} placeholder={t('e.g. client not at site')} /></Field>}
       </div>
       <p className="muted small">{t('Your location is saved when you complete.')}</p>
+      {view !== null && <PhotoViewer photos={photos} start={view} onClose={() => setView(null)} />}
     </Modal>
   );
 }

@@ -328,6 +328,27 @@ export function PhotoUploader({ refId, clientId = null, projectId = null, teamId
     </label>
   );
 }
+/* Full-screen photo viewer (photos are stored inside the record, so they can't be opened in a new tab) */
+export function PhotoViewer({ photos, start = 0, caption, onClose }) {
+  const [i, setI] = useState(start);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI((x) => Math.min(photos.length - 1, x + 1)); if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1)); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [photos.length]);
+  const save = (e) => { e.stopPropagation(); const a = document.createElement('a'); a.href = photos[i]; a.download = `${(caption || 'photo').replace(/[\\/:*?"<>|]+/g, ' ')} ${i + 1}.jpg`; document.body.appendChild(a); a.click(); a.remove(); };
+  return createPortal(
+    <div className="lightbox" onClick={onClose}>
+      <img src={photos[i]} alt="" onClick={(e) => e.stopPropagation()} />
+      <div className="lb-bar" onClick={(e) => e.stopPropagation()}>
+        {photos.length > 1 && <button className="btn ghost sm" disabled={i === 0} onClick={() => setI(i - 1)}>‹ Prev</button>}
+        <span>{caption ? caption + ' · ' : ''}{photos.length > 1 ? `${i + 1} of ${photos.length}` : ''}</span>
+        {photos.length > 1 && <button className="btn ghost sm" disabled={i === photos.length - 1} onClick={() => setI(i + 1)}>Next ›</button>}
+        <button className="btn ghost sm" onClick={save}>Download</button>
+        <button className="btn ghost sm" onClick={onClose}>Close</button>
+      </div>
+    </div>, document.body);
+}
+
 export function PhotoGrid({ refId, canDelete, canToggleClient }) {
   const { teamId } = useScope();
   const photos = useCol('photos', scoped([['refId', '==', refId]], teamId), !!refId);
@@ -344,7 +365,7 @@ export function PhotoGrid({ refId, canDelete, canToggleClient }) {
           </div>
         ))}
       </div>
-      {open && !open.confirmDelete && <div className="lightbox" onClick={() => setOpen(null)}><img src={open.data} alt="" /><span>{open.byName} · {fmtDateTime(open.at)}</span></div>}
+      {open && !open.confirmDelete && <PhotoViewer photos={[open.data]} caption={`${open.byName || ''} · ${fmtDateTime(open.at)}`} onClose={() => setOpen(null)} />}
       {open?.confirmDelete && (
         <Modal title="Delete photo?" onClose={() => setOpen(null)} footer={<><button className="btn ghost" onClick={() => setOpen(null)}>Keep</button><button className="btn danger-btn" onClick={() => act(() => deleteDoc('photos', open.id, 'Photo'), 'Photo deleted').then(() => setOpen(null))}>Delete</button></>}>
           <img src={open.data} alt="" className="confirm-img" />

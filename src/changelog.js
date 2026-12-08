@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.12.2', date: '2026-12-08', title: 'Photos open properly',
+    items: [
+      'Ticket photos now open full screen inside the app (they opened a blank tab before), with Next / Prev and Download',
+      'The same viewer is used for site photos, survey photos, client payment proofs and portal photos',
+    ],
+  },
+  {
     version: '2.12.1', date: '2026-12-08', title: 'WhatsApp sending fixed',
     items: [
       'On phones, “Send the PDF” now shares the PDF on its own — WhatsApp was dropping the file when a message was added; the message goes as a second step to the client’s chat (and is copied, to paste if needed)',
