@@ -1,4 +1,5 @@
 import { ClientNo, Phone } from '../clientRef';
+import { LiftRegister } from './Lifts';
 import { TaskForm, LinkedTickets, ticketTypesOf } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
@@ -14,7 +15,8 @@ const OPEN_C = ['Open', 'Assigned', 'In Progress'];
 
 export default function Service({ user, params }) {
   const [tab, id, extra] = params;
-  const t = ['amc', 'visits', 'licences'].includes(tab) ? tab : 'complaints';
+  const t = ['amc', 'visits', 'licences', 'lifts'].includes(tab) ? tab : 'complaints';
+  const qrNew = useCol('liftReports', [['status', '==', 'New']]);
   const openC = useCol('complaints', [['status', 'in', OPEN_C]]);
   const amcs = useCol('amcs');
   const todayJobs = useCol('visits', [['date', '==', today()]]);
@@ -28,11 +30,12 @@ export default function Service({ user, params }) {
         <Stat label="Renewals due (30 d)" value={amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) <= 30).length} tone="amber" onClick={() => go('service/amc')} />
         <Stat label="Jobs today" value={todayJobs.length} sub={`${todayJobs.filter((v) => v.status === 'Done').length} done`} onClick={() => go('service/visits')} />
       </div>
-      <Tabs value={t} onChange={(k) => go('service/' + k)} tabs={[{ key: 'complaints', label: 'Complaints' }, { key: 'amc', label: 'AMC contracts' }, { key: 'visits', label: 'Field jobs' }, { key: 'licences', label: 'Lift licences' }]} />
+      <Tabs value={t} onChange={(k) => go('service/' + k)} tabs={[{ key: 'complaints', label: 'Complaints' }, { key: 'amc', label: 'AMC contracts' }, { key: 'visits', label: 'Field jobs' }, { key: 'lifts', label: `Lift register${qrNew.length ? ' (' + qrNew.length + ' new)' : ''}` }, { key: 'licences', label: 'Lift licences' }]} />
       {t === 'complaints' && <Complaints openId={id} user={user} />}
       {t === 'amc' && <Amcs rows={amcs} openId={id} newFromProject={id === 'new' ? extra : null} user={user} />}
       {t === 'visits' && <Visits openId={id} user={user} />}
       {t === 'licences' && <LicenceList />}
+      {t === 'lifts' && <LiftRegister user={user} openId={id} />}
     </div>
   );
 }
@@ -71,18 +74,21 @@ function Complaints({ openId, user }) {
   );
 }
 
-export function ComplaintForm({ onClose, initial = {} }) {
+export function ComplaintForm({ onClose, initial = {}, onSaved }) {
   const clients = useCol('clients');
   const amcs = useCol('amcs');
-  const { f, bind } = useForm({ priority: 'Normal', reportedVia: 'Phone', liftRef: '', issue: '', ...initial });
+  const { f, bind, setF } = useForm({ priority: 'Normal', reportedVia: 'Phone', liftRef: '', issue: '', ...initial });
+  const lifts = useCol('lifts', [['clientId', '==', f.clientId || '_']], !!f.clientId);
   const save = async () => {
     if (!f.clientId || !f.issue) return act(async () => { throw new Error('Client and issue are required'); });
     const c = clients.find((x) => x.id === f.clientId);
-    const a = amcs.find((x) => x.clientId === f.clientId && x.status === 'Active');
+    const lift = lifts.find((x) => x.id === f.liftId);
+    const a = amcs.find((x) => x.clientId === f.clientId && x.status === 'Active' && (!lift?.projectId || !x.projectId || x.projectId === lift.projectId));
     const number = await nextNumber('CMP');
     await act(async () => {
-      const id = await addDoc('complaints', { ...f, number, clientName: c?.name, contactPhone: f.contactPhone || c?.phone || '', amcId: a?.id || null, projectId: a?.projectId || null, status: 'Open', teamId: null, assignedTo: null, reportedAt: Date.now() }, number);
+      const id = await addDoc('complaints', { ...f, number, clientName: c?.name, contactPhone: f.contactPhone || c?.phone || '', amcId: a?.id || null, projectId: lift?.projectId || a?.projectId || null, siteAddress: f.siteAddress || (lift ? [lift.address, lift.city].filter(Boolean).join(', ') : ''), status: 'Open', teamId: null, assignedTo: null, reportedAt: Date.now() }, number);
       await postActivity({ clientId: f.clientId, projectId: a?.projectId || null, text: `Complaint ${number} logged: ${f.issue}`, visibleToClient: true, kind: 'service' });
+      if (onSaved) await onSaved(id);
       go('service/complaints/' + id);
     }, 'Complaint logged');
     onClose();
@@ -91,11 +97,12 @@ export function ComplaintForm({ onClose, initial = {} }) {
     <Modal title="Log complaint / breakdown" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
         <Field label="Client *" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} {...bind('clientId')} /></Field>
-        <Field label="Which lift"><input {...bind('liftRef')} placeholder="Which lift, if the client has more than one" /></Field>
+        <Field label="Which lift">{lifts.length ? <Select options={lifts.map((l) => ({ value: l.id, label: l.code + (l.name ? ' · ' + l.name : '') }))} placeholder="— Not sure —" value={f.liftId || ''} onChange={(e) => { const l = lifts.find((x) => x.id === e.target.value); setF((s) => ({ ...s, liftId: l?.id || null, liftRef: l ? l.code + (l.name ? ' · ' + l.name : '') : '' })); }} />
+          : <input {...bind('liftRef')} placeholder="Which lift, if the client has more than one" />}</Field>
         <Field label="Priority"><Select options={PRIORITIES} placeholder={false} {...bind('priority')} /></Field>
         <Field label="Issue *" span={2}><textarea rows={3} {...bind('issue')} /></Field>
         <Field label="Site contact phone"><input {...bind('contactPhone')} /></Field>
-        <Field label="Reported via"><Select options={['Phone', 'WhatsApp', 'Email', 'Client Portal', 'Technician']} placeholder={false} {...bind('reportedVia')} /></Field>
+        <Field label="Reported via"><Select options={['Phone', 'WhatsApp', 'Email', 'Client Portal', 'QR sticker', 'Technician']} placeholder={false} {...bind('reportedVia')} /></Field>
       </div>
       {f.clientId && !amcs.some((a) => a.clientId === f.clientId && a.status === 'Active' && daysUntil(a.end) >= 0) && <Note tone="red">This client has no active AMC — the visit may be chargeable.</Note>}
     </Modal>
@@ -156,7 +163,7 @@ function ComplaintView({ id, user, onClose }) {
       {/* one tap: the complaint becomes a ticket for a technician, already filled in */}
       {ticket && <TaskForm user={user} onClose={() => setTicket(false)} initial={{
         type: 'Breakdown attend', title: `${c.number}: ${c.issue}`, clientId: c.clientId, clientName: c.clientName, phone: c.contactPhone || '',
-        address: c.siteAddress || addrLine(cl?.address, cl?.city), complaintId: c.id, projectId: c.projectId || null, priority: c.priority?.startsWith('Critical') || c.priority === 'High' ? 'High' : 'Normal', due: today(),
+        address: c.siteAddress || addrLine(cl?.address, cl?.city), complaintId: c.id, liftId: c.liftId || null, projectId: c.projectId || null, priority: c.priority?.startsWith('Critical') || c.priority === 'High' ? 'High' : 'Normal', due: today(),
         checklist: (ticketTypesOf(company).find((y) => y.name === 'Breakdown attend')?.steps || []).map((t2) => ({ t: t2, done: false })),
         needPhoto: true, needSign: true,
       }} />}

@@ -1,4 +1,5 @@
 import { TaskForm } from './Team';
+import { OrderLifts } from './Lifts';
 import { DiaryCard } from './Calendar';
 import { SurveyCard } from './Survey';
 import { MaterialCard } from './material';
@@ -271,6 +272,8 @@ export function ClientTab({ id, user }) {
             {!dispatched && <p className="muted small">Installation starts after the material is dispatched.</p>}
             {p.handoverAt && <p className="ok-text">Handed over on {fmtDate(p.handoverAt)}{p.handover?.licence ? ' · Lift licence done' : ''}</p>}
           </Card>
+
+          {office && <OrderLifts p={p} />}
 
           {/* FIELD JOBS */}
           <Card title="Field jobs" actions={can(user, 'projects', 'service') && <button className="btn ghost sm" onClick={() => setModal({ t: 'visit' })}>+ Schedule job</button>}>

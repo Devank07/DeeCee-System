@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.11.0', date: '2026-12-08', title: 'Lift register and QR stickers',
+    items: [
+      'Service → Lift register: every lift gets a code (DCL-0001) with its client, site, type, capacity, handover date, licence and AMC',
+      'Add lifts from the order’s client tab (details filled from the order) and print a QR sticker for each lift',
+      'Anyone at the building can scan the sticker — no login — and report a problem; “someone is stuck” shows the call button at once',
+      'New QR reports show in My day and the Lift register; “Make complaint” fills the complaint with the lift, client, phone and priority',
+      'Complaints can be logged against a specific lift; each lift shows its full complaint and ticket history',
+    ],
+  },
+  {
     version: '2.10.0', date: '2026-12-08', title: 'Tickets: types, checklists, location, client signature, repeats',
     items: [
       'Ticket types (Settings → Ticket types): Service visit, Breakdown attend, Site measurement and more, each with its own steps to tick and whether a photo or client signature is required',

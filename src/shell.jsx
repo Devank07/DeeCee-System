@@ -31,6 +31,7 @@ export function useMyDayData(user, company) {
   const tasks = useCol('tasks', [['status', 'in', ['Open', 'In progress']]], office);
   const checkTasks = useCol('tasks', [['byUid', '==', user.id], ['status', '==', 'Done']], office);
   const staffAll = useCol('staff', [], office);
+  const qrNew = useCol('liftReports', [['status', '==', 'New']], office && (admin || rolesOf(user).includes('service')));
   const teamLeave = useCol('leaves', [['managerId', '==', user.staffId || '_none_'], ['status', '==', 'Pending']], !!user.staffId);
   const allLeave = useCol('leaves', [['status', '==', 'Pending']], has('accounts'));
   const complaints = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]], has('service'));
@@ -51,6 +52,7 @@ export function useMyDayData(user, company) {
     checkTasks.filter((x) => !x.cancelled).forEach((x) => add({
       k: 'tdone' + x.id + (x.doneAt || ''), tone: 'blue', tag: 'Ticket done — check', text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} — by ${x.doneBy || x.assigneeName}: ${String(x.report || '').slice(0, 80)}`, go: 'tasks/by-me/' + x.id, area: 'My tasks',
     }));
+    qrNew.forEach((r) => add({ k: 'qr' + r.id, tone: 'red', tag: 'Lift problem reported (QR)', text: `${r.issue}${r.phone ? ' · ' + r.phone : ''}`, go: 'service/lifts', area: 'Service' }));
     // tickets of my people that are past their due date (owner: everyone's) — so nothing slips
     const team = reportsUnder(user.staffId, staffAll);
     tasks.filter((x) => !x.cancelled && x.due && x.due < t && !mineTask(x, user) && x.byUid !== user.id && (admin || team.has(x.assigneeStaffId))).forEach((x) => add({
@@ -95,7 +97,7 @@ export function useMyDayData(user, company) {
     amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => add({ k: 'amc' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id, area: 'Service' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
-  }, [reqs, tasks, checkTasks, staffAll, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
+  }, [reqs, tasks, checkTasks, staffAll, qrNew, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
 }
 
 const MyDayCtx = createContext([]);

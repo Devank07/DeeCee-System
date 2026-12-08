@@ -1339,3 +1339,27 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .tk-print .tk-photos.print img { width: 200px; height: 150px; object-fit: cover; border-radius: 6px; }
 .tk-print-sign { margin-top: 24px; }
 .tk-print-sign img { height: 70px; }
+/* Lift register & QR */
+.lift-head { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.lift-qr { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+.lift-qr img { width: 132px; height: 132px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: #fff; }
+.hist-list li { gap: 10px; align-items: flex-start; }
+.qr-reports .list li { gap: 8px; flex-wrap: wrap; }
+.qr-sheet { display: flex; flex-wrap: wrap; gap: 8mm; padding: 8mm; background: #fff; width: 210mm; box-sizing: border-box; }
+.qr-sticker { width: 88mm; border: 1.5px solid #0b3d91; border-radius: 4mm; padding: 5mm; text-align: center; color: #111; box-sizing: border-box; break-inside: avoid; }
+.qr-top { display: flex; align-items: center; gap: 3mm; text-align: left; font-size: 9pt; border-bottom: 1px solid #ddd; padding-bottom: 2.5mm; }
+.qr-top img { height: 11mm; }
+.qr-big { font-size: 17pt; font-weight: 800; margin-top: 3mm; color: #c62828; }
+.qr-sub { font-size: 10pt; }
+.qr-img { width: 52mm; height: 52mm; margin: 2mm auto; display: block; }
+.qr-code { font-size: 12pt; font-weight: 700; letter-spacing: .5px; }
+.qr-phone { font-size: 11pt; margin-top: 1mm; }
+.lift-pub { min-height: 100vh; background: var(--grey-soft, #f4f5f7); display: flex; justify-content: center; padding: 16px; box-sizing: border-box; }
+.lp-card { width: 100%; max-width: 460px; background: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); align-self: flex-start; }
+.lp-head { display: flex; gap: 10px; align-items: center; }
+.lp-head img { height: 40px; }
+.lp-lift { display: flex; flex-direction: column; padding: 10px 12px; background: var(--accent-soft); border-radius: 12px; }
+.lp-card h2 { font-size: 18px; margin: 4px 0 0; }
+.lp-send { width: 100%; justify-content: center; min-height: 48px; font-size: 16px; }
+.lp-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); }
+.lp-done svg { color: #1a9e50; }

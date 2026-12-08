@@ -1,3 +1,4 @@
+import { LiftPublic } from './pages/Lifts';
 import Tasks, { useTaskBadge, LeaveButton, RepeatRunner } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync, OrderCodeSync } from './clientRef';
@@ -42,7 +43,12 @@ export default function App() {
       .catch((e) => setErr(e.message));
     return () => unsub?.();
   }, []);
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => { const h = () => setHash(location.hash); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
   if (err) return <div className="center-screen"><div className="card card-body">Could not start: {err}</div></div>;
+  // QR sticker page: anyone can open it without logging in
+  const liftTag = /^#\/lift\/([a-z0-9]{6,20})/.exec(hash)?.[1];
+  if (liftTag && ready) return <><LiftPublic tag={liftTag} /><Toaster /></>;
   if (!ready || user === undefined) return <div className="center-screen"><div className="spinner" /></div>;
   return (
     <>

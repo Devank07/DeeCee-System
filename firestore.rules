@@ -113,6 +113,32 @@ service cloud.firestore {
     }
 
     // Tasks between staff
+    // lift register: each lift with its QR code
+    match /lifts/{id} {
+      allow read: if isStaff();
+      allow create, update: if isOffice();
+      allow delete: if isAdmin();
+    }
+    // the small public card a QR sticker opens (no login): one doc per sticker, fetched by its random id only
+    match /liftTags/{tag} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isOffice();
+    }
+    // problem reports sent from a QR sticker by anyone at the building
+    match /liftReports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['tag', 'liftId', 'issue', 'name', 'phone', 'status', 'createdAt', 'createdBy', 'createdByName'])
+        && request.resource.data.status == 'New'
+        && request.resource.data.tag is string
+        && exists(/databases/$(database)/documents/liftTags/$(request.resource.data.tag))
+        && get(/databases/$(database)/documents/liftTags/$(request.resource.data.tag)).data.liftId == request.resource.data.liftId
+        && get(/databases/$(database)/documents/liftTags/$(request.resource.data.tag)).data.active == true
+        && request.resource.data.issue is string && request.resource.data.issue.size() >= 3 && request.resource.data.issue.size() <= 500
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 60));
+      allow read, update: if isOffice();
+      allow delete: if isAdmin();
+    }
     // repeating tickets (templates) — the office app makes each day's ticket from them
     match /taskRepeats/{id} {
       allow read, create, update: if isOffice();
