@@ -24,7 +24,13 @@ export default function Calendar({ user }) {
   const canPlan = hasAny(user, 'projects', 'service');
   const working = (teamId) => sites.filter((p) => p.teamId === teamId && ['Dispatched', 'Delivered'].includes(p.material?.status) && !p.handoverAt);
   const waiting = (teamId) => sites.filter((p) => p.teamId === teamId && !['Dispatched', 'Delivered'].includes(p.material?.status));
-  const rows = [...teams, { id: null, name: 'Not assigned', type: '' }];
+  const staff = useCol('staff');
+  const tks = useCol('tasks', [['due', '>=', days[0]], ['due', '<=', days[6]]]).filter((x) => !x.cancelled);
+  const teamOfStaff = (id) => staff.find((s) => s.id === id)?.teamId || null;
+  // tickets show in the row of the assignee's team; people without a team get their own row
+  const tkFor = (teamId, d) => tks.filter((x) => x.due === d && (teamId === '__tk' ? !teamOfStaff(x.assigneeStaffId) : teamId && teamOfStaff(x.assigneeStaffId) === teamId));
+  const tkChip = (x) => <button key={'t' + x.id} className={'cal-tkt' + (['Done', 'Closed'].includes(x.status) ? ' done' : x.due < today() ? ' late' : '')} onClick={() => go('tasks/all/' + x.id)} title={`${x.number || ''} ${x.title}${x.clientName ? ' — ' + x.clientName : ''}`}><Icon k="tasks" size={13} /> {x.title}<span className="muted"> · {(x.assigneeName || '').split(' ')[0]}</span></button>;
+  const rows = [...teams, { id: null, name: 'Not assigned', type: '' }, { id: '__tk', name: 'Other tickets', type: 'People not in a team' }];
   const delays = useMemo(() => {
     const m = {};
     diary.filter((d) => d.delay && d.delay !== 'No delay').forEach((d) => { m[d.delay] = (m[d.delay] || 0) + 1; });
@@ -43,16 +49,19 @@ export default function Calendar({ user }) {
           const dv = visits.filter((v) => (v.teamId || null) === tm.id && v.date === d);
           const dd = diary.filter((x) => x.teamId === tm.id && x.date === d);
           const w = tm.id ? working(tm.id) : [];
+          const dt = tkFor(tm.id, d);
           if (tm.id === null && !dv.length) return null;
+          if (tm.id === '__tk' && !dt.length) return null;
           return (
             <section key={tm.id || 'none'} className="card cal-p-team">
               <div className="cal-p-head"><div><b>{tm.name}</b>{tm.type && <span className="muted small"> · {tm.type}</span>}</div>
-                {canPlan && tm.id && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
+                {canPlan && tm.id && tm.id !== '__tk' && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
               {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}><Icon k="site" size={13} /> {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
-              {dv.length === 0 && dd.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
+              {dv.length === 0 && dd.length === 0 && dt.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
                 <div className="cal-p-list">
                   {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>)}
                   {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men · ' : ''}{x.work}</span></button>)}
+                  {dt.map(tkChip)}
                 </div>
               )}
             </section>
@@ -66,6 +75,7 @@ export default function Calendar({ user }) {
             <tbody>{rows.map((tm) => {
               const tv = visits.filter((v) => (v.teamId || null) === tm.id);
               if (tm.id === null && !tv.length) return null;
+              if (tm.id === '__tk' && !days.some((d) => tkFor('__tk', d).length)) return null;
               const w = tm.id ? working(tm.id) : [];
               const wt = tm.id ? waiting(tm.id) : [];
               return (
@@ -78,9 +88,10 @@ export default function Calendar({ user }) {
                     const dv = tv.filter((v) => v.date === d);
                     const dd = diary.filter((x) => x.teamId === tm.id && x.date === d);
                     return (
-                      <td key={d} className={(d === today() ? 'today ' : '') + (canPlan && tm.id ? 'cal-cell add' : 'cal-cell')} onClick={(e) => { if (canPlan && tm.id && e.target === e.currentTarget) setNewJob({ teamId: tm.id, date: d }); }}>
+                      <td key={d} className={(d === today() ? 'today ' : '') + (canPlan && tm.id && tm.id !== '__tk' ? 'cal-cell add' : 'cal-cell')} onClick={(e) => { if (canPlan && tm.id && tm.id !== '__tk' && e.target === e.currentTarget) setNewJob({ teamId: tm.id, date: d }); }}>
                         {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)} title={v.title}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}</span></button>)}
                         {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)} title={x.work}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men' : ''}{x.hours ? ' · ' + x.hours + ' h' : ''}{x.delay && x.delay !== 'No delay' ? ' · ' + x.delay : ''}</span></button>)}
+                        {tkFor(tm.id, d).map(tkChip)}
                       </td>
                     );
                   })}

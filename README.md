@@ -91,6 +91,10 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
   - **Repeat**: every day / week / month — the office app makes each date's ticket by itself (*Tasks → Repeating* to pause or stop).
   - Managers see their team's overdue tickets in My day and **Today per person** on Tasks; the owner sees everyone's.
   - **Make ticket** on a complaint fills a Breakdown ticket from it; linked tickets show on the complaint.
+  - **Running the list** (owner / managers): team numbers at the top; tickets grouped Overdue / Today / Upcoming; buttons on each row — *Remind* (WhatsApp), *Call client*, *Move date*, *Give to…*; tick several to move or give them together; search, type and *Urgent only* filters.
+  - **Today per person**: tap a person's chip to see their tickets, **Send today's list** on WhatsApp (uses the phone in their staff record), **Route on map** (Google Maps through today's addresses) or call.
+  - **Automatic tickets** (*Settings → Company*): advance received → material ticket to the chosen person; handover → 30-day check ticket; site survey → ticket for the team leader (tick to turn on).
+  - **Escalation**: 2+ days late → the person's managers' My day; 4+ days → the owner's too. Tickets also show on the **Team calendar**, and **Staff → Performance** has tickets done, on time, average time on the job and sent back.
 - **Leave**: everyone (office and technicians) has a *Leave* button next to Sign out. Accounts / Admin approve in *Staff & Teams → Leave requests*; approval marks the days in attendance (Unpaid leave = Absent).
 - **Salary slips** (*Staff & Teams → Salary slips*): uses the salary in each staff record and that month's attendance; add allowance / advance; print or WhatsApp the slip; *Mark paid* keeps a record.
 - **Performance** (*Staff & Teams → Performance*): per person per month — attendance, tasks done and on time, enquiries and orders won, jobs done, diary days.

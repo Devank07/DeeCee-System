@@ -1,4 +1,4 @@
-import { TaskForm } from './Team';
+import { TaskForm, autoTicket } from './Team';
 import { OrderLifts } from './Lifts';
 import { ChangeOrders, OrderCosts } from './OrderMoney';
 import { DiaryCard } from './Calendar';
@@ -153,7 +153,7 @@ export function ClientTab({ id, user }) {
         actions={<>
           <button className="btn ghost" onClick={() => go(enquiry ? 'enquiries' : 'orders')}>← Back</button>
           {p.contactPhone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, `Dear ${p.contactPerson || p.clientName}, update on your lift ${p.code || ''}: ${nextText(p)}. — ${company.name}`)}>WhatsApp</a>}
-          <button className="btn ghost" onClick={() => setModal({ t: 'task' })}>+ Task</button>
+          <button className="btn ghost" onClick={() => setModal({ t: 'task' })}>+ Ticket</button>
           {p.clientId && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'invite' })}>Client portal</button>}
           {can(user, 'sales', 'projects') && <button className="btn ghost" onClick={() => setModal({ t: 'edit' })}>Edit details</button>}
         </>}
@@ -436,6 +436,7 @@ function HandoverModal({ p, onClose }) {
   const save = async () => {
     await act(async () => {
       await updateDoc('projects', p.id, { handoverAt: Date.now(), handover: { date: f.date, licence: f.licence, notes: f.notes }, status: 'Completed' }, p.code);
+      await autoTicket('handover', p);
       await postActivity({ projectId: p.id, clientId: p.clientId, text: `Lift handed over on ${fmtDate(f.date)}. Thank you for choosing DeeCee Elevators!${f.notes ? ' ' + f.notes : ''}`, visibleToClient: true, teamId: p.teamId || null, kind: 'stage' });
     }, 'Handed over — order completed');
     onClose();

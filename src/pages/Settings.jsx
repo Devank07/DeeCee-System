@@ -29,6 +29,7 @@ function Company() {
 }
 function CompanyForm({ s }) {
   const { f, bind, set } = useForm({ ...s });
+  const people = useCol('staff').filter((x) => x.active !== false).map((x) => ({ value: x.id, label: x.name + (x.designation ? ' · ' + x.designation : '') }));
   const save = () => { const { id, createdAt, updatedAt, ...data } = f; return act(() => setDoc('settings', 'company', data, true, 'Company details'), 'Saved'); };
   const sig = async (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) set('signature', await compressImage(file, 600, 0.85)); };
   return (
@@ -48,6 +49,9 @@ function CompanyForm({ s }) {
           <Field label="GSTIN"><input {...bind('gstin')} /></Field>
           <Field label="PAN"><input {...bind('pan')} /></Field>
           <Field label="Ticket types" span={2} hint="One per line: Name | steps separated by ; | photo sign (what the worker must give before completing). Used in Tasks → New ticket."><textarea rows={6} {...bind('ticketTypes')} placeholder="Type name | step; step; step | photo sign" /></Field>
+          <Field label="Advance received → ticket to" hint="A “Material pickup / delivery” ticket is made for this person when the advance is confirmed. Leave empty for none."><Select options={people} placeholder="— No automatic ticket —" {...bind('autoTkAdvance')} /></Field>
+          <Field label="Handover → 30-day check ticket to" hint="A “Service visit” ticket due 30 days after handover. Leave empty for none."><Select options={people} placeholder="— No automatic ticket —" {...bind('autoTkHandover')} /></Field>
+          <Field label="Site survey sent to a team" span={2}><label className="check"><input type="checkbox" checked={!!f.autoTkSurvey} onChange={(e) => set('autoTkSurvey', e.target.checked)} /> Also make a “Site measurement” ticket for the team leader (if your teams work from tickets)</label></Field>
           <Field label="Offices quotations are sent from" span={2} hint="One office per line: City | full address. Chosen on each quotation; its address prints under the sign-off."><textarea rows={2} {...bind('offices')} placeholder="City | full address of the office" /></Field>
           <Field label="Bank details (printed on quotations & invoices)" span={2} hint="One line per row: account name, bank & account no., IFSC, branch"><textarea rows={3} {...bind('bank')} /></Field>
         </div>

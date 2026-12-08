@@ -1,5 +1,6 @@
 import { ClientNo, Phone } from '../clientRef';
 import PortalInvite from './PortalInvite';
+import { TaskForm } from './Team';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline } from '../ui';
 import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
@@ -100,6 +101,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
   const users = useCol('users', [['clientId', '==', c.id]], isAdminU(user));
   const [portal, setPortal] = useState(false);
   const [del, setDel] = useState(false);
+  const [ticket, setTicket] = useState(false);
   const live = invoices.filter((i) => i.status !== 'Cancelled');
   const orders = projects.filter((p) => ['Order', 'Completed', 'On Hold'].includes(p.status));
   const orderValue = sum(orders, 'contractValue');
@@ -115,6 +117,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
           {c.phone && <a className="btn ghost" href={'tel:' + c.phone}>Call</a>}
           {c.phone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(c.phone, `Hello ${c.contactPerson || ''}, `)}>WhatsApp</a>}
           <button className="btn ghost" onClick={onEdit}>Edit</button>
+          <button className="btn ghost" onClick={() => setTicket(true)}>+ Ticket</button>
           {hasAny(user, 'sales', 'accounts', 'service') && <button className="btn" onClick={() => setPortal(true)}>{c.portal ? 'Client portal ✓' : 'Invite to client portal'}</button>}
         </>}
       />
@@ -159,6 +162,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
       </div>
       <Card title="Timeline"><ActivityFeed items={activity} /></Card>
       {form && <ClientForm client={form} onClose={() => setForm(null)} />}
+      {ticket && <TaskForm user={user} onClose={() => setTicket(false)} initial={{ clientId: c.id, clientName: c.name, address: addrLine(c.address, c.city), phone: c.phone || '' }} />}
       {portal && <PortalInvite clientId={c.id} onClose={() => setPortal(false)} />}
       {isAdminU(user) && !projects.length && !invoices.length && (
         <p className="r">{del ? <button className="btn danger-btn sm" onClick={() => act(() => deleteDoc('clients', c.id, c.name), 'Client deleted').then(() => go('clients'))}>Yes, delete {c.name}</button> : <button className="link danger" onClick={() => setDel(true)}>Delete client</button>}</p>

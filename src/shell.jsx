@@ -57,8 +57,10 @@ export function useMyDayData(user, company) {
     qrNew.forEach((r) => add({ k: 'qr' + r.id, tone: 'red', tag: 'Lift problem reported (QR)', text: `${r.issue}${r.phone ? ' · ' + r.phone : ''}`, go: 'service/lifts', area: 'Service' }));
     // tickets of my people that are past their due date (owner: everyone's) — so nothing slips
     const team = reportsUnder(user.staffId, staffAll);
-    tasks.filter((x) => !x.cancelled && x.due && x.due < t && !mineTask(x, user) && x.byUid !== user.id && (admin || team.has(x.assigneeStaffId))).forEach((x) => add({
-      k: 'tlate' + x.id, tone: 'red', tag: 'Ticket overdue — ' + (x.assigneeName || ''), text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} (due ${fmtDate(x.due)})`, go: 'tasks/all/' + x.id, area: 'Team',
+    // escalation: 2+ days late → the person's managers; 4+ days late → the owner too
+    const late = (x) => Math.round((new Date(t) - new Date(x.due)) / 86400000);
+    tasks.filter((x) => !x.cancelled && x.due && x.due < t && !mineTask(x, user) && x.byUid !== user.id && ((team.has(x.assigneeStaffId) && late(x) >= 2) || (admin && late(x) >= 4))).forEach((x) => add({
+      k: 'tlate' + x.id, tone: 'red', tag: `Ticket ${late(x)} days late — ` + (x.assigneeName || ''), text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} (due ${fmtDate(x.due)})`, go: 'tasks/all/' + x.id, area: 'Team',
     }));
     tasks.filter((x) => !x.cancelled && x.byUid === user.id && x.due && x.due < t && !mineTask(x, user)).forEach((x) => add({
       k: 'tlate' + x.id, tone: 'red', tag: 'Your ticket overdue — ' + (x.assigneeName || ''), text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} (due ${fmtDate(x.due)})`, go: 'tasks/by-me/' + x.id, area: 'Team',

@@ -2,6 +2,23 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.13.0', date: '2026-12-08', title: 'Tasks: faster to run the team',
+    items: [
+      'Owner and managers see team numbers at the top: overdue, due today, waiting for your check, done today',
+      'Open tickets are grouped into Overdue, Today, Upcoming and No due date',
+      'Buttons on each ticket: Remind on WhatsApp, Call client, Move date, Give to someone else — no need to open it',
+      'Search, type filter and Urgent only; tick several tickets to give them to someone else or move their date together',
+      '“Today per person” is now a row of chips: tap a person to see only their tickets, send them today’s list on WhatsApp, open their route on Google Maps or call them',
+      'Old tasks got ticket numbers; a ticket with no client or address asks you to add them',
+      'Warning when the client already has an open ticket, so nobody is sent twice for the same work',
+      '+ Ticket on the client page and the client tab, with client, address and phone filled in',
+      'Automatic tickets (Settings → Company): advance received → material ticket, handover → 30-day check, site survey → ticket for the team leader',
+      'Escalation: a ticket 2+ days late shows in the manager’s My day; 4+ days late also in the owner’s',
+      'Tickets appear on the Team calendar on their due date (people without a team get their own row)',
+      'Staff → Performance: tickets done, on time, average time on the job and how many were sent back',
+    ],
+  },
+  {
     version: '2.12.2', date: '2026-12-08', title: 'Photos open properly',
     items: [
       'Ticket photos now open full screen inside the app (they opened a blank tab before), with Next / Prev and Download',

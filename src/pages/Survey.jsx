@@ -6,6 +6,7 @@ import { updateDoc, postActivity, addDoc, me } from '../data';
 import { compressImage, fmtDate, fmtDateTime, today, addDays, num } from '../utils';
 import { hasAny } from '../roles';
 import { teamOptions } from './shared';
+import { autoTicket } from './Team';
 import { t } from '../i18n';
 import { LIFT_HEIGHTS, DOOR_WIDTHS } from '../constants';
 
@@ -115,6 +116,7 @@ function SendSurveyTeam({ p, onClose }) {
     if (!tm) return act(async () => { throw new Error('Pick a team'); });
     await act(async () => {
       await addDoc('visits', { type: 'Site Survey', projectId: p.id, clientId: p.clientId, clientName: p.clientName, siteAddress: p.siteAddress, contactPhone: p.contactPhone, teamId: tm.id, teamName: tm.name, date: f.date, status: 'Scheduled', title: `Site survey – ${p.clientName}`, instructions: f.instructions }, 'Survey visit');
+      await autoTicket('survey', { ...p, _date: f.date, _leaderId: tm.leaderId });
     }, `Survey sent to ${tm.name}`);
     onClose();
   };

@@ -1,5 +1,5 @@
 import { LiftPublic } from './pages/Lifts';
-import Tasks, { useTaskBadge, LeaveButton, RepeatRunner } from './pages/Team';
+import Tasks, { useTaskBadge, LeaveButton, RepeatRunner, TicketNumberSync } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync, OrderCodeSync } from './clientRef';
 import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor } from './shell';
@@ -99,6 +99,7 @@ function Shell({ user }) {
           <ClientNoSync user={user} />
           <OrderCodeSync user={user} />
           <RepeatRunner user={user} />
+          <TicketNumberSync user={user} />
           <div className="drawer-sub">Other pages</div>
           <SideNav allowed={allowed} current={current} badges={badges} phoneTabs={phoneTabsFor(user, allowed)} />
           <UserBox user={user} />

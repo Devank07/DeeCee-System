@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { autoTicket } from './Team';
 import { useCol, Modal, Field, Select, useForm, act, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, queryOnce, nextNumber, postActivity, getOne, inc, me } from '../data';
 import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin, payRefInfo } from '../constants';
@@ -140,6 +141,7 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
       await postActivity({ projectId: proj?.id || null, clientId: proj?.clientId || invoice?.clientId, text: `Payment of ${inr(amt)} received${msName}. Thank you!`, visibleToClient: true, kind: 'billing' });
       if (proj && confirmAdv && !proj.advance?.confirmed) {
         await updateDoc('projects', proj.id, { advance: { confirmed: true, at: Date.now(), by: me()?.name || '', amount: amt } }, proj.code);
+        await autoTicket('advance', proj);
         await postActivity({ projectId: proj.id, clientId: proj.clientId, text: 'Advance received — order released to the drawing and material teams.', visibleToClient: true, teamId: proj.teamId || null, kind: 'stage' });
       }
     }, 'Payment recorded');

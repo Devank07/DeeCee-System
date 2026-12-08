@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, setDoc, deleteDoc, getOne, me, nextNumber } from '../data';
-import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine } from '../utils';
+import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine, waLink } from '../utils';
 import { COMPANY_DEFAULTS } from '../proposal';
 import { Letterhead } from './HandoverPack';
 import { hasAny, isAdminU, isOfficeU } from '../roles';
@@ -36,103 +36,236 @@ export const ticketTypesOf = (company) => String(company.ticketTypes || COMPANY_
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekly: 'Every week (same weekday)', monthly: 'Every month (same date)' };
 
 /* ================= TASKS (tickets) ================= */
+const lateDays = (x) => (x.due ? -daysUntil(x.due) : 0);
+const staffPhone = (staff, id) => staff.find((s) => s.id === id)?.phone || '';
+// WhatsApp nudge to the worker about one ticket
+const remindText = (x) => {
+  const where = [x.clientName, x.address].filter(Boolean).join(', ');
+  const when = isLate(x) ? `was due on ${fmtDate(x.due)} (${lateDays(x)} days late)` : x.due === today() ? 'is due today' : x.due ? `is due on ${fmtDate(x.due)}` : 'is pending';
+  return `${(x.assigneeName || '').split(' ')[0]}, ticket ${x.number || ''}: ${x.title}${where ? ' at ' + where : ''} ${when}. Please finish it and send the report in the app.`;
+};
+// The day's list for one person, to send on WhatsApp in the morning
+const dayListText = (name, rows) => {
+  const line = (x, i) => `${i + 1}. ${x.title}${x.clientName ? ' — ' + x.clientName : ''}${x.address ? ', ' + x.address : ''}${x.phone ? ' (' + x.phone + ')' : ''}${isLate(x) ? ' [' + lateDays(x) + 'd late]' : ''}${x.priority === 'High' ? ' [URGENT]' : ''}`;
+  return `Good morning ${name.split(' ')[0]}, your work for ${fmtDate(today())}:\n${rows.map(line).join('\n')}\n\nOpen the app to start each one and send the report when done.`;
+};
+const routeUrl = (rows) => { const stops = rows.map((x) => x.address).filter(Boolean).slice(0, 9); return stops.length ? 'https://www.google.com/maps/dir/' + stops.map((a) => encodeURIComponent(a)).join('/') : null; };
+const forToday = (rows) => rows.filter((x) => isActive(x) && (!x.due || x.due <= today())).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.priority === 'High' ? -1 : 1));
+
 export default function Tasks({ user, params }) {
   const admin = isAdminU(user);
   const tasks = useCol('tasks');
   const staffAll = useCol('staff');
   const repeats = useCol('taskRepeats');
   const myTeam = reportsUnder(user.staffId, staffAll);
-  const [view, setView] = useState(params[0] === 'by-me' ? 'by-me' : params[0] === 'team' ? 'team' : params[0] === 'all' && admin ? 'all' : params[0] === 'repeat' ? 'repeat' : 'mine');
+  const seeLoad = admin || myTeam.size > 0;
+  const [view, setView] = useState(['by-me', 'team', 'repeat'].includes(params[0]) || (params[0] === 'all' && admin) ? params[0] : seeLoad && !params[0] ? (admin ? 'all' : 'team') : 'mine');
   const [state, setState] = useState('active'); // active | check | closed
   const [form, setForm] = useState(null);
   const [open, setOpen] = useState(params[1] || null);
+  const [who, setWho] = useState('');
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('');
+  const [urgent, setUrgent] = useState(false);
   const lists = {
     mine: tasks.filter((x) => mine(x, user)),
     'by-me': tasks.filter((x) => x.byUid === user.id),
-    team: tasks.filter((x) => myTeam.has(x.assigneeStaffId)),
+    team: tasks.filter((x) => myTeam.has(x.assigneeStaffId) || x.byUid === user.id),
     all: tasks,
   };
+  const scope = admin ? tasks : lists.team;
   const inState = (x) => (state === 'active' ? isActive(x) : state === 'check' ? x.status === 'Done' && !x.cancelled : x.status === 'Closed' || x.cancelled);
-  const rows = (lists[view] || []).filter(inState).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0));
+  const ql = q.trim().toLowerCase();
+  const rows = (lists[view] || []).filter(inState)
+    .filter((x) => !who || x.assigneeStaffId === who)
+    .filter((x) => !type || (x.type || 'General') === type)
+    .filter((x) => !urgent || x.priority === 'High')
+    .filter((x) => !ql || `${x.number} ${x.title} ${x.clientName} ${x.address} ${x.phone} ${x.assigneeName}`.toLowerCase().includes(ql))
+    .sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0));
   const myOpen = lists.mine.filter(isActive);
   const toCheck = lists['by-me'].filter((x) => x.status === 'Done' && !x.cancelled);
   const openTicket = tasks.find((x) => x.id === open);
-  const seeLoad = admin || myTeam.size > 0;
   const myRepeats = repeats.filter((r) => admin || r.byUid === user.id);
+  const manage = (x) => canManage(x, user) || (seeLoad && (admin || myTeam.has(x.assigneeStaffId)));
+  const types = [...new Set(tasks.map((x) => x.type || 'General'))];
+  const pickWho = (id) => { setWho(who === id ? '' : id); if (view === 'mine' || view === 'by-me') setView(admin ? 'all' : 'team'); setState('active'); };
+  const show = (v, st) => { setView(v); setState(st); setWho(''); };
   return (
     <div className="page">
-      <PageHeader title="Tasks" sub="Tickets for daily work: client, address, who does it — and their report when it's done" actions={<button className="btn" onClick={() => setForm({})}>+ New ticket</button>} />
-      <div className="stats">
-        <Stat label="My open tickets" value={myOpen.length} tone={myOpen.some(isLate) ? 'red' : ''} sub={`${myOpen.filter(isLate).length} overdue`} onClick={() => { setView('mine'); setState('active'); }} />
-        <Stat label="Done — waiting for my check" value={toCheck.length} tone={toCheck.length ? 'green' : ''} sub="Read the report and close" onClick={() => { setView('by-me'); setState('check'); }} />
-        <Stat label="Given by me, still open" value={lists['by-me'].filter(isActive).length} sub={`${lists['by-me'].filter(isLate).length} overdue`} onClick={() => { setView('by-me'); setState('active'); }} />
-      </div>
-      {seeLoad && <Workload tasks={admin ? tasks : lists.team} />}
-      <div className="row between wrap">
-        <Tabs value={view} onChange={setView} tabs={[{ key: 'mine', label: `For me (${myOpen.length})` }, { key: 'by-me', label: 'Given by me' }, ...(myTeam.size ? [{ key: 'team', label: 'My team' }] : []), ...(admin ? [{ key: 'all', label: 'Everyone' }] : []), { key: 'repeat', label: `Repeating (${myRepeats.filter((r) => r.active !== false).length})` }]} />
-        {view !== 'repeat' && <div className="chips">
-          {[['active', 'Open'], ['check', `Done — to check${view === 'by-me' && toCheck.length ? ' (' + toCheck.length + ')' : ''}`], ['closed', 'Closed']].map(([k, n]) => <button key={k} className={'chip' + (state === k ? ' on' : '')} onClick={() => setState(k)}>{n}</button>)}
-        </div>}
-      </div>
-      {view === 'repeat' ? <RepeatList rows={myRepeats} /> : (
-        <Card pad={false}>
-          {rows.length === 0 ? <Empty icon="tasks" title={state === 'active' ? 'No open tickets' : state === 'check' ? 'Nothing waiting for a check' : 'No closed tickets'}>{state === 'active' ? 'Give work with “+ New ticket”: client, address, who does it and what.' : ''}</Empty>
-            : <TaskList rows={rows} user={user} onOpen={(x) => setOpen(x.id)} showWho={view !== 'mine'} />}
-        </Card>
+      <PageHeader title="Tasks" sub="Tickets for daily work: client, address, who does it — and their report when it's done" actions={<>
+        <button className={'btn ghost' + (view === 'repeat' ? ' on' : '')} onClick={() => setView(view === 'repeat' ? (seeLoad ? (admin ? 'all' : 'team') : 'mine') : 'repeat')}>Repeating ({myRepeats.filter((r) => r.active !== false).length})</button>
+        <button className="btn" onClick={() => setForm({})}>+ New ticket</button>
+      </>} />
+      {seeLoad ? (
+        <div className="stats">
+          <Stat label={admin ? 'Overdue — everyone' : 'Overdue — my team'} value={scope.filter(isLate).length} tone={scope.some(isLate) ? 'red' : 'green'} sub={scope.some(isLate) ? `${scope.filter((x) => isLate(x) && lateDays(x) >= 2).length} late 2+ days` : 'Nothing late'} onClick={() => { show(admin ? 'all' : 'team', 'active'); }} />
+          <Stat label="Due today" value={scope.filter((x) => isActive(x) && x.due === today()).length} sub={`${scope.filter((x) => x.status === 'In progress').length} being worked on now`} onClick={() => show(admin ? 'all' : 'team', 'active')} />
+          <Stat label="Done — waiting for my check" value={toCheck.length} tone={toCheck.length ? 'amber' : ''} sub="Read the report and close" onClick={() => show('by-me', 'check')} />
+          <Stat label="Done today" value={scope.filter((x) => x.doneAt && fmtDate(x.doneAt) === fmtDate(Date.now())).length} tone="green" sub={myOpen.length ? `${myOpen.length} open for me` : 'Nothing open for me'} onClick={() => show(admin ? 'all' : 'team', 'check')} />
+        </div>
+      ) : (
+        <div className="stats">
+          <Stat label="My open tickets" value={myOpen.length} tone={myOpen.some(isLate) ? 'red' : ''} sub={`${myOpen.filter(isLate).length} overdue`} onClick={() => show('mine', 'active')} />
+          <Stat label="Done — waiting for my check" value={toCheck.length} tone={toCheck.length ? 'green' : ''} sub="Read the report and close" onClick={() => show('by-me', 'check')} />
+          <Stat label="Given by me, still open" value={lists['by-me'].filter(isActive).length} sub={`${lists['by-me'].filter(isLate).length} overdue`} onClick={() => show('by-me', 'active')} />
+        </div>
       )}
+      {seeLoad && view !== 'repeat' && <Workload tasks={scope} staff={staffAll} who={who} onPick={pickWho} />}
+      {view === 'repeat' ? <RepeatList rows={myRepeats} /> : (<>
+        <div className="row between wrap tk-bar">
+          <Tabs value={view} onChange={(v) => { setView(v); setWho(''); }} tabs={[{ key: 'mine', label: `For me (${myOpen.length})` }, { key: 'by-me', label: 'Given by me' }, ...(myTeam.size ? [{ key: 'team', label: 'My team' }] : []), ...(admin ? [{ key: 'all', label: 'Everyone' }] : [])]} />
+          <div className="chips">
+            {[['active', 'Open'], ['check', `Done — to check${toCheck.length ? ' (' + toCheck.length + ')' : ''}`], ['closed', 'Closed']].map(([k, n]) => <button key={k} className={'chip' + (state === k ? ' on' : '')} onClick={() => setState(k)}>{n}</button>)}
+          </div>
+        </div>
+        <div className="tk-filters">
+          <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search client, address, ticket no., person" />
+          {types.length > 1 && <select value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{types.map((x) => <option key={x}>{x}</option>)}</select>}
+          <label className="check"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent only</label>
+          {who && <button className="chip on" onClick={() => setWho('')}>{staffAll.find((s) => s.id === who)?.name} ✕</button>}
+        </div>
+        <Card pad={false}>
+          {rows.length === 0 ? <Empty icon="tasks" title={q || who || type || urgent ? 'No tickets match' : state === 'active' ? 'No open tickets' : state === 'check' ? 'Nothing waiting for a check' : 'No closed tickets'}>{state === 'active' && !q ? 'Give work with “+ New ticket”: client, address, who does it and what.' : ''}</Empty>
+            : <TaskList rows={rows} user={user} onOpen={(x) => setOpen(x.id)} showWho={view !== 'mine'} grouped={state === 'active'} staff={staffAll} canAct={manage} />}
+        </Card>
+      </>)}
       {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
       {openTicket && <TicketView x={openTicket} user={user} onClose={() => setOpen(null)} onEdit={(x) => { setOpen(null); setForm(x); }} />}
     </div>
   );
 }
 
-/* Today per person: how loaded everyone is before you give more work */
-function Workload({ tasks }) {
+/* Today per person: small chips — tap one to see only their tickets, send them the day's list, or open their route */
+function Workload({ tasks, staff, who, onPick }) {
   const t0 = today();
   const by = {};
   tasks.filter(isActive).forEach((x) => {
-    const k = x.assigneeName || '—';
-    const r = (by[k] ||= { name: k, open: 0, today: 0, late: 0, started: 0 });
-    r.open++; if (x.due === t0) r.today++; if (isLate(x)) r.late++; if (x.status === 'In progress') r.started++;
+    const k = x.assigneeStaffId || x.assigneeName || '—';
+    const r = (by[k] ||= { id: x.assigneeStaffId, name: x.assigneeName || '—', open: 0, today: 0, late: 0, rows: [] });
+    r.open++; r.rows.push(x); if (x.due === t0) r.today++; if (isLate(x)) r.late++;
   });
   const rows = Object.values(by).sort((a, b) => b.late - a.late || b.open - a.open);
   if (!rows.length) return null;
+  const cur = rows.find((r) => r.id === who);
+  const todays = cur ? forToday(cur.rows) : [];
+  const phone = cur ? staffPhone(staff, cur.id) : '';
+  const route = routeUrl(todays);
   return (
-    <Card title="Today per person" className="workload">
-      <div className="wl-grid">{rows.map((r) => (
-        <div key={r.name} className={'wl' + (r.late ? ' late' : '')}>
-          <b>{r.name}</b>
-          <span>{r.open} open{r.today ? ` · ${r.today} due today` : ''}{r.started ? ` · ${r.started} started` : ''}</span>
-          {r.late > 0 && <span className="danger-text">{r.late} overdue</span>}
+    <div className="workload">
+      <div className="wl-chips">
+        <span className="muted small">Today per person</span>
+        {rows.map((r) => (
+          <button key={r.id || r.name} className={'wl-chip' + (r.late ? ' late' : '') + (who === r.id ? ' on' : '')} onClick={() => onPick(r.id)}>
+            <b>{r.name}</b> <span>{r.open}{r.today ? ` · ${r.today} today` : ''}</span>{r.late > 0 && <span className="wl-late">{r.late} late</span>}
+          </button>
+        ))}
+      </div>
+      {cur && (
+        <div className="wl-act">
+          <span><b>{cur.name}</b> · {todays.length} for today{cur.late ? `, ${cur.late} overdue` : ''}</span>
+          {todays.length > 0 && (phone
+            ? <a className="btn sm wa-btn" href={waLink(phone, dayListText(cur.name, todays))} target="_blank" rel="noreferrer"><WaIcon /> Send today’s list</a>
+            : <span className="muted small">No phone in their staff record — add it to send the list on WhatsApp</span>)}
+          {route && <a className="btn ghost sm" href={route} target="_blank" rel="noreferrer"><Icon k="compass" size={14} /> Route on map</a>}
+          {phone && <a className="btn ghost sm" href={'tel:' + phone}><Icon k="phone" size={14} /> Call</a>}
         </div>
-      ))}</div>
-    </Card>
+      )}
+    </div>
   );
 }
 
-export function TaskList({ rows, user, onOpen, showWho, compact }) {
+const GROUPS = [
+  ['late', 'Overdue', (x) => isLate(x)],
+  ['today', 'Today', (x) => x.due === today()],
+  ['next', 'Upcoming', (x) => x.due && x.due > today()],
+  ['none', 'No due date', (x) => !x.due],
+];
+
+export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff = [], canAct }) {
   const [view, setView] = useState(null);
+  const [quick, setQuick] = useState(null); // { k: 'move' | 'give', rows }
+  const [sel, setSel] = useState(() => new Set());
   const pick = (x) => (onOpen ? onOpen(x) : setView(x.id));
   const cur = rows.find((x) => x.id === view);
-  return (<>
-    <ul className="task-list ticket-list">{rows.map((x) => (
+  const act1 = canAct || (() => false);
+  const selectable = !!canAct && rows.some((x) => act1(x) && isActive(x));
+  const toggle = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const picked = rows.filter((x) => sel.has(x.id));
+  const stop = (e) => e.stopPropagation();
+  const item = (x) => {
+    const can = act1(x) && isActive(x);
+    const ph = staffPhone(staff, x.assigneeStaffId);
+    return (
       <li key={x.id} className={(x.status === 'Closed' || x.cancelled ? 'done ' : '') + (isLate(x) ? 'late' : '')} onClick={() => pick(x)}>
+        {selectable && <input type="checkbox" className="tk-sel" disabled={!can} checked={sel.has(x.id)} onClick={stop} onChange={() => toggle(x.id)} aria-label="Select ticket" />}
         <div className="grow">
           <div className="tk-top"><span className="tk-no">{x.number || 'Task'}</span><Badge tone={x.cancelled ? 'grey' : TONE[x.status || 'Open']}>{t(statusLabel(x))}</Badge>{x.type && x.type !== 'General' && <span className="tk-type">{x.type}</span>}{x.priority === 'High' && <Badge tone="red">{t('Urgent')}</Badge>}{x.repeatId && <span className="tk-type">{t('Repeating')}</span>}</div>
           <b>{x.title}</b>
           {(x.clientName || x.address) && <div className="small">{x.clientName}{x.address ? <span className="muted"> · {x.address}</span> : null}</div>}
           <div className="muted small">
-            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{isLate(x) ? ` (${-daysUntil(x.due)}d late)` : ''}</span>}
+            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{isLate(x) ? ` (${lateDays(x)}d late)` : ''}</span>}
             {showWho && <> · {t('for')} <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · {t('from')} {x.byName}</>}
             {x.checklist?.length > 0 && <> · {x.checklist.filter((c) => c.done).length}/{x.checklist.length} {t('steps')}</>}
           </div>
           {x.status === 'Done' && x.report && <div className="small tk-report">{x.report}</div>}
+          {(can || (x.phone && isActive(x))) && !compact && (
+            <div className="tk-quick" onClick={stop}>
+              {can && ph && <a className="qbtn" href={waLink(ph, remindText(x))} target="_blank" rel="noreferrer" title="Remind on WhatsApp"><WaIcon /> {t('Remind')}</a>}
+              {x.phone && isActive(x) && <a className="qbtn" href={'tel:' + x.phone} title="Call the client"><Icon k="phone" size={13} /> {t('Call client')}</a>}
+              {can && <button className="qbtn" onClick={() => setQuick({ k: 'move', rows: [x] })}><Icon k="calendar" size={13} /> {t('Move date')}</button>}
+              {can && staff.length > 0 && <button className="qbtn" onClick={() => setQuick({ k: 'give', rows: [x] })}><Icon k="user" size={13} /> {t('Give to…')}</button>}
+            </div>
+          )}
         </div>
         <span className="chev">›</span>
       </li>
-    ))}</ul>
+    );
+  };
+  return (<>
+    {picked.length > 0 && (
+      <div className="tk-bulk">
+        <b>{picked.length} selected</b>
+        <button className="btn sm" onClick={() => setQuick({ k: 'give', rows: picked })}>Give to…</button>
+        <button className="btn sm" onClick={() => setQuick({ k: 'move', rows: picked })}>Move date…</button>
+        <button className="btn ghost sm" onClick={() => setSel(new Set())}>Clear</button>
+      </div>
+    )}
+    {grouped ? GROUPS.map(([k, label, f]) => {
+      const g = rows.filter((x) => f(x) && !(k !== 'late' && isLate(x)));
+      if (!g.length) return null;
+      return <div key={k} className={'tk-group tk-g-' + k}><div className="tk-gh">{label} <span>{g.length}</span></div><ul className="task-list ticket-list">{g.map(item)}</ul></div>;
+    }) : <ul className="task-list ticket-list">{rows.map(item)}</ul>}
     {cur && <TicketView x={cur} user={user} onClose={() => setView(null)} />}
+    {quick && <QuickChange k={quick.k} rows={quick.rows} staff={staff} onClose={(done) => { setQuick(null); if (done) setSel(new Set()); }} />}
   </>);
+}
+
+/* Move the date or give the work to someone else — one ticket or many */
+function QuickChange({ k, rows, staff, onClose }) {
+  const [due, setDue] = useState(rows.length === 1 && rows[0].due >= today() ? addDays(rows[0].due, 1) : today());
+  const [sid, setSid] = useState('');
+  const people = staff.filter((s) => s.active !== false);
+  const save = () => act(async () => {
+    if (k === 'move') {
+      for (const x of rows) await updateDoc('tasks', x.id, { due, history: [...(x.history || []), step(`Date moved${x.due ? ' from ' + fmtDate(x.due) : ''} to ${fmtDate(due)}`)] }, x.number || x.title);
+    } else {
+      const s = people.find((y) => y.id === sid);
+      if (!s) throw new Error('Choose who should do it');
+      for (const x of rows) await updateDoc('tasks', x.id, { assigneeStaffId: s.id, assigneeName: s.name, assigneeUid: null, status: x.status === 'In progress' ? 'Open' : x.status, history: [...(x.history || []), step(`Given to ${s.name}${x.assigneeName ? ' (was ' + x.assigneeName + ')' : ''}`)] }, x.number || x.title);
+    }
+  }, k === 'move' ? `Moved to ${fmtDate(due)}` : 'Given').then(() => onClose(true));
+  const title = rows.length === 1 ? (rows[0].number || rows[0].title) : `${rows.length} tickets`;
+  return (
+    <Modal title={(k === 'move' ? 'Move date — ' : 'Give to someone else — ') + title} onClose={() => onClose(false)} footer={<><button className="btn ghost" onClick={() => onClose(false)}>Cancel</button><button className="btn" onClick={save}>{k === 'move' ? 'Move' : 'Give'}</button></>}>
+      {k === 'move' ? (<>
+        <div className="chips">{[[today(), 'Today'], [addDays(today(), 1), 'Tomorrow'], [addDays(today(), 2), 'In 2 days'], [addDays(today(), 7), 'Next week']].map(([d, n]) => <button key={d} className={'chip' + (due === d ? ' on' : '')} onClick={() => setDue(d)}>{n}</button>)}</div>
+        <Field label="New due date"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+      </>) : (
+        <Field label="Give to"><Select options={people.map((s) => ({ value: s.id, label: `${s.name}${s.designation || s.department ? ' · ' + (s.designation || s.department) : ''}` }))} value={sid} onChange={(e) => setSid(e.target.value)} /></Field>
+      )}
+      <p className="muted small">The change is written in each ticket’s history.</p>
+    </Modal>
+  );
 }
 
 /* One ticket: details, what happened, and the next action for whoever is looking */
@@ -170,6 +303,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
       {x.type && x.type !== 'General' && <div className="tk-type big">{x.type}</div>}
       <h3 className="tk-title">{x.title}</h3>
       {x.notes && <p className="pre">{x.notes}</p>}
+      {!x.clientName && !x.address && manage && isActive(x) && onEdit && <Note tone="amber">{t('No client or address on this ticket.')} <button className="link" onClick={() => onEdit(x)}>{t('Add them')}</button></Note>}
       {x.reopenNote && isActive(x) && <Note tone="amber"><b>{t('Sent back')}:</b> {x.reopenNote}</Note>}
       <dl className="dl">
         {x.clientName && <><dt>{t('Client')}</dt><dd><b>{x.clientName}</b>{x.projectId && <> · <a href={'#/orders/' + x.projectId}>{t('open client tab')}</a></>}{x.complaintId && <> · <a href={'#/service/complaints/' + x.complaintId}>{t('complaint')}</a></>}</dd></>}
@@ -349,6 +483,9 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
     onClose();
   };
   const y = types.find((z) => z.name === f.type);
+  const openTk = useCol('tasks', [['status', 'in', ACTIVE_T]]);
+  const cn = (f.clientName || '').trim().toLowerCase();
+  const dupes = cn.length > 2 ? openTk.filter((x) => x.id !== f.id && !x.cancelled && ((f.clientId && x.clientId === f.clientId) || (x.clientName || '').trim().toLowerCase() === cn)) : [];
   return (
     <Modal title={f.id ? 'Edit ticket ' + (f.number || '') : 'New ticket'} onClose={onClose} footer={<><span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>{f.id ? 'Save' : 'Create ticket'}</button></>}>
       <div className="tk-types">{types.map((z) => <button key={z.name} type="button" className={'chip' + (f.type === z.name ? ' on' : '')} onClick={() => pickType(z.name)}>{z.name}</button>)}</div>
@@ -371,6 +508,7 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
         <label className="check"><input type="checkbox" checked={!!f.needPhoto} onChange={(e) => setF((s) => ({ ...s, needPhoto: e.target.checked }))} /> Photo required to complete</label>
         <label className="check"><input type="checkbox" checked={!!f.needSign} onChange={(e) => setF((s) => ({ ...s, needSign: e.target.checked }))} /> Client signature required</label>
       </div>
+      {dupes.length > 0 && <Note tone="amber"><b>This client already has {dupes.length === 1 ? 'an open ticket' : dupes.length + ' open tickets'}:</b> {dupes.map((x) => `${x.number || ''} ${x.title} (${x.assigneeName}${x.due ? ', ' + fmtDate(x.due) : ''})`).join('; ')}. Check it isn’t the same work before sending someone again.</Note>}
       {!staff.length && <p className="muted small">Add people in Staff & Teams first.</p>}
     </Modal>
   );
@@ -436,6 +574,47 @@ export function RepeatRunner({ user }) {
     });
   }, [reps]);
   return null;
+}
+
+/* Old tasks (from before tickets) get a TKT number — runs once in the owner's app */
+export function TicketNumberSync({ user }) {
+  const admin = isAdminU(user);
+  const tasks = useCol('tasks', [], admin);
+  const done = React.useRef(false);
+  React.useEffect(() => {
+    if (!admin || done.current) return;
+    const old = tasks.filter((x) => !x.number).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (!old.length) return;
+    done.current = true;
+    (async () => { for (const x of old) { try { await updateDoc('tasks', x.id, { number: await nextNumber('TKT'), status: x.status || 'Open' }, x.title); } catch { /* next time */ } } })();
+  }, [tasks.length, admin]);
+  return null;
+}
+
+/* Tickets made by themselves at steps of the order (Settings → Company → Automatic tickets) */
+export async function autoTicket(kind, p) {
+  try {
+    const c = (await getOne('settings', 'company')) || {};
+    const rule = {
+      survey: { on: c.autoTkSurvey, title: 'Site measurement', type: 'Site measurement', due: p._date || today() },
+      advance: { staffId: c.autoTkAdvance, title: 'Material for ' + p.clientName, type: 'Material pickup / delivery', due: addDays(today(), 2), notes: 'Advance received — arrange the material for this order.' },
+      handover: { staffId: c.autoTkHandover, title: '30-day check after handover', type: 'Service visit', due: addDays(today(), 30), notes: 'Free check one month after handover: run the lift, check doors and noise, ask the client if all is well.' },
+    }[kind];
+    if (!rule) return;
+    let staffId = rule.staffId;
+    if (kind === 'survey') { if (!rule.on || !p._leaderId) return; staffId = p._leaderId; }
+    if (!staffId) return;
+    const s = await getOne('staff', staffId);
+    if (!s) return;
+    const types = ticketTypesOf({ ...COMPANY_DEFAULTS, ...c });
+    const ty = types.find((z) => z.name === rule.type);
+    const u = me() || {};
+    await createTicket({
+      type: rule.type, title: rule.title, notes: rule.notes || '', clientId: p.clientId || null, clientName: p.clientName || '', address: addrLine(p.siteAddress, p.siteCity), phone: p.contactPhone || '',
+      projectId: p.id, assigneeStaffId: s.id, assigneeName: s.name, due: rule.due, priority: 'Normal', auto: kind,
+      checklist: (ty?.steps || []).map((t2) => ({ t: t2, done: false })), needPhoto: !!ty?.photo, needSign: !!ty?.sign,
+    }, u);
+  } catch (e) { console.warn('auto ticket', e); }
 }
 
 export function MyTasksCard({ user }) {
@@ -630,16 +809,19 @@ export function Performance({ staff }) {
   const inMonth = (ms) => ms && new Date(ms).toISOString().slice(0, 7) === month;
   const rows = useMemo(() => staff.map((s) => {
     const a = att.filter((x) => x.staffId === s.id);
-    const myTasks = tasks.filter((x) => x.assigneeStaffId === s.id && (x.due || '').slice(0, 7) === month && !x.cancelled);
-    const doneT = myTasks.filter((x) => x.status === 'Done');
+    const myTasks = tasks.filter((x) => x.assigneeStaffId === s.id && !x.cancelled && ((x.due || '').slice(0, 7) === month || inMonth(x.doneAt)));
+    const doneT = myTasks.filter((x) => x.doneAt && inMonth(x.doneAt));
     const onTime = doneT.filter((x) => !x.due || new Date(x.doneAt).toISOString().slice(0, 10) <= x.due);
+    const timed = doneT.filter((x) => x.startedAt && x.doneAt > x.startedAt && x.doneAt - x.startedAt < 16 * 3600000);
+    const avgMin = timed.length ? Math.round(timed.reduce((a, x) => a + (x.doneAt - x.startedAt), 0) / timed.length / 60000) : null;
+    const sentBack = myTasks.filter((x) => (x.history || []).some((h) => /^Sent back/.test(h.text || ''))).length;
     const enq = projects.filter((p) => p.salesBy === s.id && inMonth(p.createdAt));
     const won = projects.filter((p) => p.salesBy === s.id && inMonth(p.orderConfirmedAt));
     const jobs = visits.filter((v) => v.status === 'Done' && (v.doneBy === s.name || (s.teamId && v.teamId === s.teamId)));
     const days = diary.filter((d) => d.by === s.name);
     return {
       id: s.id, name: s.name, department: s.department, present: a.filter((x) => x.status === 'P').length + a.filter((x) => x.status === 'H').length * 0.5, leave: a.filter((x) => x.status === 'L').length, absent: a.filter((x) => x.status === 'A').length,
-      tasks: myTasks.length, tasksDone: doneT.length, onTime: doneT.length ? Math.round((onTime.length / doneT.length) * 100) : null, overdue: myTasks.filter(isLate).length,
+      tasks: myTasks.length, tasksDone: doneT.length, onTime: doneT.length ? Math.round((onTime.length / doneT.length) * 100) : null, overdue: myTasks.filter(isLate).length, avgMin, sentBack,
       enquiries: enq.length, won: won.length, wonValue: won.reduce((x, p) => x + num(p.contractValue), 0), jobs: jobs.length, diary: days.length,
     };
   }), [staff, att, tasks, projects, visits, diary, month]);
@@ -649,14 +831,16 @@ export function Performance({ staff }) {
         columns={[
           { key: 'name', label: 'Staff', render: (r) => <><b>{r.name}</b><div className="muted small">{r.department}</div></>, csv: (r) => r.name },
           { key: 'present', label: 'Present', align: 'r', render: (r) => <>{r.present}{r.absent ? <span className="danger-text small"> · {r.absent} A</span> : ''}{r.leave ? <span className="muted small"> · {r.leave} L</span> : ''}</>, sortValue: (r) => r.present, csv: (r) => r.present },
-          { key: 'tasksDone', label: 'Tasks done', align: 'r', render: (r) => (r.tasks ? <>{r.tasksDone}/{r.tasks}{r.overdue ? <span className="danger-text small"> · {r.overdue} late</span> : ''}</> : '—'), sortValue: (r) => r.tasksDone, csv: (r) => `${r.tasksDone}/${r.tasks}` },
+          { key: 'tasksDone', label: 'Tickets done', align: 'r', render: (r) => (r.tasks ? <>{r.tasksDone}/{r.tasks}{r.overdue ? <span className="danger-text small"> · {r.overdue} late</span> : ''}</> : '—'), sortValue: (r) => r.tasksDone, csv: (r) => `${r.tasksDone}/${r.tasks}` },
           { key: 'onTime', label: 'On time', align: 'r', render: (r) => (r.onTime === null ? '—' : <Badge tone={r.onTime >= 80 ? 'green' : r.onTime >= 50 ? 'amber' : 'red'}>{r.onTime}%</Badge>), sortValue: (r) => r.onTime ?? -1, csv: (r) => r.onTime ?? '' },
+          { key: 'avgMin', label: 'Avg time on job', align: 'r', value: (r) => (r.avgMin === null ? '—' : r.avgMin < 60 ? r.avgMin + ' min' : Math.floor(r.avgMin / 60) + ' h ' + (r.avgMin % 60) + ' min'), sortValue: (r) => r.avgMin ?? 1e9 },
+          { key: 'sentBack', label: 'Sent back', align: 'r', render: (r) => (r.sentBack ? <span className="danger-text">{r.sentBack}</span> : '—'), sortValue: (r) => r.sentBack, csv: (r) => r.sentBack },
           { key: 'enquiries', label: 'Enquiries', align: 'r', value: (r) => r.enquiries || '—', sortValue: (r) => r.enquiries },
           { key: 'won', label: 'Orders won', align: 'r', render: (r) => (r.won ? <>{r.won}<div className="muted small">{inr(r.wonValue)}</div></> : '—'), sortValue: (r) => r.wonValue, csv: (r) => `${r.won} (${r.wonValue})` },
           { key: 'jobs', label: 'Jobs done', align: 'r', value: (r) => r.jobs || '—', sortValue: (r) => r.jobs },
           { key: 'diary', label: 'Diary days', align: 'r', value: (r) => r.diary || '—', sortValue: (r) => r.diary },
         ]} />
-      <p className="muted small" style={{ padding: '8px 16px' }}>Jobs done counts completed field jobs of the person's team. Orders won and enquiries use the salesperson on the client tab.</p>
+      <p className="muted small" style={{ padding: '8px 16px' }}>Tickets: due or finished this month; avg time on job is from Start work to Complete; sent back = the giver asked for more work. Jobs done counts completed field jobs of the person's team. Orders won and enquiries use the salesperson on the client tab.</p>
     </Card>
   );
 }
