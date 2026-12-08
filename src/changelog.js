@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.13.1', date: '2026-12-08', title: 'Closed tickets easier to look back on',
+    items: [
+      'Closed tab shows the latest closed first, with who closed it and when, who did the work, the report, photos and signature at a glance',
+      'Choose the period: last 7 days, 30 days, 3 months or all closed tickets',
+    ],
+  },
+  {
     version: '2.13.0', date: '2026-12-08', title: 'Tasks: faster to run the team',
     items: [
       'Owner and managers see team numbers at the top: overdue, due today, waiting for your check, done today',

@@ -5,6 +5,11 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'photo': 'फ़ोटो',
+  'by': 'द्वारा',
+  'work by': 'काम',
+  'photos': 'फ़ोटो',
+  'signed': 'हस्ताक्षर हुए',
   'Remind': 'याद दिलाएं',
   'Call client': 'ग्राहक को कॉल',
   'Move date': 'तारीख बदलें',

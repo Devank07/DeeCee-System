@@ -67,6 +67,7 @@ export default function Tasks({ user, params }) {
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [urgent, setUrgent] = useState(false);
+  const [since, setSince] = useState(30); // closed: last N days (0 = all)
   const lists = {
     mine: tasks.filter((x) => mine(x, user)),
     'by-me': tasks.filter((x) => x.byUid === user.id),
@@ -81,7 +82,8 @@ export default function Tasks({ user, params }) {
     .filter((x) => !type || (x.type || 'General') === type)
     .filter((x) => !urgent || x.priority === 'High')
     .filter((x) => !ql || `${x.number} ${x.title} ${x.clientName} ${x.address} ${x.phone} ${x.assigneeName}`.toLowerCase().includes(ql))
-    .sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0));
+    .filter((x) => state !== 'closed' || !since || (x.closedAt || x.doneAt || x.updatedAt || 0) >= Date.now() - since * 86400000)
+    .sort(state === 'active' ? (a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0) : (a, b) => (b.closedAt || b.doneAt || 0) - (a.closedAt || a.doneAt || 0));
   const myOpen = lists.mine.filter(isActive);
   const toCheck = lists['by-me'].filter((x) => x.status === 'Done' && !x.cancelled);
   const openTicket = tasks.find((x) => x.id === open);
@@ -122,6 +124,7 @@ export default function Tasks({ user, params }) {
           <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search client, address, ticket no., person" />
           {types.length > 1 && <select value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{types.map((x) => <option key={x}>{x}</option>)}</select>}
           <label className="check"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent only</label>
+          {state === 'closed' && <select value={since} onChange={(e) => setSince(Number(e.target.value))}><option value={7}>Closed in last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 3 months</option><option value={0}>All closed</option></select>}
           {who && <button className="chip on" onClick={() => setWho('')}>{staffAll.find((s) => s.id === who)?.name} ✕</button>}
         </div>
         <Card pad={false}>
@@ -207,7 +210,8 @@ export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff 
             {showWho && <> · {t('for')} <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · {t('from')} {x.byName}</>}
             {x.checklist?.length > 0 && <> · {x.checklist.filter((c) => c.done).length}/{x.checklist.length} {t('steps')}</>}
           </div>
-          {x.status === 'Done' && x.report && <div className="small tk-report">{x.report}</div>}
+          {['Done', 'Closed'].includes(x.status) && !x.cancelled && x.report && <div className="small tk-report">{x.report}</div>}
+          {x.status === 'Closed' && <div className="muted small">{x.cancelled ? t('Cancelled') : t('Closed')}{x.closedBy ? ' ' + t('by') + ' ' + x.closedBy : ''}{x.closedAt ? ' · ' + fmtDateTime(x.closedAt) : ''}{x.doneBy && !x.cancelled ? ' · ' + t('work by') + ' ' + x.doneBy : ''}{x.photos?.length ? ` · ${x.photos.length} ${x.photos.length > 1 ? t('photos') : t('photo')}` : ''}{x.signature ? ' · ' + t('signed') : ''}</div>}
           {(can || (x.phone && isActive(x))) && !compact && (
             <div className="tk-quick" onClick={stop}>
               {can && ph && <a className="qbtn" href={waLink(ph, remindText(x))} target="_blank" rel="noreferrer" title="Remind on WhatsApp"><WaIcon /> {t('Remind')}</a>}
@@ -282,7 +286,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
     setBusy(false);
   };
   const closeT = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Checked and closed')] }, x.number || x.title), 'Ticket closed').then(onClose);
-  const cancel = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', cancelled: true, closedAt: Date.now(), history: [...(x.history || []), step('Cancelled')] }, x.number || x.title), 'Ticket cancelled').then(onClose);
+  const cancel = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', cancelled: true, closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Cancelled')] }, x.number || x.title), 'Ticket cancelled').then(onClose);
   if (doing === 'complete') return <CompleteTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
   if (doing === 'reopen') return <ReopenTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
   if (doing === 'report') return <TicketReport x={x} onClose={() => setDoing(null)} />;
