@@ -93,7 +93,11 @@ export function toCSV(rows, columns) {
   return head + '\n' + body;
 }
 
-export const cleanPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
+export const cleanPhone = (p) => {
+  const first = String(p || '').split(/[,;\/]|\bor\b|&/i).map((x) => x.replace(/\D/g, '')).find((d) => d.length >= 10) || String(p || '').replace(/\D/g, '');
+  const d = first.replace(/^0+/, '');
+  return d.length === 10 ? '91' + d : d;
+};
 export const waLink = (phone, text) => `https://wa.me/${cleanPhone(phone)}?text=${encodeURIComponent(text)}`;
 export const mapsLink = (addr) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr || '')}`;
 

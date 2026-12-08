@@ -673,10 +673,21 @@ function saveFile(file) {
   a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-const waUrl = (phone, text) => {
-  const d = String(phone || '').replace(/\D/g, '');
-  const num = d.length === 10 ? '91' + d : d;
-  return `https://wa.me/${num}?text=${encodeURIComponent(text || '')}`;
+// One WhatsApp number from whatever was typed: "+91 98765-43210", "098765 43210", "9876543210 / 9123456789" → "919876543210" (null if it isn't a number)
+export const waNumber = (phone) => {
+  const first = String(phone || '').split(/[,;\/]|\bor\b|&/i).map((x) => x.replace(/\D/g, '')).find((d) => d.length >= 10) || '';
+  let d = first.replace(/^0+/, '');
+  if (d.length === 10) { if (!/^[6-9]/.test(d)) return null; d = '91' + d; } // Indian mobiles start 6–9; 0562… is a landline
+  if (/^91\d{10}$/.test(d) && !/^91[6-9]/.test(d)) return null;
+  return d.length >= 11 && d.length <= 15 ? d : null;
+};
+const isPhoneDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+// Phones: wa.me opens the WhatsApp app straight on the chat. Computers: WhatsApp Web opens the chat directly (wa.me shows WhatsApp's own landing page there).
+const waUrl = (phone, text, app) => {
+  const n = waNumber(phone) || '';
+  const t = encodeURIComponent(text || '');
+  if (app) return `whatsapp://send?phone=${n}&text=${t}`;
+  return isPhoneDevice() ? `https://wa.me/${n}?text=${t}` : `https://web.whatsapp.com/send?phone=${n}&text=${t}`;
 };
 
 /* Share sheet: builds the file, then lets the user send it on WhatsApp (phone share menu) or download + open the chat */
@@ -685,24 +696,42 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
   const [err, setErr] = useState('');
   const [to, setTo] = useState(phone || '');
   const [msg, setMsg] = useState(text || `Please find attached ${title || 'the document'}. — Dee Cee Elevators`);
+  const [sent, setSent] = useState(false);
   useEffect(() => { let on = true; getFile().then((f) => on && setFile(f)).catch((e) => { console.error(e); on && setErr('Could not create the file: ' + (e.message || e)); }); return () => { on = false; }; }, []);
-  const canShareFile = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
-  const shareNow = async () => {
-    try { await navigator.share({ files: [file], text: msg, title: fileName }); onClose(); }
-    catch (e) { if (e.name !== 'AbortError') toast('Sharing was blocked — use “Download & open chat” instead', 'err'); }
+  const mobile = isPhoneDevice();
+  const num = waNumber(to);
+  const canShareFile = !!(mobile && file && navigator.canShare && navigator.canShare({ files: [file] }));
+  const copyMsg = async () => { try { await navigator.clipboard.writeText(msg); return true; } catch { return false; } };
+  // Share the PDF alone: with a message added, WhatsApp (iPhone especially) often sends only the text and drops the file
+  const sharePdf = async () => {
+    const copied = await copyMsg();
+    try { await navigator.share({ files: [file] }); setSent(true); toast(copied ? 'Message copied — paste it in the chat if needed' : 'PDF shared'); }
+    catch (e) { if (e.name !== 'AbortError') toast('Sharing was blocked — use “Download PDF” and attach it in the chat', 'err'); }
   };
-  const openChat = () => { saveFile(file); window.open(waUrl(to, msg), '_blank', 'noopener'); toast('PDF saved — attach it in the WhatsApp chat (attachment → Document)'); };
+  const openChat = (app) => {
+    if (!num) return toast('Check the WhatsApp number — it should be a 10-digit mobile number', 'err');
+    window.open(waUrl(num, msg, app), '_blank', 'noopener');
+  };
+  const downloadAndChat = () => { saveFile(file); openChat(); toast('PDF downloaded — in the chat, tap the attachment (clip) → Document and pick it'); };
   return (
     <Modal title="Send on WhatsApp" onClose={onClose} footer={<button className="btn ghost" onClick={onClose}>Close</button>}>
       {err ? <Note tone="red">{err}</Note> : !file ? <div className="row gap"><div className="spinner sm" /> <span className="muted">Preparing PDF…</span></div> : (
         <div className="stack">
           <div className="share-file"><span className="file-ico">PDF</span><div><b>{file.name}</b><div className="muted small">{Math.max(1, Math.round(file.size / 1024))} KB</div></div></div>
-          <Field label="Client WhatsApp number"><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="10-digit mobile number" inputMode="tel" /></Field>
+          <Field label="Client WhatsApp number" hint={to && !num ? '' : num ? '+' + num : ''}><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="10-digit mobile number" inputMode="tel" /></Field>
+          {to && !num && <Note tone="red">This doesn’t look like a mobile number (a landline has no WhatsApp). Type the client’s 10-digit WhatsApp number.</Note>}
+          {!to && <Note tone="amber">No number saved for this client — type it above.</Note>}
           <Field label="Message"><textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
-          {canShareFile && <button className="btn wa-btn wide" onClick={shareNow}><WaIcon /> Send PDF on WhatsApp</button>}
-          <button className={'btn wide ' + (canShareFile ? 'ghost' : 'wa-btn')} onClick={openChat}><WaIcon /> Download &amp; open chat{to ? ' with ' + to : ''}</button>
+          {mobile ? (<>
+            {canShareFile && <button className="btn wa-btn wide" onClick={sharePdf}><WaIcon /> 1. Send the PDF — pick WhatsApp, then the client</button>}
+            <button className={'btn wide ' + (canShareFile ? (sent ? 'wa-btn' : 'ghost') : 'wa-btn')} disabled={!num} onClick={() => (canShareFile ? openChat() : downloadAndChat())}><WaIcon /> {canShareFile ? '2. Send the message to ' : 'Download PDF & open chat with '}{num ? to : 'the client'}</button>
+            <p className="muted small">{canShareFile ? 'Step 1 attaches the PDF itself (WhatsApp shows your chats — search the client’s name or number). Step 2 opens the client’s chat with the message.' : 'The PDF is saved to your phone; in the chat tap the clip → Document to attach it.'}</p>
+          </>) : (<>
+            <button className="btn wa-btn wide" disabled={!num} onClick={downloadAndChat}><WaIcon /> Download PDF &amp; open chat with {num ? to : 'the client'}</button>
+            <button className="btn ghost wide" disabled={!num} onClick={() => { saveFile(file); openChat(true); }}>Use the WhatsApp app on this computer instead</button>
+            <p className="muted small">WhatsApp does not let websites attach a file by themselves. The PDF is downloaded and the client’s chat opens with the message — drag the PDF into the chat, or click the clip → Document.</p>
+          </>)}
           <button className="btn ghost wide" onClick={() => saveFile(file)}>Download PDF only</button>
-          <p className="muted small">{canShareFile ? '“Send PDF on WhatsApp” opens your phone’s share menu with the PDF attached — pick WhatsApp, then the client.' : 'This computer can’t attach files to WhatsApp directly. The PDF is saved and the chat opens with the message — attach it with the attachment button → Document.'}</p>
         </div>
       )}
     </Modal>

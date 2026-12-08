@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.12.1', date: '2026-12-08', title: 'WhatsApp sending fixed',
+    items: [
+      'On phones, “Send the PDF” now shares the PDF on its own — WhatsApp was dropping the file when a message was added; the message goes as a second step to the client’s chat (and is copied, to paste if needed)',
+      'On computers, the client’s chat opens directly in WhatsApp Web instead of WhatsApp’s own page; a button opens the WhatsApp app instead if you use that',
+      'Numbers are cleaned before opening the chat: +91, a leading 0, spaces and dashes are handled, and only the first number is used when two are saved',
+      'A landline or a wrong number now shows a warning instead of opening WhatsApp’s home page',
+    ],
+  },
+  {
     version: '2.12.0', date: '2026-12-08', title: 'Change orders, costs per order, day summary',
     items: [
       'Extra work / change orders on the order: lines and GST, a PDF on the letterhead, send to the client to approve in their app (or mark approved after a call)',
