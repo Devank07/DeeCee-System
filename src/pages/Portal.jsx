@@ -10,7 +10,7 @@ import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
 import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords } from '../utils';
 import { invoiceReceived } from '../payments';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
-import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo } from '../constants';
+import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo, BANKS } from '../constants';
 import { invStatus } from './Billing';
 import ProposalDoc from './ProposalDoc';
 
@@ -475,7 +475,7 @@ function Payments({ company, orders, invoices, payments, requests, setM }) {
     {sent.length > 0 && (
       <section className="p-card">
         <h3 className="p-h">{t("Payment details you sent")}</h3>
-        <ul className="docs">{sent.map((r) => <li key={r.id} className="doc"><div className="grow"><b>{inr(r.amount)}</b> <span className="muted small">{fmtDate(r.date)} · {r.mode}{r.ref ? ' · ' + r.ref : ''}</span>{r.reply && <div className="small">{r.reply}</div>}</div><Badge tone={r.status === 'New' ? 'amber' : 'green'}>{t(r.status === 'New' ? 'Being confirmed' : 'Confirmed')}</Badge></li>)}</ul>
+        <ul className="docs">{sent.map((r) => <li key={r.id} className="doc"><div className="grow"><b>{inr(r.amount)}</b> <span className="muted small">{fmtDate(r.date)} · {r.mode}{r.ref ? ' · ' + r.ref : ''}{r.bank ? ' · ' + r.bank : ''}</span>{r.reply && <div className="small">{r.reply}</div>}</div><Badge tone={r.status === 'New' ? 'amber' : 'green'}>{t(r.status === 'New' ? 'Being confirmed' : 'Confirmed')}</Badge></li>)}</ul>
       </section>
     )}
 
@@ -603,7 +603,7 @@ function PaymentProof({ user, orders, invoices, payments, preset, onClose }) {
     if (num(f.amount) <= 0) return act(async () => { throw new Error('Enter the amount you paid'); });
     if (payRefInfo(f.mode).need && !f.ref.trim() && !images.length) return act(async () => { throw new Error(t(f.mode === 'Cheque' ? 'Add the cheque number or a photo of the cheque' : 'Add the transaction number or a screenshot')); });
     const inv = invoices.find((i) => i.id === f.invoiceId);
-    await act(() => sendReq(user, { type: 'payment', ...projInfo(p), amount: num(f.amount), date: f.date, mode: f.mode, ref: f.ref.trim(), text: f.text.trim(), milestone: f.milestone === '' ? null : Number(f.milestone), invoiceId: inv?.id || null, invoiceNumber: inv?.number || '', images }), 'Sent — our accounts team will confirm it');
+    await act(() => sendReq(user, { type: 'payment', ...projInfo(p), amount: num(f.amount), date: f.date, mode: f.mode, ref: f.ref.trim(), ...(f.mode === 'Cheque' && (f.bank || '').trim() ? { bank: f.bank.trim() } : {}), text: f.text.trim(), milestone: f.milestone === '' ? null : Number(f.milestone), invoiceId: inv?.id || null, invoiceNumber: inv?.number || '', images }), 'Sent — our accounts team will confirm it');
     onClose();
   };
   return (
@@ -616,6 +616,7 @@ function PaymentProof({ user, orders, invoices, payments, preset, onClose }) {
         <Field label={t("Date paid")}><input type="date" {...bind('date')} /></Field>
         <Field label={t("Paid by")}><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
         <Field label={t(payRefInfo(f.mode).label)}><input {...bind('ref')} placeholder={t(payRefInfo(f.mode).hint)} /></Field>
+        {f.mode === 'Cheque' && <Field label={t('Bank of the cheque')}><input {...bind('bank')} list="dc-banks-p" placeholder={t('Bank name printed on the cheque')} /><datalist id="dc-banks-p">{BANKS.map((b) => <option key={b} value={b} />)}</datalist></Field>}
         <Field label={t(f.mode === 'Cash' ? 'Photo of cash receipt (optional)' : f.mode === 'Cheque' ? 'Cheque photo (optional)' : 'Screenshot (optional)')} span={2}><ImagePicker images={images} setImages={setImages} max={2} label="Add" /></Field>
         <Field label={t("Note (optional)")} span={2}><input {...bind('text')} /></Field>
       </div>
@@ -748,7 +749,7 @@ export function Receipt({ pay, company, user, onClose }) {
         <table className="pd-table"><tbody>
           <tr><td>Amount</td><td className="r"><b>{inr(pay.amount)}</b></td></tr>
           <tr><td>In words</td><td className="r">{amountInWords(pay.amount)}</td></tr>
-          <tr><td>Mode</td><td className="r">{pay.mode}{pay.ref ? ' · ' + pay.ref : ''}</td></tr>
+          <tr><td>Mode</td><td className="r">{pay.mode}{pay.ref ? ' · ' + pay.ref : ''}{pay.bank ? ' · ' + pay.bank : ''}</td></tr>
           {pay.projectCode && <tr><td>Order</td><td className="r">{pay.projectCode}</td></tr>}
           {pay.invoiceNumber && <tr><td>Against invoice</td><td className="r">{pay.invoiceNumber}</td></tr>}
         </tbody></table>

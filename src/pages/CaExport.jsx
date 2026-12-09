@@ -74,7 +74,7 @@ export default function CaExport() {
           tax.map(({ i, t }) => [i.number, i.date, i.clientName, i.clientGstin || clientOf(i.clientId).gstin || '', t.pos, t.pos ? stateCode(t.pos) : '', [...new Set((i.items || []).map((x) => x.hsn).filter(Boolean))].join(', '), t.rate, t.taxable, t.cgst, t.sgst, t.igst, t.roundOff, t.total, (i.clientGstin || clientOf(i.clientId).gstin) ? 'B2B' : 'B2C']),
           ['Total', '', `${inv.length} invoices`, '', '', '', '', '', r2(tot.taxable), r2(tot.cgst), r2(tot.sgst), r2(tot.igst), '', r2(tot.total), '']);
         sheet('Receipts', [['Date', 12], ['Party', 32], ['Amount', 15, 1], ['Mode', 20], ['UTR / cheque', 20], ['Against invoice', 16], ['Order', 16]],
-          pays.map((x) => [x.date, x.clientName, num(x.amount), x.mode, x.ref || '', x.invoiceNumber || '', x.projectCode || '']),
+          pays.map((x) => [x.date, x.clientName, num(x.amount), x.mode, [x.ref, x.bank].filter(Boolean).join(' · '), x.invoiceNumber || '', x.projectCode || '']),
           ['Total', `${pays.length} receipts`, pays.reduce((s, x) => s + num(x.amount), 0)]);
         const hsn = {};
         tax.forEach(({ i, t }) => {
@@ -164,7 +164,7 @@ ${lines.join('\n')}
      <VOUCHERTYPENAME>Receipt</VOUCHERTYPENAME>
      <PARTYLEDGERNAME>${xml(x.clientName)}</PARTYLEDGERNAME>
      <PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>
-     <NARRATION>${xml(`${x.mode || ''}${x.ref ? ' ' + x.ref : ''}${x.projectCode ? ' · ' + x.projectCode : ''}`)}</NARRATION>
+     <NARRATION>${xml(`${x.mode || ''}${x.ref ? ' ' + x.ref : ''}${x.bank ? ' ' + x.bank : ''}${x.projectCode ? ' · ' + x.projectCode : ''}`)}</NARRATION>
 ${le(x.clientName, false, num(x.amount), x.invoiceNumber ? { name: x.invoiceNumber, type: 'Agst Ref' } : { name: x.projectCode || 'On Account', type: x.projectCode ? 'Advance' : 'On Account' })}
 ${le(cashLike ? L.cash : L.bank, true, -num(x.amount))}
     </VOUCHER>

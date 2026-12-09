@@ -87,9 +87,11 @@ export const PAY_MODES = ['Bank Transfer / NEFT', 'UPI', 'Cheque', 'Cash', 'Othe
 export const payRefInfo = (mode) => ({
   'Bank Transfer / NEFT': { label: 'UTR no.', hint: 'UTR / reference no. from the bank transfer', need: true },
   UPI: { label: 'UPI transaction ID', hint: 'Transaction / UTR ID shown in your UPI app', need: true },
-  Cheque: { label: 'Cheque no.', hint: 'Cheque number and bank', need: true },
+  Cheque: { label: 'Cheque no.', hint: 'Number printed on the cheque', need: true },
   Cash: { label: 'Received by (optional)', hint: 'Name of the person who took the cash', need: false },
 }[mode] || { label: 'Reference (optional)', hint: 'Any reference number', need: false });
+// banks for the cheque's bank box (type any other)
+export const BANKS = ['State Bank of India', 'Punjab National Bank', 'Bank of Baroda', 'Canara Bank', 'Union Bank of India', 'Bank of India', 'Indian Bank', 'Central Bank of India', 'Indian Overseas Bank', 'UCO Bank', 'Bank of Maharashtra', 'Punjab & Sind Bank', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'IndusInd Bank', 'Yes Bank', 'IDBI Bank', 'IDFC First Bank', 'Federal Bank', 'AU Small Finance Bank', 'Bandhan Bank', 'RBL Bank', 'South Indian Bank', 'Karur Vysya Bank', 'City Union Bank', 'Prathama UP Gramin Bank', 'Aryavart Bank', 'Baroda UP Bank'];
 export const PO_STATUSES = ['Draft', 'Ordered', 'Received', 'Cancelled'];
 export const ITEM_CATEGORIES = ['Machine / Motor', 'Controller', 'Doors', 'Cabin', 'Guide Rails', 'Ropes & Belts', 'Electrical', 'Safety Devices', 'Hardware', 'Spares', 'Other'];
 export const UNITS = ['Nos', 'Set', 'Mtr', 'Kg', 'Ltr', 'Box', 'Roll'];

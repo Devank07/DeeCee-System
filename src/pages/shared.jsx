@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { autoTicket } from './Team';
 import { useCol, Modal, Field, Select, useForm, act, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, queryOnce, nextNumber, postActivity, getOne, inc, me } from '../data';
-import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin, payRefInfo } from '../constants';
+import { VISIT_TYPES, PAY_MODES, STATE_NAMES, stateFromGstin, payRefInfo, BANKS } from '../constants';
 import { looksSame, invoiceReceived, livePay } from '../payments';
 import { today, addDays, calcTotals, num, inr, sum, fmtDate } from '../utils';
 import { milestoneStatus } from '../workflow';
@@ -125,6 +125,7 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
   const save = async () => {
     const amt = num(f.amount);
     if (amt <= 0) return act(async () => { throw new Error('Enter the amount received'); });
+    if (f.mode === 'Cheque' && (!String(f.ref || '').trim() || !String(f.bank || '').trim())) return act(async () => { throw new Error('Enter the cheque number and the bank name'); });
     if (risky && !sure) return act(async () => { throw new Error('Please check the warning in red and tick the box if this payment is correct'); });
     const ms = f.milestone === '' || f.milestone == null ? null : Number(f.milestone);
     const invId = invoice?.id || (ms != null ? msList[ms]?.invoiceId : null) || null;
@@ -133,7 +134,7 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
       const invNo = invoice?.number || (invId ? (await getOne('invoices', invId))?.number : '') || '';
       await addDoc('payments', {
         projectId: proj?.id || null, projectCode: proj?.code || '', milestone: ms, invoiceId: invId, invoiceNumber: invNo,
-        clientId: proj?.clientId || invoice?.clientId, clientName: proj?.clientName || invoice?.clientName, amount: amt, date: f.date, mode: f.mode, ref: f.ref,
+        clientId: proj?.clientId || invoice?.clientId, clientName: proj?.clientName || invoice?.clientName, amount: amt, date: f.date, mode: f.mode, ref: f.ref, ...(f.mode === 'Cheque' ? { bank: String(f.bank || '').trim() } : {}),
       }, invNo || proj?.code || '');
       if (invId) await updateDoc('invoices', invId, { paid: inc(amt) }, invNo);
       if (onSaved) await onSaved();
@@ -161,10 +162,11 @@ export function PaymentForm({ project, invoice, milestone: initialMs, confirmAdv
         <Field label="Date"><input type="date" {...bind('date')} /></Field>
         <Field label="Mode"><Select options={PAY_MODES} placeholder={false} {...bind('mode')} /></Field>
         <Field label={f.mode === 'Cash' ? 'Receipt no. (optional)' : payRefInfo(f.mode).label.replace(' (optional)', '') + (payRefInfo(f.mode).need ? '' : ' (optional)')}><input {...bind('ref')} placeholder={f.mode === 'Cash' ? 'Cash receipt number, if any' : payRefInfo(f.mode).hint} /></Field>
+        {f.mode === 'Cheque' && <Field label="Bank of the cheque *"><input {...bind('bank')} list="dc-banks" placeholder="Bank name printed on the cheque" /><datalist id="dc-banks">{BANKS.map((b) => <option key={b} value={b} />)}</datalist></Field>}
       </div>
       {risky && (
         <div className="note red pay-warn">
-          {dup && <p><b>Already recorded?</b> {inr(dup.amount)} on {fmtDate(dup.date)} by {dup.mode}{dup.ref ? ' · ' + dup.ref : ''} is already entered for this {project ? 'order' : 'client'}. Don't enter the same money twice.</p>}
+          {dup && <p><b>Already recorded?</b> {inr(dup.amount)} on {fmtDate(dup.date)} by {dup.mode}{dup.ref ? ' · ' + dup.ref : ''}{dup.bank ? ' · ' + dup.bank : ''} is already entered for this {project ? 'order' : 'client'}. Don't enter the same money twice.</p>}
           {overOrder && <p><b>More than the order value.</b> Order value {inr(orderValue)}, already received {inr(receivedSoFar)} — this would make it {inr(receivedSoFar + amtNow)}.</p>}
           {overInv && <p><b>More than this invoice's balance</b> ({inr(invBal)}).</p>}
           <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I have checked — this is a new, separate payment and the amount is correct</label>
@@ -218,7 +220,7 @@ export function DeletePayment({ payment: pay, onClose }) {
   return (
     <Modal title="Delete this payment?" onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Keep it</button><button className="btn danger-btn" disabled={proj === undefined} onClick={save}>Delete payment</button></>}>
-      <p><b>{inr(pay.amount)}</b> from {pay.clientName || '—'} on {fmtDate(pay.date)} · {pay.mode}{pay.ref ? ' · ' + pay.ref : ''}{pay.invoiceNumber ? ' · invoice ' + pay.invoiceNumber : ''}</p>
+      <p><b>{inr(pay.amount)}</b> from {pay.clientName || '—'} on {fmtDate(pay.date)} · {pay.mode}{pay.ref ? ' · ' + pay.ref : ''}{pay.bank ? ' · ' + pay.bank : ''}{pay.invoiceNumber ? ' · invoice ' + pay.invoiceNumber : ''}</p>
       <p className="muted">It is removed from all totals{pay.invoiceId ? ' and the invoice balance goes back up' : ''}. The deletion is kept in the Audit log.</p>
       {proj?.advance?.confirmed && (
         <label className="check strong"><input type="checkbox" checked={undoAdv} onChange={(e) => setUndoAdv(e.target.checked)} /> Also mark the advance as <b>not received</b> for {proj.code || proj.clientName}{others ? ` (${others} other payment${others > 1 ? 's' : ''} remain on this order)` : ''}</label>
@@ -279,7 +281,7 @@ export function RevokePayment({ payment: pay, onClose, defaultReason = 'Cheque b
   return (
     <Modal title="Revoke this payment?" onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Keep it</button><button className="btn danger-btn" disabled={proj === undefined} onClick={save}>Revoke payment</button></>}>
-      <p><b>{inr(pay.amount)}</b> from {pay.clientName || '—'} on {fmtDate(pay.date)} · {pay.mode}{pay.ref ? ' · ' + pay.ref : ''}</p>
+      <p><b>{inr(pay.amount)}</b> from {pay.clientName || '—'} on {fmtDate(pay.date)} · {pay.mode}{pay.ref ? ' · ' + pay.ref : ''}{pay.bank ? ' · ' + pay.bank : ''}</p>
       <p className="muted small">The entry stays in the records marked <b>REVERSED</b> with the reason, but no longer counts as received anywhere{pay.invoiceId ? ' — the invoice balance goes back up' : ''}. The client sees a note in their portal. Use <b>Delete</b> instead for a test or wrong entry.</p>
       <Field label="Reason"><Select options={['Cheque bounced', 'Transfer failed / returned', 'Entered twice', 'Refunded to client', 'Other']} placeholder={false} value={['Cheque bounced', 'Transfer failed / returned', 'Entered twice', 'Refunded to client', 'Other'].includes(reason) ? reason : 'Other'} onChange={(e) => setReason(e.target.value === 'Other' ? '' : e.target.value)} /></Field>
       {!['Cheque bounced', 'Transfer failed / returned', 'Entered twice', 'Refunded to client'].includes(reason) && <Field label="Other reason"><input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>}

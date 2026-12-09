@@ -2,6 +2,14 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.16.2', date: '2026-12-09', title: 'Bank name for cheques',
+    items: [
+      'Recording a cheque payment now asks for the bank of the cheque along with the cheque number (pick from the list or type); both are required',
+      'Clients sending cheque details from the portal can add the bank too',
+      'The bank shows with the cheque number on the order, payments list, receipts, payment checks and the CA / Tally export',
+    ],
+  },
+  {
     version: '2.16.1', date: '2026-12-09', title: 'Lists use the full page again',
     items: ['Fixed: since v2.15.0 every list (Enquiries, Orders, Clients, Billing…) was cut to half the screen with its own scroll bar; lists now run to the bottom of the page again'],
   },

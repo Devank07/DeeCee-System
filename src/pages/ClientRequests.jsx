@@ -18,7 +18,7 @@ export const REQ_TYPES = {
 
 export function reqSummary(r) {
   if (r.type === 'quote') return `Accepted ${r.refNo || 'the quotation'}${r.amount ? ' — ' + inr(r.amount) : ''}${r.poNo ? ' · PO ' + r.poNo : ''}${r.acceptedBy ? ' · by ' + r.acceptedBy : ''}`;
-  if (r.type === 'payment') return `Paid ${inr(r.amount)} on ${fmtDate(r.date)} by ${r.mode}${r.ref ? (r.mode === 'Cash' ? ' · given to ' : ' · Ref ') + r.ref : ''}${r.invoiceNumber ? ' · against ' + r.invoiceNumber : ''}`;
+  if (r.type === 'payment') return `Paid ${inr(r.amount)} on ${fmtDate(r.date)} by ${r.mode}${r.ref ? (r.mode === 'Cash' ? ' · given to ' : ' · Ref ') + r.ref : ''}${r.bank ? ' · ' + r.bank : ''}${r.invoiceNumber ? ' · against ' + r.invoiceNumber : ''}`;
   if (r.type === 'drawing') return `${r.decision} — ${r.fileTitle || 'drawing'}${r.rev != null ? ' (Rev ' + r.rev + ')' : ''}`;
   if (r.type === 'site') return `Site is ready (${Object.values(r.checks || {}).filter(Boolean).length} checklist items ticked)`;
   if (r.type === 'amc') return `Wants to renew AMC ${r.amcNumber || ''}`;

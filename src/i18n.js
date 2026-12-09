@@ -5,6 +5,9 @@ export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang',
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {
+  'Bank of the cheque': 'चेक किस बैंक का है',
+  'Bank name printed on the cheque': 'चेक पर छपा बैंक का नाम',
+  'Number printed on the cheque': 'चेक पर छपा नंबर',
   'AMC till': 'AMC तक',
   'Add part': 'पार्ट जोड़ें',
   'Chargeable — to invoice': 'चार्ज होगा — बिल बनाना है',

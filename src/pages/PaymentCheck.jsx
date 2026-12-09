@@ -34,7 +34,7 @@ export default function PaymentCheck({ canWrite, admin }) {
   const PayLine = ({ x, p, flag }) => (
     <li className="pc-pay">
       <div className="grow">
-        <b>{inr(x.amount)}</b> · {fmtDate(x.date)} · {x.mode}{x.ref ? ' · ' + x.ref : ''}
+        <b>{inr(x.amount)}</b> · {fmtDate(x.date)} · {x.mode}{x.ref ? ' · ' + x.ref : ''}{x.bank ? ' · ' + x.bank : ''}
         <div className="muted small">{[msName(x, p), x.invoiceNumber, x.createdByName ? 'entered by ' + x.createdByName : ''].filter(Boolean).join(' · ')}</div>
       </div>
       {flag && <Badge tone="red">{flag}</Badge>}

@@ -163,7 +163,7 @@ export function ClientTab({ id, user }) {
       <ContactSync projects={[p]} />
       <ProjectRequests p={p} user={user}
         onConfirmOrder={(r) => setModal({ t: 'confirm', req: r })}
-        onRecordPayment={(r) => setModal({ t: 'pay', milestone: r.milestone ?? undefined, confirmAdvance: r.milestone === 0 && !adv ? true : undefined, prefill: { amount: r.amount, date: r.date, mode: r.mode, ref: r.ref }, req: r })}
+        onRecordPayment={(r) => setModal({ t: 'pay', milestone: r.milestone ?? undefined, confirmAdvance: r.milestone === 0 && !adv ? true : undefined, prefill: { amount: r.amount, date: r.date, mode: r.mode, ref: r.ref, bank: r.bank || '' }, req: r })}
         onApproveDrawing={(r) => act(async () => {
           await updateDoc('projects', p.id, { drawing: { ...p.drawing, status: 'Approved', approvedAt: Date.now() } }, p.code);
           await postActivity({ projectId: p.id, clientId: p.clientId, text: `Drawing Rev ${r.rev ?? p.drawing?.rev ?? 0} approved by client. Thank you!`, visibleToClient: true, teamId: p.teamId || null, kind: 'drawing' });
@@ -228,7 +228,7 @@ export function ClientTab({ id, user }) {
                 <details className="small" style={{ marginTop: 8 }}>
                   <summary className="muted">Payments received ({payments.length}){payList.length > payments.length ? ` · ${payList.length - payments.length} reversed` : ''}{can(user, 'accounts') ? ' — revoke or delete an entry' : ''}</summary>
                   <ul className="list">{[...payList].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => (
-                    <li key={x.id}><span>{fmtDate(x.date)} · {x.mode}{x.ref ? ' · ' + x.ref : ''}{x.invoiceNumber ? ' · ' + x.invoiceNumber : ''}{x.status === 'Reversed' && <> · <Badge tone="red">Reversed</Badge> {x.reversedReason}</>}</span>
+                    <li key={x.id}><span>{fmtDate(x.date)} · {x.mode}{x.ref ? ' · ' + x.ref : ''}{x.bank ? ' · ' + x.bank : ''}{x.invoiceNumber ? ' · ' + x.invoiceNumber : ''}{x.status === 'Reversed' && <> · <Badge tone="red">Reversed</Badge> {x.reversedReason}</>}</span>
                       <span className="nowrap">{x.status === 'Reversed' ? <s className="muted">{inr(x.amount)}</s> : <b>{inr(x.amount)}</b>}
                         {can(user, 'accounts') && x.status !== 'Reversed' && <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setModal({ t: 'revpay', pay: x })}>Revoke</button>}
                         {isAdminU(user) && <button className="btn ghost sm danger" style={{ marginLeft: 4 }} onClick={() => setModal({ t: 'delpay', pay: x })}>Delete</button>}</span></li>
