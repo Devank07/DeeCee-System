@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { addDoc, updateDoc, setDoc, getOne, nextSerial, me } from '../data';
+import { addDoc, addQuiet, updateDoc, setDoc, getOne, nextSerial, nextNumber, me, audit } from '../data';
 import { useCol, useDoc, Card, Modal, Field, Select, useForm, act, go, Badge, DataTable, Empty, PrintFrame, useSettings, logoUrl, Note } from '../ui';
 import { Icon } from '../icons';
-import { fmtDate, fmtDateTime, today, daysUntil, addrLine } from '../utils';
+import { fmtDate, fmtDateTime, today, daysUntil, addrLine, addDays, addMonths, cleanPhone, num } from '../utils';
 import { ComplaintForm } from './Service';
 import { TaskList } from './Team';
 
@@ -25,14 +25,19 @@ export function LiftRegister({ user, openId }) {
   const amcs = useCol('amcs');
   const openC = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]]);
   const [form, setForm] = useState(null);
+  const [imp, setImp] = useState(false);
+  const [print, setPrint] = useState(false);
   const cur = lifts.find((l) => l.id === openId);
-  const amcOf = (l) => amcs.find((a) => a.status === 'Active' && daysUntil(a.end) >= 0 && (a.projectId ? a.projectId === l.projectId : a.clientId === l.clientId));
+  const live = (a) => a.status === 'Active' && daysUntil(a.end) >= 0;
+  const amcOf = (l) => amcs.find((a) => live(a) && (a.liftIds || []).includes(l.id)) || amcs.find((a) => live(a) && !(a.liftIds || []).length && (a.projectId ? a.projectId === l.projectId : a.clientId === l.clientId));
   const rows = lifts;
   return (
     <>
       {reports.length > 0 && <QrReports rows={reports} lifts={lifts} />}
       <div className="chips">
         <span className="spacer" />
+        <button className="btn ghost" onClick={() => setImp(true)}>Import from Excel</button>
+        {lifts.length > 0 && <button className="btn ghost" onClick={() => setPrint(true)}>Print stickers</button>}
         <button className="btn" onClick={() => setForm({})}>+ Add lift</button>
       </div>
       <Card pad={false}>
@@ -50,6 +55,8 @@ export function LiftRegister({ user, openId }) {
         />
       </Card>
       {form && <LiftForm initial={form} onClose={() => setForm(null)} />}
+      {imp && <LiftImport lifts={lifts} onClose={() => setImp(false)} />}
+      {print && <PrintPick lifts={lifts} onClose={() => setPrint(false)} />}
       {cur && <LiftView l={cur} user={user} amc={amcOf(cur)} onClose={() => go('service/lifts')} onEdit={() => setForm(cur)} />}
     </>
   );
@@ -156,7 +163,7 @@ function LiftView({ l, user, amc, onClose, onEdit }) {
           <dt>Lift</dt><dd>{[l.type, l.capacity, l.stops, l.drive].filter(Boolean).join(' · ') || '—'}</dd>
           <dt>Handed over</dt><dd>{l.installDate ? fmtDate(l.installDate) : '—'}</dd>
           <dt>Licence</dt><dd>{l.licenceNo || '—'}</dd>
-          <dt>AMC</dt><dd>{amc ? <>Active till <b>{fmtDate(amc.end)}</b></> : <span className="danger-text">No active AMC</span>}</dd>
+          <dt>AMC</dt><dd>{amc ? <><a href={'#/service/amc/' + amc.id}>{amc.number}</a> · {amc.type} · active till <b>{fmtDate(amc.end)}</b></> : <span className="danger-text">No active AMC</span>}</dd>
         </dl>
         {qr && <a className="lift-qr" href={liftUrl(l.tag)} target="_blank" rel="noreferrer" title="Open the page the QR shows"><img src={qr} alt="QR code" /><span className="muted small">Scan to report</span></a>}
       </div>
@@ -257,5 +264,169 @@ export function LiftPublic({ tag }) {
         </>)}
       </div>
     </div>
+  );
+}
+
+/* ================= IMPORT LIFTS FROM EXCEL =================
+   One row per lift. Clients are matched by phone, then by name (new ones are created).
+   Rows of the same client with the same AMC dates become one AMC covering those lifts. */
+const COLS = [
+  ['client', 'Client name', true], ['phone', 'Phone'], ['address', 'Site address'], ['city', 'City'], ['name', 'Lift name'], ['type', 'Type'], ['capacity', 'Capacity'],
+  ['stops', 'Floors / stops'], ['drive', 'Drive / machine'], ['installDate', 'Handover date'], ['licenceNo', 'Licence no.'], ['amcType', 'AMC type'], ['amcStart', 'AMC start'],
+  ['amcEnd', 'AMC end'], ['amcValue', 'AMC value per year'], ['visits', 'Visits per year'], ['notes', 'Notes'],
+];
+const DATE_COLS = new Set(['installDate', 'amcStart', 'amcEnd']);
+const ymdOf = (v) => {
+  if (v == null || v === '') return '';
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+  const t2 = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t2); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/.exec(t2); if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+};
+const cellVal = (c) => { const v = c?.value; if (v && typeof v === 'object' && !(v instanceof Date)) return v.result ?? v.text ?? (v.richText ? v.richText.map((r) => r.text).join('') : ''); return v; };
+const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+async function templateFile() {
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Lifts');
+  ws.addRow(COLS.map((c) => c[1] + (c[2] ? ' *' : '')));
+  ws.addRow(['Sharma Residency', '9876543210', 'Plot 12, Civil Lines', 'Agra', 'Lift A', 'Passenger', '6 persons', 'G+4', 'MRL gearless', '2024-03-15', 'UP/AG/123', 'Comprehensive', '2026-04-01', '2027-03-31', 36000, 12, 'Controller: Monarch']);
+  ws.addRow(['Sharma Residency', '9876543210', 'Plot 12, Civil Lines', 'Agra', 'Lift B', 'Passenger', '8 persons', 'G+4', 'MRL gearless', '2024-03-15', '', 'Comprehensive', '2026-04-01', '2027-03-31', 36000, 12, '']);
+  ws.getRow(1).font = { bold: true };
+  ws.columns.forEach((c) => { c.width = 18; });
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'Lift register template.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function LiftImport({ lifts, onClose }) {
+  const company = useSettings();
+  const clients = useCol('clients');
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
+  const [done, setDone] = useState(null);
+  const read = async (file) => {
+    setErr(''); setRows(null);
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await file.arrayBuffer());
+      const ws = wb.worksheets[0];
+      // find the header row (within the first 5 rows) and map columns by their names
+      let head = null, map = {};
+      for (let r = 1; r <= Math.min(5, ws.rowCount) && !head; r++) {
+        const m = {};
+        ws.getRow(r).eachCell((c, i) => { const n = norm(cellVal(c)); const hit = COLS.find(([, label]) => norm(label) === n || n.startsWith(norm(label))); if (hit) m[hit[0]] = i; });
+        if (m.client) { head = r; map = m; }
+      }
+      if (!head) throw new Error('Could not find the header row — the first row must have the column names from the template (at least “Client name”).');
+      const out = [];
+      for (let r = head + 1; r <= ws.rowCount; r++) {
+        const row = ws.getRow(r); const rec = { row: r };
+        COLS.forEach(([k]) => { const v = map[k] ? cellVal(row.getCell(map[k])) : ''; rec[k] = DATE_COLS.has(k) ? ymdOf(v) : v == null ? '' : String(v).trim(); });
+        if (!rec.client) continue;
+        out.push(rec);
+      }
+      if (!out.length) throw new Error('No rows with a client name found.');
+      setRows(out);
+    } catch (e) { setErr(e.message || String(e)); }
+  };
+  // what will happen to each row
+  const plan = (rows || []).map((r) => {
+    const ph = cleanPhone(r.phone).slice(-10);
+    const c = (ph.length === 10 && clients.find((x) => cleanPhone(x.phone).slice(-10) === ph)) || clients.find((x) => norm(x.name) === norm(r.client));
+    const dupe = c && lifts.find((l) => l.clientId === c.id && norm(l.name) === norm(r.name) && norm(l.address) === norm(r.address));
+    const amc = r.amcEnd ? (r.amcStart || addDays(addMonths(r.amcEnd, -12), 1)) : '';
+    return { ...r, client: r.client, clientObj: c || null, dupe, amcFrom: amc, problem: r.amcEnd && r.amcStart && r.amcStart > r.amcEnd ? 'AMC start is after AMC end' : '' };
+  });
+  const go1 = async () => {
+    setBusy('Starting…');
+    const made = { clients: 0, lifts: 0, amcs: 0, skipped: 0 };
+    const newClients = {}; const amcGroups = {};
+    try {
+      for (const [i, r] of plan.entries()) {
+        setBusy(`Row ${i + 1} of ${plan.length}…`);
+        if (r.dupe || r.problem) { made.skipped++; continue; }
+        let cid = r.clientObj?.id, cname = r.clientObj?.name || r.client;
+        const key = norm(r.client) + '|' + cleanPhone(r.phone).slice(-10);
+        if (!cid && newClients[key]) cid = newClients[key];
+        if (!cid) {
+          cid = await addQuiet('clients', { name: r.client, phone: r.phone, address: r.address, city: r.city, type: 'Residential', source: 'Lift register import' });
+          newClients[key] = cid; made.clients++;
+        }
+        const code = 'DCL-' + String(await nextSerial('LIFTNO', 1)).padStart(4, '0');
+        const tag = token();
+        const data = { clientId: cid, clientName: cname, name: r.name, address: r.address, city: r.city, type: r.type, capacity: r.capacity, stops: r.stops, drive: r.drive, installDate: r.installDate, licenceNo: r.licenceNo, notes: r.notes, code, tag, active: true, imported: true };
+        const lid = await addQuiet('lifts', data);
+        await setDoc('liftTags', tag, publicTag({ ...data, id: lid }, company), false);
+        made.lifts++;
+        if (r.amcEnd) {
+          const gk = cid + '|' + r.amcFrom + '|' + r.amcEnd;
+          (amcGroups[gk] ||= { clientId: cid, clientName: cname, siteAddress: addrLine(r.address, r.city), start: r.amcFrom, end: r.amcEnd, type: r.amcType || 'Comprehensive', value: num(r.amcValue), visitsPerYear: num(r.visits) || 12, liftIds: [], liftCodes: [] });
+          amcGroups[gk].liftIds.push(lid); amcGroups[gk].liftCodes.push(code);
+          if (num(r.amcValue) > amcGroups[gk].value) amcGroups[gk].value = num(r.amcValue);
+        }
+      }
+      for (const g of Object.values(amcGroups)) {
+        setBusy('Making AMC contracts…');
+        const number = await nextNumber('AMC');
+        await addQuiet('amcs', { ...g, number, lifts: g.liftIds.length, billing: 'Yearly', status: 'Active', imported: true });
+        made.amcs++;
+      }
+      await audit('Imported', 'lifts', null, `${made.lifts} lifts, ${made.clients} new clients, ${made.amcs} AMCs from Excel`);
+      setDone(made);
+    } catch (e) { setErr('Stopped at an error: ' + (e.message || e) + '. Rows done so far are saved; import the file again — done lifts are skipped.'); }
+    setBusy('');
+  };
+  return (
+    <Modal title="Import lifts from Excel" onClose={busy ? () => {} : onClose} wide footer={<>
+      <button className="btn ghost" onClick={templateFile}>Download template</button>
+      <span className="spacer" />
+      <button className="btn ghost" disabled={!!busy} onClick={onClose}>{done ? 'Close' : 'Cancel'}</button>
+      {rows && !done && <button className="btn" disabled={!!busy || !plan.some((r) => !r.dupe && !r.problem)} onClick={go1}>{busy || `Import ${plan.filter((r) => !r.dupe && !r.problem).length} lifts`}</button>}
+    </>}>
+      {done ? <Note tone="green"><b>Done.</b> {done.lifts} lifts added{done.clients ? `, ${done.clients} new clients` : ''}{done.amcs ? `, ${done.amcs} AMC contracts` : ''}{done.skipped ? ` · ${done.skipped} rows skipped (already in the register or with a problem)` : ''}. Print their QR stickers from each lift, or from the client tab.</Note> : (<>
+        <p className="muted small">One row per lift. Use the template’s column names in the first row; only <b>Client name</b> is required. Clients are matched by phone, then name — new ones are created. Rows with AMC dates become AMC contracts (lifts of the same client with the same AMC dates share one contract). Importing the same file again skips lifts already in the register.</p>
+        <label className="btn ghost file-pick"><Icon k="clip" /> Choose Excel file (.xlsx)<input type="file" accept=".xlsx" hidden onChange={(e) => e.target.files[0] && read(e.target.files[0])} /></label>
+        {err && <Note tone="red">{err}</Note>}
+        {rows && (
+          <div className="table-wrap mt"><table className="mini-table imp-table"><thead><tr><th>Row</th><th>Client</th><th>Lift</th><th>Site</th><th>AMC</th><th /></tr></thead><tbody>
+            {plan.map((r) => (
+              <tr key={r.row} className={r.dupe || r.problem ? 'muted' : ''}>
+                <td>{r.row}</td>
+                <td>{r.client}{r.clientObj ? <div className="small muted">existing · {r.clientObj.clientNo || ''}</div> : <div className="small ok-text">new client</div>}</td>
+                <td>{r.name || '—'}<div className="small muted">{[r.type, r.capacity, r.stops].filter(Boolean).join(' · ')}</div></td>
+                <td className="small">{addrLine(r.address, r.city) || '—'}</td>
+                <td className="small">{r.amcEnd ? `${fmtDate(r.amcFrom)} – ${fmtDate(r.amcEnd)}` : '—'}</td>
+                <td className="small">{r.dupe ? <span className="muted">already in register ({r.dupe.code})</span> : r.problem ? <span className="danger-text">{r.problem}</span> : ''}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        )}
+      </>)}
+    </Modal>
+  );
+}
+
+/* Print many stickers at once: by client, or everything added recently */
+function PrintPick({ lifts, onClose }) {
+  const [by, setBy] = useState('recent');
+  const [cid, setCid] = useState('');
+  const [go2, setGo2] = useState(false);
+  const clients = [...new Map(lifts.map((l) => [l.clientId, l.clientName])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const cut = Date.now() - 7 * 86400000;
+  const pick = by === 'recent' ? lifts.filter((l) => (l.createdAt || 0) >= cut) : by === 'client' ? lifts.filter((l) => l.clientId === cid) : lifts;
+  if (go2) return <QrSticker lifts={[...pick].sort((a, b) => a.code.localeCompare(b.code))} onClose={onClose} />;
+  return (
+    <Modal title="Print QR stickers" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" disabled={!pick.length} onClick={() => setGo2(true)}>Print {pick.length} sticker{pick.length === 1 ? '' : 's'}</button></>}>
+      <div className="chips">{[['recent', 'Added in the last 7 days'], ['client', 'One client'], ['all', 'All lifts']].map(([k, n]) => <button key={k} className={'chip' + (by === k ? ' on' : '')} onClick={() => setBy(k)}>{n}</button>)}</div>
+      {by === 'client' && <Field label="Client"><Select options={clients.map(([value, label]) => ({ value, label }))} value={cid} onChange={(e) => setCid(e.target.value)} /></Field>}
+      <p className="muted small">Two stickers fit across an A4 sheet. Print on sticker paper, or print and laminate.</p>
+    </Modal>
   );
 }

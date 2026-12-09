@@ -232,7 +232,7 @@ export const subscribeDoc = (col, id, cb) => B.subscribeDoc(col, id, cb);
 export const queryOnce = (col, filters, opts) => B.query(col, filters || [], opts);
 export const getOne = (col, id) => B.getOne(col, id);
 
-function audit(action, col, docId, label) {
+export function audit(action, col, docId, label) {
   const u = me();
   if (!u || isClientU(u) || col === 'audit') return;
   B.add('audit', { at: Date.now(), uid: u.id, name: u.name || u.email, role: rolesOf(u).join(','), action, col, docId, label: label || '' }).catch(() => {});

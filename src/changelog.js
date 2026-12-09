@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.15.0', date: '2026-12-09', title: 'Lift register: import from Excel, AMCs per lift, visit tickets',
+    items: [
+      'Service → Lift register → Import from Excel: one row per lift (download the template). Clients are matched by phone or name, new ones are created, and rows with AMC dates become AMC contracts covering those lifts. Importing again skips lifts already there',
+      'Print stickers for many lifts at once: added in the last 7 days, one client, or all',
+      'AMC contracts list the lifts they cover; each lift shows its AMC (with a link)',
+      'AMC → Visit tickets: a Service visit ticket for each lift every month (or every 2, 3… months from visits per year) until the AMC ends — with checklist, photo and client signature',
+      'Repeating tickets can now repeat every few months and stop on an end date',
+    ],
+  },
+  {
     version: '2.14.0', date: '2026-12-09', title: 'Faster, and fewer database reads',
     items: [
       'Going back to a page you opened in the last few minutes is instant — lists stay in memory and are shared between screens instead of being read again',

@@ -1414,3 +1414,5 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .cal-tkt.done { opacity: .55; text-decoration: line-through; }
 @media (max-width: 760px) { .tk-filters .search { max-width: none; } .wl-act > span:first-child { width: 100%; } }
 .tk-quick .qbtn { flex: 0 0 auto; width: auto; min-height: 0; }
+.imp-table td { vertical-align: top; }
+.table-wrap { overflow-x: auto; max-height: 50vh; }

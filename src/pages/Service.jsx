@@ -1,11 +1,11 @@
 import { ClientNo, Phone } from '../clientRef';
 import { LiftRegister } from './Lifts';
-import { TaskForm, LinkedTickets, ticketTypesOf } from './Team';
+import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings } from '../ui';
-import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne } from '../data';
+import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne, me } from '../data';
 import { COMPLAINT_STATUSES, PRIORITIES, AMC_TYPES, AMC_CHECKLIST } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine } from '../utils';
 import { VisitForm, InvoiceForm, teamOptions } from './shared';
@@ -208,6 +208,13 @@ function AmcForm({ initial = {}, onClose }) {
   const clients = useCol('clients');
   const start = initial.start || today();
   const { f, setF, bind } = useForm({ type: 'Comprehensive', lifts: 1, visitsPerYear: 12, value: '', start, end: addDays(addMonths(start, 12), -1), status: 'Active', ...initial });
+  const cLifts = useCol('lifts', [['clientId', '==', f.clientId || '_']], !!f.clientId);
+  const toggleLift = (l) => setF((p) => {
+    const ids = new Set(p.liftIds || []);
+    ids.has(l.id) ? ids.delete(l.id) : ids.add(l.id);
+    const pick = cLifts.filter((x) => ids.has(x.id));
+    return { ...p, liftIds: [...ids], liftCodes: pick.map((x) => x.code), lifts: pick.length || p.lifts };
+  });
   const save = async () => {
     if (!f.clientId || !f.start || !f.end) return act(async () => { throw new Error('Client and period are required'); });
     const c = clients.find((x) => x.id === f.clientId);
@@ -228,6 +235,9 @@ function AmcForm({ initial = {}, onClose }) {
         <Field label="Client *" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} {...bind('clientId')} /></Field>
         <Field label="Site address" span={2}><input {...bind('siteAddress')} /></Field>
         <Field label="Type"><Select options={AMC_TYPES} placeholder={false} {...bind('type')} /></Field>
+        {cLifts.length > 0 ? <Field label="Lifts covered" span={2} hint="From the lift register — each lift's history then shows this AMC">
+          <div className="chips">{cLifts.map((l) => <label key={l.id} className={'chip' + ((f.liftIds || []).includes(l.id) ? ' on' : '')}><input type="checkbox" hidden checked={(f.liftIds || []).includes(l.id)} onChange={() => toggleLift(l)} />{l.code}{l.name ? ' · ' + l.name : ''}</label>)}</div>
+        </Field> : null}
         <Field label="No. of lifts"><input type="number" {...bind('lifts', 'number')} /></Field>
         <Field label="Start"><input type="date" value={f.start} onChange={(e) => setF((p) => ({ ...p, start: e.target.value, end: addDays(addMonths(e.target.value, 12), -1) }))} /></Field>
         <Field label="End"><input type="date" {...bind('end')} /></Field>
@@ -241,12 +251,55 @@ function AmcForm({ initial = {}, onClose }) {
   );
 }
 
+/* Preventive visits as repeating tickets: one per lift, every 12/visits-per-year months, until the AMC ends */
+export async function makeAmcVisitTickets(a, staff, firstDate, user, liftsList) {
+  const per = Math.max(1, Math.round(12 / (Number(a.visitsPerYear) || 12)));
+  const lifts = liftsList.length ? liftsList : [{ id: null, code: '', name: '' }];
+  const company = (await getOne('settings', 'company')) || {};
+  const ty = ticketTypesOf({ ...company, ticketTypes: company.ticketTypes || undefined }).find((z) => z.name === 'Service visit');
+  for (const l of lifts) {
+    await addDoc('taskRepeats', {
+      type: 'Service visit', title: `AMC visit${l.code ? ' ' + l.code : ''} — ${a.clientName}`, notes: `AMC ${a.number} (${a.type}). Preventive maintenance${l.name ? ' of ' + l.name : ''}.`,
+      clientId: a.clientId, clientName: a.clientName, address: a.siteAddress || '', phone: a.contactPhone || '', amcId: a.id, liftId: l.id, projectId: a.projectId || null,
+      assigneeStaffId: staff.id, assigneeName: staff.name, priority: 'Normal', checklist: (ty?.steps || []).map((t2) => ({ t: t2, done: false })), needPhoto: !!ty?.photo, needSign: !!ty?.sign,
+      every: 'months', months: per, startDate: firstDate, lastDate: addDays(firstDate, -1), endDate: a.end, active: true, byUid: user?.id || '', byName: user?.name || '',
+    }, `AMC visits ${a.number}`);
+  }
+  return lifts.length;
+}
+function AmcVisitTickets({ a, client, existing, onClose }) {
+  const staff = useCol('staff').filter((x) => x.active !== false);
+  const lifts = useCol('lifts', [['clientId', '==', a.clientId]]);
+  const covered = a.liftIds?.length ? lifts.filter((l) => a.liftIds.includes(l.id)) : lifts;
+  const first = a.start > today() ? a.start : today();
+  const [sid, setSid] = useState('');
+  const [date, setDate] = useState(addDays(first, 7));
+  const per = Math.max(1, Math.round(12 / (Number(a.visitsPerYear) || 12)));
+  const save = () => act(async () => {
+    const s = staff.find((x) => x.id === sid);
+    if (!s) throw new Error('Choose who does the visits');
+    if (existing.some((r) => r.active !== false)) throw new Error('Visit tickets are already set up — stop them first to change');
+    await makeAmcVisitTickets({ ...a, contactPhone: client.phone || '' }, s, date, me(), covered);
+  }, 'Visit tickets set up — a ticket is made on each visit date').then(onClose);
+  return (
+    <Modal title={'Visit tickets — ' + a.number} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Set up</button></>}>
+      <p className="muted small">A “Service visit” ticket (with its checklist, photo and client signature) is made {per === 1 ? 'every month' : `every ${per} months`} for {covered.length ? `each of the ${covered.length} lift(s): ${covered.map((l) => l.code).join(', ')}` : 'this AMC'}, until {fmtDate(a.end)}. Use this instead of “Generate PM schedule” if your service team works from tickets.</p>
+      <div className="form-grid">
+        <Field label="Who does the visits *"><Select options={staff.map((x) => ({ value: x.id, label: x.name + (x.designation ? ' · ' + x.designation : '') }))} value={sid} onChange={(e) => setSid(e.target.value)} /></Field>
+        <Field label="First visit on"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
 function AmcView({ a, canWrite, onClose }) {
   const teams = useCol('teams');
   const visits = useCol('visits', [['amcId', '==', a.id]]);
   const complaints = useCol('complaints', [['amcId', '==', a.id]]);
   const client = useDoc('clients', a.clientId) || {};
   const [modal, setModal] = useState(null);
+  const reps = useCol('taskRepeats', [['amcId', '==', a.id]]);
+  const stopReps = () => act(async () => { for (const r of reps) await updateDoc('taskRepeats', r.id, { active: false }, r.title); }, 'Visit tickets stopped');
   const [team, setTeam] = useState('');
   const [msg, setMsg] = useState('');
   const done = visits.filter((v) => v.status === 'Done').length;
@@ -276,12 +329,14 @@ function AmcView({ a, canWrite, onClose }) {
           <span className="spacer" />
           {canWrite && <button className="btn ghost" onClick={() => setModal('edit')}>Edit</button>}
           {canWrite && <button className="btn ghost" onClick={() => setModal('plan')}>Generate PM schedule</button>}
+          {canWrite && <button className="btn ghost" onClick={() => setModal('tickets')}>Visit tickets</button>}
           {canWrite && <button className="btn ghost" onClick={() => setModal('bill')}>Bill AMC</button>}
           {canWrite && <button className="btn" onClick={() => setModal('renew')}>Renew</button>}
         </>}>
         <dl className="dl">
           <dt>Status</dt><dd><Badge>{amcState(a)}</Badge> {daysUntil(a.end) >= 0 ? `${daysUntil(a.end)} days left` : `expired ${-daysUntil(a.end)} days ago`}</dd>
-          <dt>Type</dt><dd>{a.type} · {a.lifts} lift(s)</dd>
+          <dt>Type</dt><dd>{a.type} · {a.lifts} lift(s){a.liftCodes?.length ? <> · {a.liftIds.map((id, i) => <a key={id} href={'#/service/lifts/' + id}> {a.liftCodes[i]}</a>)}</> : null}</dd>
+          <dt>Visit tickets</dt><dd>{reps.filter((r) => r.active !== false).length ? <>{reps.filter((r) => r.active !== false).length} repeating ticket(s) · {repeatLabel(reps[0])} · for <b>{reps[0].assigneeName}</b>{canWrite && <> · <button className="link" onClick={stopReps}>Stop</button></>}</> : <span className="muted">Not set up</span>}</dd>
           <dt>Period</dt><dd>{fmtDate(a.start)} → {fmtDate(a.end)}</dd>
           <dt>Value</dt><dd>{inr(a.value)} / year · billed {(a.billing || 'Yearly').toLowerCase()}</dd>
           <dt>Site</dt><dd>{a.siteAddress}</dd>
@@ -294,7 +349,8 @@ function AmcView({ a, canWrite, onClose }) {
         {visits.length === 0 ? <Empty>No visits yet</Empty> : <ul className="list">{[...visits].sort((x, y) => (x.date < y.date ? 1 : -1)).map((v) => <li key={v.id} className="clickable" onClick={() => go('service/visits/' + v.id)}><span>{fmtDate(v.date)} · {v.type} · {v.teamName}</span><Badge>{v.status}</Badge></li>)}</ul>}
       </Modal>
       {modal === 'edit' && <AmcForm initial={a} onClose={() => setModal(null)} />}
-      {modal === 'renew' && <AmcForm initial={{ clientId: a.clientId, projectId: a.projectId || null, siteAddress: a.siteAddress, lifts: a.lifts, type: a.type, value: a.value, visitsPerYear: a.visitsPerYear, start: addDays(a.end, 1), renewedFrom: a.id }} onClose={() => setModal(null)} />}
+      {modal === 'tickets' && <AmcVisitTickets a={a} client={client} existing={reps} onClose={() => setModal(null)} />}
+      {modal === 'renew' && <AmcForm initial={{ clientId: a.clientId, projectId: a.projectId || null, siteAddress: a.siteAddress, lifts: a.lifts, liftIds: a.liftIds || [], liftCodes: a.liftCodes || [], type: a.type, value: a.value, visitsPerYear: a.visitsPerYear, start: addDays(a.end, 1), renewedFrom: a.id }} onClose={() => setModal(null)} />}
       {modal === 'bill' && <InvoiceForm initial={{ clientId: a.clientId, amcId: a.id, projectId: a.projectId || '', items: [{ desc: `Annual Maintenance Contract (${a.type}) – ${a.lifts} lift(s), ${fmtDate(a.start)} to ${fmtDate(a.end)}`, hsn: '', qty: 1, rate: Math.round((Number(a.value) / 1.18) * 100) / 100 }] }} onClose={() => setModal(null)} onSaved={(id) => go('billing/invoices/' + id)} />}
       {modal === 'plan' && (
         <Modal title="Generate preventive maintenance schedule" onClose={() => setModal(null)} footer={<><button className="btn ghost" onClick={() => setModal(null)}>Cancel</button><button className="btn" onClick={generate}>Create visits</button></>}>

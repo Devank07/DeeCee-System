@@ -35,6 +35,7 @@ const here = () => new Promise((resolve) => {
 export const ticketTypesOf = (company) => String(company.ticketTypes || COMPANY_DEFAULTS.ticketTypes).split('\n').map((l) => l.split('|')).filter((a) => a[0].trim())
   .map(([n, steps = '', need = '']) => ({ name: n.trim(), steps: steps.split(';').map((x) => x.trim()).filter(Boolean), photo: /photo/i.test(need), sign: /sign/i.test(need) }));
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekly: 'Every week (same weekday)', monthly: 'Every month (same date)' };
+export const repeatLabel = (r) => (r.every === 'months' ? (Number(r.months) === 1 ? 'Every month' : `Every ${r.months} months`) : REPEATS[r.every] || '') + (r.endDate ? ` till ${fmtDate(r.endDate)}` : '');
 
 /* ================= TASKS (tickets) ================= */
 const lateDays = (x) => (x.due ? -daysUntil(x.due) : 0);
@@ -539,7 +540,7 @@ function RepeatList({ rows }) {
       <ul className="list rep-list">{rows.map((r) => (
         <li key={r.id} className={r.active === false ? 'muted' : ''}>
           <div className="grow"><b>{r.title}</b>{r.clientName && <span className="muted"> · {r.clientName}</span>}
-            <div className="small">{REPEATS[r.every]} · for <b>{r.assigneeName}</b> · last made {fmtDate(r.lastDate)}{r.active === false ? ' · paused' : ''}</div></div>
+            <div className="small">{repeatLabel(r)} · for <b>{r.assigneeName}</b> · last made {fmtDate(r.lastDate)}{r.active === false ? ' · paused' : ''}</div></div>
           <button className="btn ghost sm" onClick={() => act(() => updateDoc('taskRepeats', r.id, { active: r.active === false }, r.title), r.active === false ? 'Resumed' : 'Paused')}>{r.active === false ? 'Resume' : 'Pause'}</button>
           <button className="btn ghost sm danger" onClick={() => act(() => deleteDoc('taskRepeats', r.id, r.title), 'Stopped — no more tickets will be made')}>Stop</button>
         </li>
@@ -553,8 +554,12 @@ const nextRepeatDate = (r, from) => {
   const d = new Date(from + 'T00:00:00');
   if (r.every === 'daily') d.setDate(d.getDate() + 1);
   else if (r.every === 'weekly') d.setDate(d.getDate() + 7);
-  else if (r.every === 'monthly') d.setMonth(d.getMonth() + 1);
-  else return null;
+  else if (r.every === 'monthly' || r.every === 'months') {
+    // counted from the start date, so the 31st doesn't drift to the 28th
+    const step = r.every === 'months' ? Math.max(1, Number(r.months) || 1) : 1;
+    for (let k = 0; k < 1000; k++) { const n = addMonths(r.startDate || from, k * step); if (n > from) return n; }
+    return null;
+  } else return null;
   return ymdLocal(d);
 };
 const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -570,12 +575,14 @@ export function RepeatRunner({ user }) {
       if (!next || next > t0 || ran.current.has(r.id + next)) return;
       // skip missed days — only make the ticket for the latest due date up to today
       while (true) { const n2 = nextRepeatDate(r, next); if (!n2 || n2 > t0) break; next = n2; }
+      // repeats with an end (AMC visits): stop after the last date
+      if (r.endDate && next > r.endDate) { ran.current.add(r.id + next); updateDoc('taskRepeats', r.id, { active: false, endedAt: Date.now() }, r.title).catch(() => {}); return; }
       ran.current.add(r.id + next);
       try {
         const id = `rep_${r.id}_${next}`;
         const exists = await getOne('tasks', id).catch(() => null);
         if (!exists) {
-          const { id: _i, every, startDate, lastDate, active, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...tpl } = r;
+          const { id: _i, every, months, startDate, endDate, lastDate, active, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...tpl } = r;
           await createTicket({ ...tpl, due: next, repeatId: r.id, checklist: (r.checklist || []).map((c) => ({ t: c.t, done: false })) }, user, id);
         }
         await updateDoc('taskRepeats', r.id, { lastDate: next }, r.title);
