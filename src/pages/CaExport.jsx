@@ -29,11 +29,13 @@ const envelope = (report, body) => `<?xml version="1.0" encoding="UTF-8"?>\n<ENV
 
 export default function CaExport() {
   const company = useSettings();
-  const invoices = useCol('invoices');
-  const payments = useCol('payments');
-  const clients = useCol('clients');
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
+  // only the chosen period is read
+  const ok = from && to && from <= to;
+  const invoices = useCol('invoices', [['date', '>=', from], ['date', '<=', to]], !!ok);
+  const payments = useCol('payments', [['date', '>=', from], ['date', '<=', to]], !!ok);
+  const clients = useCol('clients');
   const [busy, setBusy] = useState(false);
   const inRange = (d) => d && d >= from && d <= to;
   const inv = invoices.filter((i) => i.status !== 'Cancelled' && inRange(i.date)).sort((a, b) => (a.date + a.number > b.date + b.number ? 1 : -1));

@@ -221,10 +221,12 @@ export function GlobalSearch({ user, open: mobileOpen, setOpen: setMobileOpen })
   const clients = useCol('clients', [], active && has('sales', 'service', 'accounts'));
   const projects = useCol('projects', [], active);
   const invoices = useCol('invoices', [], active && has('accounts'));
-  const photos = useCol('gallery', [], active && has('sales'));
   const complaints = useCol('complaints', [], active && has('service', 'projects'));
   const staff = useCol('staff', [], active);
   const [q, setQ] = useState('');
+  // gallery holds pictures — never load it all; look a code up directly (CAB-014)
+  const codeQ = /^[a-z]{2,4}-?\d{1,4}$/i.test(q.trim()) ? q.trim().toUpperCase().replace(/^([A-Z]+)-?(\d+)$/, (m, a, n) => `${a}-${n.padStart(3, '0')}`) : '';
+  const photos = useCol('gallery', [['code', '==', codeQ || '_']], active && has('sales') && !!codeQ);
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const box = useRef(null);

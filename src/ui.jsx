@@ -26,23 +26,47 @@ export const useScope = () => useContext(Scope);
 const scoped = (filters, teamId) => (teamId ? [...filters, ['teamId', '==', teamId]] : filters);
 
 /* ---------- data hooks ---------- */
+/* Shared live lists: every screen asking for the same list uses one listener, and the list stays in memory
+   for a few minutes after the last screen closes — going back to a page is instant and costs no new reads. */
+const LINGER = 4 * 60 * 1000;
+const live = new Map();
+function share(key, start, cb) {
+  let e = live.get(key);
+  if (!e) {
+    e = { data: undefined, cbs: new Set(), unsub: null, timer: null };
+    live.set(key, e);
+    e.unsub = start((data) => { e.data = data; e.cbs.forEach((f) => f(data)); });
+  }
+  clearTimeout(e.timer);
+  e.cbs.add(cb);
+  if (e.data !== undefined) cb(e.data);
+  return () => {
+    e.cbs.delete(cb);
+    if (!e.cbs.size) e.timer = setTimeout(() => { if (!e.cbs.size) { e.unsub?.(); live.delete(key); } }, LINGER);
+  };
+}
+export const dropLiveCache = () => { live.forEach((e) => e.unsub?.()); live.clear(); };
 export function useCol(col, filters = [], enabled = true, opts) {
-  const key = JSON.stringify([filters, opts || null]);
-  const [rows, setRows] = useState(null);
+  const { withReversed, ...rest } = opts || {};
+  const qopts = Object.keys(rest).length ? rest : null;
+  const key = 'c|' + col + '|' + JSON.stringify([filters, qopts]);
+  const [state, setState] = useState(() => ({ key, rows: enabled ? live.get(key)?.data ?? null : [] }));
   useEffect(() => {
-    if (!enabled) { setRows([]); return; }
-    const [f, o] = JSON.parse(key);
-    const { withReversed, ...rest } = o || {};
-    return subscribe(col, f, setRows, Object.keys(rest).length ? rest : undefined);
-  }, [col, key, enabled]);
+    if (!enabled) { setState({ key, rows: [] }); return; }
+    const [f, o] = JSON.parse(key.slice(key.indexOf('|', 2) + 1));
+    return share(key, (cb) => subscribe(col, f, cb, o || undefined), (rows) => setState({ key, rows }));
+  }, [key, enabled]);
+  // until the new list arrives, show what is already in memory for this exact list (not the previous filter's)
+  const rows = state.key === key ? state.rows : enabled ? live.get(key)?.data ?? null : [];
   // Reversed (revoked) payments stay on record but never count in any total, unless a list asks for them
-  if (col === 'payments' && rows && !opts?.withReversed) return rows.filter((r) => r.status !== 'Reversed');
+  if (col === 'payments' && rows && !withReversed) return rows.filter((r) => r.status !== 'Reversed');
   return rows || [];
 }
 export function useDoc(col, id) {
-  const [doc, setDoc] = useState(undefined);
-  useEffect(() => { if (!id) { setDoc(null); return; } return subscribeDoc(col, id, setDoc); }, [col, id]);
-  return doc;
+  const key = 'd|' + col + '|' + id;
+  const [state, setState] = useState(() => ({ key, doc: id ? live.get(key)?.data : null }));
+  useEffect(() => { if (!id) { setState({ key, doc: null }); return; } return share(key, (cb) => subscribeDoc(col, id, cb), (doc) => setState({ key, doc })); }, [key]);
+  return state.key === key ? state.doc : id ? live.get(key)?.data : null;
 }
 export function useSettings() {
   const d = useDoc('settings', 'company');

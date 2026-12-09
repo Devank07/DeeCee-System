@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.14.0', date: '2026-12-09', title: 'Faster, and fewer database reads',
+    items: [
+      'Going back to a page you opened in the last few minutes is instant — lists stay in memory and are shared between screens instead of being read again',
+      'Tasks reads open tickets only; closed tickets are read when you open Closed, for the period you choose',
+      'Reports, CA / Tally export, Performance and the Day summary read only the period they show',
+      'One-time fixes (client numbers, order numbers, ticket numbers) check once a day instead of keeping whole lists open all the time',
+      'Search finds gallery photos by their code without loading the whole gallery',
+    ],
+  },
+  {
     version: '2.13.1', date: '2026-12-08', title: 'Closed tickets easier to look back on',
     items: [
       'Closed tab shows the latest closed first, with who closed it and when, who did the work, the report, photos and signature at a glance',

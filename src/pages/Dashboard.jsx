@@ -18,7 +18,7 @@ export default function Dashboard({ user }) {
   const money = has(user, 'accounts', 'sales', 'stores');
   const orders = useCol('projects', [['status', '==', 'Order']]);
   const enquiries = useCol('projects', [['status', '==', 'Enquiry']], has(user, 'sales'));
-  const invoices = useCol('invoices', [], has(user, 'accounts'));
+  const invoices = useCol('invoices', [['status', '==', 'Active']], has(user, 'accounts'));
   const payments = useCol('payments', [['date', '>=', month + '-01']], money);
   const openC = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]], has(user, 'service', 'projects'));
   const amcs = useCol('amcs', [], has(user, 'service'));

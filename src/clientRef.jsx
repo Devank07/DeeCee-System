@@ -18,11 +18,24 @@ export function Phone({ phone, msg = '', className = '' }) {
   );
 }
 
+/* One-time fixes read the whole list once (not live), at most once a day per device */
+export function useOnceADay(name, col, filters, enabled) {
+  const [rows, setRows] = useState([]);
+  useEffect(() => {
+    if (!enabled) return;
+    const k = 'dc_once_' + name;
+    let last = 0; try { last = Number(localStorage.getItem(k)) || 0; } catch { /* ignore */ }
+    if (Date.now() - last < 86400000) return;
+    queryOnce(col, filters || []).then((r) => { setRows(r); try { localStorage.setItem(k, String(Date.now())); } catch { /* ignore */ } }).catch(() => {});
+  }, [enabled]);
+  return rows;
+}
+
 /* Admin only: numbers existing clients once (oldest first) and copies the number onto their orders, invoices, payments… */
 export function ClientNoSync({ user }) {
   const admin = isAdminU(user);
-  const clients = useCol('clients', [], admin);
-  const projects = useCol('projects', [], admin);
+  const clients = useOnceADay('clientno_c', 'clients', [], admin);
+  const projects = useOnceADay('clientno_p', 'projects', [], admin);
   const ran = useRef(false);
   const [msg, setMsg] = useState(null);
   useEffect(() => {
@@ -41,7 +54,7 @@ export function ClientNoSync({ user }) {
    give them their quotation number back, and update the copies on payments, dispatches and client requests. */
 export function OrderCodeSync({ user }) {
   const admin = isAdminU(user);
-  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed', 'Cancelled']]], admin);
+  const projects = useOnceADay('ordercode', 'projects', [['status', 'in', ['Order', 'On Hold', 'Completed', 'Cancelled']]], admin);
   const ran = useRef(false);
   const [msg, setMsg] = useState(null);
   useEffect(() => {

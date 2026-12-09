@@ -8,7 +8,7 @@ import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne } from './data';
 import { NAV, ROLES, OFFICE_ROLES } from './constants';
-import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl } from './ui';
+import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl, dropLiveCache } from './ui';
 import { openTasks } from './workflow';
 import { rolesOf, hasAny, isOfficeU, isClientU, techOnly, roleLabel } from './roles';
 import Dashboard from './pages/Dashboard';
@@ -39,7 +39,7 @@ export default function App() {
   useEffect(() => {
     let unsub;
     initBackend()
-      .then((b) => { setReady(true); unsub = b.onAuth((u) => { setMe(u); setUser(u); }); })
+      .then((b) => { setReady(true); let last; unsub = b.onAuth((u) => { if ((u?.id || null) !== last) { dropLiveCache(); last = u?.id || null; } setMe(u); setUser(u); }); })
       .catch((e) => setErr(e.message));
     return () => unsub?.();
   }, []);

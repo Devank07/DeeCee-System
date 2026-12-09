@@ -28,8 +28,8 @@ export default function Reports({ user }) {
   const inFy = (d) => d && d >= fy.from && d <= fy.to;
 
   const projects = useCol('projects');
-  const payments = useCol('payments');
-  const invoices = useCol('invoices');
+  const payments = useCol('payments', [['date', '>=', fy.from], ['date', '<=', fy.to]]);
+  const invoices = useCol('invoices', [['status', '==', 'Active']]);
   const costings = useCol('costings', [], hasAny(user, 'sales', 'accounts'));
   const orderCosts = useCol('orderCosts', [], hasAny(user, 'sales', 'accounts', 'stores'));
   const pos = useCol('purchaseOrders', [], admin);

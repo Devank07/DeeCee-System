@@ -53,7 +53,7 @@ export async function raiseAmcInvoice({ a, pd, amount }, company, client) {
 
 export function AmcBillsDue({ user, compact }) {
   const amcs = useCol('amcs', [['status', '==', 'Active']]);
-  const invoices = useCol('invoices', [], hasAny(user, 'accounts', 'service'));
+  const invoices = useCol('invoices', [['date', '>=', addDays(today(), -800)]], hasAny(user, 'accounts', 'service'));
   const clients = useCol('clients');
   const company = useSettings();
   const [busy, setBusy] = useState(false);

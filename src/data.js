@@ -21,7 +21,7 @@ const clean = (d) => JSON.parse(JSON.stringify(d)); // strips undefined (Firesto
 
 const matches = (doc, filters) =>
   filters.every(([f, op, v]) => {
-    const x = doc[f];
+    const x = f.includes('.') ? f.split('.').reduce((o, k) => (o == null ? undefined : o[k]), doc) : doc[f];
     if (op === '==') return x === v;
     if (op === '!=') return x !== v;
     if (op === 'array-contains') return (x || []).includes(v);

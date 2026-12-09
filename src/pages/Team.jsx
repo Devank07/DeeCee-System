@@ -5,9 +5,10 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, setDoc, deleteDoc, getOne, me, nextNumber } from '../data';
-import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine, waLink } from '../utils';
+import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine, waLink, addMonths } from '../utils';
 import { COMPANY_DEFAULTS } from '../proposal';
 import { Letterhead } from './HandoverPack';
+import { useOnceADay } from '../clientRef';
 import { hasAny, isAdminU, isOfficeU } from '../roles';
 import { t } from '../i18n';
 
@@ -54,20 +55,25 @@ const forToday = (rows) => rows.filter((x) => isActive(x) && (!x.due || x.due <=
 
 export default function Tasks({ user, params }) {
   const admin = isAdminU(user);
-  const tasks = useCol('tasks');
+  const [state, setState] = useState('active'); // active | check | closed
+  const [since, setSince] = useState(30); // closed: last N days (0 = all)
+  // open and done tickets live; closed ones only when that tab is open, and only for the chosen period
+  const openT = useCol('tasks', [['status', 'in', ['Open', 'In progress', 'Done']]]);
+  const cut = since ? new Date(addDays(today(), -since) + 'T00:00:00').getTime() : 0;
+  const closedT = useCol('tasks', since ? [['status', '==', 'Closed'], ['closedAt', '>=', cut]] : [['status', '==', 'Closed']], state === 'closed');
+  const doneToday = useCol('tasks', [['doneAt', '>=', new Date(today() + 'T00:00:00').getTime()]]);
+  const tasks = state === 'closed' ? [...openT, ...closedT] : openT;
   const staffAll = useCol('staff');
   const repeats = useCol('taskRepeats');
   const myTeam = reportsUnder(user.staffId, staffAll);
   const seeLoad = admin || myTeam.size > 0;
   const [view, setView] = useState(['by-me', 'team', 'repeat'].includes(params[0]) || (params[0] === 'all' && admin) ? params[0] : seeLoad && !params[0] ? (admin ? 'all' : 'team') : 'mine');
-  const [state, setState] = useState('active'); // active | check | closed
   const [form, setForm] = useState(null);
   const [open, setOpen] = useState(params[1] || null);
   const [who, setWho] = useState('');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [urgent, setUrgent] = useState(false);
-  const [since, setSince] = useState(30); // closed: last N days (0 = all)
   const lists = {
     mine: tasks.filter((x) => mine(x, user)),
     'by-me': tasks.filter((x) => x.byUid === user.id),
@@ -82,7 +88,6 @@ export default function Tasks({ user, params }) {
     .filter((x) => !type || (x.type || 'General') === type)
     .filter((x) => !urgent || x.priority === 'High')
     .filter((x) => !ql || `${x.number} ${x.title} ${x.clientName} ${x.address} ${x.phone} ${x.assigneeName}`.toLowerCase().includes(ql))
-    .filter((x) => state !== 'closed' || !since || (x.closedAt || x.doneAt || x.updatedAt || 0) >= Date.now() - since * 86400000)
     .sort(state === 'active' ? (a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0) : (a, b) => (b.closedAt || b.doneAt || 0) - (a.closedAt || a.doneAt || 0));
   const myOpen = lists.mine.filter(isActive);
   const toCheck = lists['by-me'].filter((x) => x.status === 'Done' && !x.cancelled);
@@ -103,7 +108,7 @@ export default function Tasks({ user, params }) {
           <Stat label={admin ? 'Overdue — everyone' : 'Overdue — my team'} value={scope.filter(isLate).length} tone={scope.some(isLate) ? 'red' : 'green'} sub={scope.some(isLate) ? `${scope.filter((x) => isLate(x) && lateDays(x) >= 2).length} late 2+ days` : 'Nothing late'} onClick={() => { show(admin ? 'all' : 'team', 'active'); }} />
           <Stat label="Due today" value={scope.filter((x) => isActive(x) && x.due === today()).length} sub={`${scope.filter((x) => x.status === 'In progress').length} being worked on now`} onClick={() => show(admin ? 'all' : 'team', 'active')} />
           <Stat label="Done — waiting for my check" value={toCheck.length} tone={toCheck.length ? 'amber' : ''} sub="Read the report and close" onClick={() => show('by-me', 'check')} />
-          <Stat label="Done today" value={scope.filter((x) => x.doneAt && fmtDate(x.doneAt) === fmtDate(Date.now())).length} tone="green" sub={myOpen.length ? `${myOpen.length} open for me` : 'Nothing open for me'} onClick={() => show(admin ? 'all' : 'team', 'check')} />
+          <Stat label="Done today" value={doneToday.filter((x) => !x.cancelled && (admin || myTeam.has(x.assigneeStaffId) || x.byUid === user.id)).length} tone="green" sub={myOpen.length ? `${myOpen.length} open for me` : 'Nothing open for me'} onClick={() => show(admin ? 'all' : 'team', 'check')} />
         </div>
       ) : (
         <div className="stats">
@@ -583,7 +588,7 @@ export function RepeatRunner({ user }) {
 /* Old tasks (from before tickets) get a TKT number — runs once in the owner's app */
 export function TicketNumberSync({ user }) {
   const admin = isAdminU(user);
-  const tasks = useCol('tasks', [], admin);
+  const tasks = useOnceADay('tktno', 'tasks', [], admin);
   const done = React.useRef(false);
   React.useEffect(() => {
     if (!admin || done.current) return;
@@ -806,8 +811,15 @@ export function Performance({ staff }) {
   const [month, setMonth] = useState(today().slice(0, 7));
   const from = month + '-01', to = month + '-31';
   const att = useCol('attendance', [['date', '>=', from], ['date', '<=', to]]);
-  const tasks = useCol('tasks');
-  const projects = useCol('projects');
+  // only this month's records are read
+  const m0 = new Date(from + 'T00:00:00').getTime();
+  const m1 = new Date(addDays(addMonths(from, 1), 0) + 'T00:00:00').getTime();
+  const tDue = useCol('tasks', [['due', '>=', from], ['due', '<=', to]]);
+  const tDone = useCol('tasks', [['doneAt', '>=', m0], ['doneAt', '<', m1]]);
+  const tasks = useMemo(() => Object.values(Object.fromEntries([...tDue, ...tDone].map((x) => [x.id, x]))), [tDue, tDone]);
+  const pNew = useCol('projects', [['createdAt', '>=', m0], ['createdAt', '<', m1]]);
+  const pWon = useCol('projects', [['orderConfirmedAt', '>=', m0], ['orderConfirmedAt', '<', m1]]);
+  const projects = useMemo(() => Object.values(Object.fromEntries([...pNew, ...pWon].map((x) => [x.id, x]))), [pNew, pWon]);
   const visits = useCol('visits', [['date', '>=', from], ['date', '<=', to]]);
   const diary = useCol('diary', [['date', '>=', from], ['date', '<=', to]]);
   const inMonth = (ms) => ms && new Date(ms).toISOString().slice(0, 7) === month;

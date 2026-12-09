@@ -13,7 +13,11 @@ const lakh = (n) => (n >= 100000 ? '₹' + (n / 100000).toFixed(n >= 1e7 ? 0 : 2
 export function useDailySummary(day) {
   const from = startOf(day), to = from + 86400000;
   const inDay = (ms) => ms >= from && ms < to;
-  const projects = useCol('projects');
+  // only what changed since the start of that day is read
+  const created = useCol('projects', [['createdAt', '>=', from]]);
+  const quoted = useCol('projects', [['quote.date', '==', day]]);
+  const confirmed = useCol('projects', [['orderConfirmedAt', '>=', from]]);
+  const handed = useCol('projects', [['handoverAt', '>=', from]]);
   const payments = useCol('payments', [['date', '==', day]]);
   const newC = useCol('complaints', [['reportedAt', '>=', from]]);
   const solvedC = useCol('complaints', [['resolvedAt', '>=', from]]);
@@ -24,10 +28,10 @@ export function useDailySummary(day) {
   const dispatches = useCol('dispatches', [['createdAt', '>=', from]]);
   const qr = useCol('liftReports', [['createdAt', '>=', from]]);
   const cos = useCol('changeOrders', [['decidedAt', '>=', from]]);
-  const enquiries = projects.filter((p) => inDay(p.createdAt || 0));
-  const quotes = projects.filter((p) => p.quote?.date === day);
-  const orders = projects.filter((p) => inDay(p.orderConfirmedAt || 0));
-  const handovers = projects.filter((p) => inDay(p.handoverAt || 0));
+  const enquiries = created.filter((p) => inDay(p.createdAt || 0));
+  const quotes = quoted;
+  const orders = confirmed.filter((p) => inDay(p.orderConfirmedAt || 0));
+  const handovers = handed.filter((p) => inDay(p.handoverAt || 0));
   const late = activeT.filter((x) => !x.cancelled && x.due && x.due < today());
   const approvedCo = cos.filter((c) => c.status === 'Approved' && inDay(c.decidedAt || 0));
   return {
