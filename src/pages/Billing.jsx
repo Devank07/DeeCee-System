@@ -1,7 +1,7 @@
 import { ClientNo, Phone } from '../clientRef';
 import CaExport from './CaExport';
 import PaymentCheck, { usePaymentProblems } from './PaymentCheck';
-import { AmcBillsDue } from './Reminders';
+import { AmcBillsDue, amcPeriods } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, act, go, Badge, Tabs, PrintDoc, useSettings, Stat, Note } from '../ui';
 import { updateDoc, getOne } from '../data';
@@ -19,7 +19,7 @@ export const invStatus = (i) => {
 const live = (i) => i.status !== 'Cancelled';
 
 export default function Billing({ user, params }) {
-  const tab = ['payments', 'receivables', 'orders', 'ca', 'check'].includes(params[0]) ? params[0] : 'invoices';
+  const tab = ['payments', 'receivables', 'orders', 'ca', 'check', 'cashflow'].includes(params[0]) ? params[0] : 'invoices';
   const invoices = useCol('invoices');
   const payments = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'] });
   const payList = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'], withReversed: true });
@@ -41,7 +41,7 @@ export default function Billing({ user, params }) {
         <Stat label="Invoiced this month" value={inr(sum(invoices.filter((i) => live(i) && (i.date || '').startsWith(month)), 'total'))} />
         <Stat label="Received this month" value={inr(sum(payments.filter((p) => (p.date || '').startsWith(month)), 'amount'))} tone="green" />
       </div>
-      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `Check payments (${problems})` : 'Check payments' }]} />
+      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'cashflow', label: 'Money coming in' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `Check payments (${problems})` : 'Check payments' }]} />
       {problems > 0 && tab !== 'check' && <Note tone="red"><b>{problems} payment problem{problems > 1 ? 's' : ''} found</b> — money entered twice, an order paid more than its value, or an invoice showing the wrong balance. <button className="link" onClick={() => go('billing/check')}>Check and fix ›</button></Note>}
       {tab === 'invoices' && <AmcBillsDue user={user} compact />}
       {tab === 'invoices' && (
@@ -82,6 +82,7 @@ export default function Billing({ user, params }) {
       )}
       {tab === 'orders' && <OrderBalances />}
       {tab === 'receivables' && <Receivables invoices={invoices.filter(live)} />}
+      {tab === 'cashflow' && <CashFlow invoices={invoices.filter(live)} />}
       {tab === 'ca' && <CaExport />}
       {tab === 'check' && <PaymentCheck canWrite={canWrite} admin={admin} />}
       {newInv && <InvoiceForm onClose={() => setNewInv(false)} onSaved={(id) => go('billing/invoices/' + id)} />}
@@ -211,4 +212,59 @@ function CancelInvoice({ inv, onClose }) {
       <p className="muted small">If you filed this invoice in a GST return already, ask your CA whether a credit note is needed instead.</p>
     </Modal>
   );
+}
+
+/* Money coming in: what is due in the next 30 / 60 / 90 days — unpaid invoices by due date,
+   order payment stages not billed yet (by the order's target date), and AMC bills coming up */
+const BUCKETS = [['late', 'Overdue'], ['d30', 'Next 30 days'], ['d60', '31–60 days'], ['d90', '61–90 days'], ['nodate', 'Not billed, no date yet']];
+function CashFlow({ invoices }) {
+  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const pays = useCol('payments');
+  const amcs = useCol('amcs', [['status', '==', 'Active']]);
+  const [show, setShow] = useState('');
+  const t0 = today();
+  const bucket = (d) => (!d ? 'nodate' : d < t0 ? 'late' : d <= addDays(t0, 30) ? 'd30' : d <= addDays(t0, 60) ? 'd60' : d <= addDays(t0, 90) ? 'd90' : null);
+  const rows = [];
+  invoices.forEach((i) => {
+    const bal = num(i.total) - num(i.paid);
+    if (bal < 1) return;
+    rows.push({ k: 'i' + i.id, kind: 'Invoice', what: i.number, client: i.clientName, phone: i.phone, date: i.dueDate || i.date, amount: bal, go: 'billing/invoices/' + i.id });
+  });
+  projects.filter((p) => p.status !== 'Completed' || num(p.contractValue) > 0).forEach((p) => {
+    (p.milestones || []).forEach((m, idx) => {
+      if (m.invoiceId) return; // already in the invoice list
+      const got = sum(pays.filter((x) => x.projectId === p.id && x.milestone === idx), 'amount');
+      const left = num(m.amount) - got;
+      if (left < 1) return;
+      // the advance is due now; the last stages by the target date; anything else has no date yet
+      const date = idx === 0 ? (p.advance?.confirmed ? null : t0) : p.expectedHandover && idx >= (p.milestones.length - 2) ? p.expectedHandover : null;
+      rows.push({ k: 'm' + p.id + idx, kind: 'Order stage', what: `${m.name} — ${p.code || ''}`, client: p.clientName, phone: p.contactPhone, date, amount: left, go: 'orders/' + p.id });
+    });
+  });
+  const billed = new Set(invoices.filter((i) => i.amcId).map((i) => i.amcId + '|' + (i.amcPeriod || '')));
+  amcs.filter((a) => num(a.value) > 0).forEach((a) => {
+    const ps = amcPeriods(a);
+    ps.forEach((pd) => {
+      if (pd.from > addDays(t0, 90) || pd.to < t0 || billed.has(a.id + '|' + pd.key)) return;
+      rows.push({ k: 'a' + a.id + pd.key, kind: 'AMC bill', what: `${a.number} (${fmtDate(pd.from)} – ${fmtDate(pd.to)})`, client: a.clientName, date: pd.from < t0 ? t0 : pd.from, amount: Math.round(num(a.value) / ps.length), go: 'service/amc/' + a.id });
+    });
+  });
+  rows.forEach((r) => { r.b = bucket(r.date); });
+  const inB = (b) => rows.filter((r) => r.b === b);
+  const list = rows.filter((r) => r.b && (!show || r.b === show)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+  return (<>
+    <div className="stats">
+      {BUCKETS.map(([b, label]) => <Stat key={b} label={label} value={inr(sum(inB(b), 'amount'))} sub={`${inB(b).length} item${inB(b).length === 1 ? '' : 's'}`} tone={b === 'late' && inB(b).length ? 'red' : b === 'd30' ? 'green' : ''} onClick={() => setShow(show === b ? '' : b)} />)}
+    </div>
+    <Card pad={false} title={show ? BUCKETS.find((x) => x[0] === show)[1] : 'Everything expected in the next 90 days'} actions={show && <button className="btn ghost sm" onClick={() => setShow('')}>Show all</button>}>
+      <DataTable csvName="money-coming-in" rows={list} onRow={(r) => go(r.go)} empty={{ title: 'Nothing due', children: 'No unpaid invoices, unbilled order stages or AMC bills in the next 90 days.' }}
+        columns={[
+          { key: 'date', label: 'Expected', mobile: 'sub', value: (r) => (r.date ? fmtDate(r.date) : '—'), sortValue: (r) => r.date || '9', render: (r) => <span className={r.b === 'late' ? 'danger-text' : ''}>{r.date ? fmtDate(r.date) : '—'}{r.b === 'late' ? ` (${-daysUntil(r.date)}d late)` : ''}</span> },
+          { key: 'client', label: 'Client', mobile: 'title' },
+          { key: 'kind', label: 'From', render: (r) => <><Badge tone={r.kind === 'Invoice' ? 'blue' : r.kind === 'AMC bill' ? 'green' : 'grey'}>{r.kind}</Badge> <span className="small">{r.what}</span></>, csv: (r) => r.kind + ' ' + r.what },
+          { key: 'amount', label: 'Amount', align: 'r', value: (r) => inr(r.amount), sortValue: (r) => r.amount, csv: (r) => r.amount },
+        ]} />
+    </Card>
+    <p className="muted small">Order stages that are not invoiced yet: the advance counts as due now (until confirmed), the last two stages are expected by the order’s target handover date, and other stages show under “Not billed, no date yet”. AMC bills are the coming billing periods not invoiced yet.</p>
+  </>);
 }

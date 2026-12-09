@@ -2,6 +2,18 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.16.0', date: '2026-12-09', title: 'Service billing, money coming in, client lifts',
+    items: [
+      'Service and breakdown tickets: the worker adds parts used / replaced and ticks if the client has to pay (not under AMC); both show on the ticket and the work report',
+      'Make invoice on a finished ticket: visit charge (Settings → Company → Service visit charge) and the parts are filled in; the ticket shows Invoiced and can’t be billed twice; a warning shows if the client has a comprehensive AMC',
+      'Billing → Money coming in: overdue, next 30 / 31–60 / 61–90 days and not-billed-yet — unpaid invoices, order payment stages not invoiced yet and coming AMC bills',
+      'Client portal → Service: “Your lifts” with AMC status and Report problem for that lift',
+      'Fixed: the Service tab of the client portal did not open (since v2.8.2)',
+      'Weekly reminder in the owner’s My day to download a backup',
+      'Hindi for the new ticket and portal screens',
+    ],
+  },
+  {
     version: '2.15.0', date: '2026-12-09', title: 'Lift register: import from Excel, AMCs per lift, visit tickets',
     items: [
       'Service → Lift register → Import from Excel: one row per lift (download the template). Clients are matched by phone or name, new ones are created, and rows with AMC dates become AMC contracts covering those lifts. Importing again skips lifts already there',

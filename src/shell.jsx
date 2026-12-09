@@ -2,7 +2,7 @@
 // and "My day" — the one list of things waiting for this person, shared by the bell and the home page.
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useCol, go, useSettings, Modal, Field, Select } from './ui';
+import { useCol, go, useSettings, Modal, Field, Select, useDoc } from './ui';
 import { NAV, NAV_GROUPS } from './constants';
 import { openTasks, quoteTotal } from './workflow';
 import { rolesOf, hasAny, isAdminU, isOfficeU } from './roles';
@@ -31,6 +31,7 @@ export function useMyDayData(user, company) {
   const tasks = useCol('tasks', [['status', 'in', ['Open', 'In progress']]], office);
   const checkTasks = useCol('tasks', [['byUid', '==', user.id], ['status', '==', 'Done']], office);
   const staffAll = useCol('staff', [], office);
+  const backup = useDoc('settings', admin ? 'backup' : null);
   const coApproved = useCol('changeOrders', [['status', '==', 'Approved'], ['applied', '==', false]], office && (admin || hasAny(user, 'sales', 'accounts')));
   const qrNew = useCol('liftReports', [['status', '==', 'New']], office && (admin || rolesOf(user).includes('service')));
   const teamLeave = useCol('leaves', [['managerId', '==', user.staffId || '_none_'], ['status', '==', 'Pending']], !!user.staffId);
@@ -54,6 +55,8 @@ export function useMyDayData(user, company) {
       k: 'tdone' + x.id + (x.doneAt || ''), tone: 'blue', tag: 'Ticket done — check', text: `${x.number ? x.number + ' · ' : ''}${x.title}${x.clientName ? ' · ' + x.clientName : ''} — by ${x.doneBy || x.assigneeName}: ${String(x.report || '').slice(0, 80)}`, go: 'tasks/by-me/' + x.id, area: 'My tasks',
     }));
     coApproved.forEach((c) => add({ k: 'co' + c.id, tone: 'green', tag: 'Extra work approved by client', text: `${c.number} · ${c.clientName} · ${c.title} — add it to the order value`, go: 'orders/' + c.projectId, area: 'Sales' }));
+    // weekly backup reminder for the owner
+    if (admin && backup !== undefined && (!backup?.at || Date.now() - backup.at > 7 * 86400000)) add({ k: 'backup' + (backup?.at || 0), tone: 'amber', tag: 'Weekly backup', text: backup?.at ? `Last backup downloaded ${Math.floor((Date.now() - backup.at) / 86400000)} days ago — download a fresh copy and keep it on Google Drive or a pen drive` : 'No backup downloaded yet — download one and keep it on Google Drive or a pen drive', go: 'settings/data', area: 'Admin' });
     qrNew.forEach((r) => add({ k: 'qr' + r.id, tone: 'red', tag: 'Lift problem reported (QR)', text: `${r.issue}${r.phone ? ' · ' + r.phone : ''}`, go: 'service/lifts', area: 'Service' }));
     // tickets of my people that are past their due date (owner: everyone's) — so nothing slips
     const team = reportsUnder(user.staffId, staffAll);
@@ -101,7 +104,7 @@ export function useMyDayData(user, company) {
     amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => add({ k: 'amc' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id, area: 'Service' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
-  }, [reqs, tasks, checkTasks, staffAll, qrNew, coApproved, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
+  }, [reqs, tasks, checkTasks, staffAll, qrNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
 }
 
 const MyDayCtx = createContext([]);

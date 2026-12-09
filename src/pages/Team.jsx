@@ -9,6 +9,7 @@ import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWord
 import { COMPANY_DEFAULTS } from '../proposal';
 import { Letterhead } from './HandoverPack';
 import { useOnceADay } from '../clientRef';
+import { InvoiceForm } from './shared';
 import { hasAny, isAdminU, isOfficeU } from '../roles';
 import { t } from '../i18n';
 
@@ -296,6 +297,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
   if (doing === 'complete') return <CompleteTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
   if (doing === 'reopen') return <ReopenTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
   if (doing === 'report') return <TicketReport x={x} onClose={() => setDoing(null)} />;
+  if (doing === 'invoice') return <TicketInvoice x={x} onClose={() => setDoing(null)} />;
   const phone = x.phone;
   const hasReport = ['Done', 'Closed'].includes(x.status) && x.report && !x.cancelled;
   return (
@@ -303,6 +305,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
       {manage && isActive(x) && <button className="btn ghost danger" onClick={cancel}>{t('Cancel ticket')}</button>}
       {manage && isActive(x) && onEdit && <button className="btn ghost" onClick={() => onEdit(x)}>Edit</button>}
       {hasReport && <button className="btn ghost" onClick={() => setDoing('report')}><WaIcon /> {t('Send report')}</button>}
+      {hasReport && !x.invoiceId && (x.chargeable || x.parts?.length > 0) && isOfficeU(user) && hasAny(user, 'accounts', 'service') && <button className="btn ghost" onClick={() => setDoing('invoice')}>{t('Make invoice')}</button>}
       <span className="spacer" />
       {assignee && (x.status || 'Open') === 'Open' && <button className="btn ghost" disabled={busy} onClick={start}>{busy ? t('Getting your location…') : t('Start work')}</button>}
       {assignee && isActive(x) && <button className="btn" onClick={() => setDoing('complete')}>{t('Complete & report')}</button>}
@@ -333,6 +336,8 @@ export function TicketView({ x, user, onClose, onEdit }) {
           <b>{t('Work report')}</b> <span className="muted small">— {x.doneBy}{x.doneAt ? ', ' + fmtDateTime(x.doneAt) : ''}</span>
           <p className="pre">{x.report}</p>
           {x.photos?.length > 0 && <div className="tk-photos">{x.photos.map((src, i) => <button key={i} type="button" className="tk-ph-btn" onClick={() => setPhoto(i)} aria-label={"Open photo " + (i + 1)}><img src={src} alt="" /></button>)}</div>}
+          {x.parts?.length > 0 && <div className="small mt"><b>{t('Parts used')}:</b> {x.parts.map((p) => `${p.name}${p.qty > 1 ? ' × ' + p.qty : ''}`).join(', ')}</div>}
+          {x.chargeable && <div className="small"><Badge tone={x.invoiceId ? 'green' : 'amber'}>{x.invoiceId ? t('Invoiced') + ' ' + (x.invoiceNo || '') : t('Chargeable — to invoice')}</Badge></div>}
           {x.signature && <div className="tk-sign"><img src={x.signature} alt="Client signature" /><span className="muted small">{t('Signed by')} {x.signedBy || t('client')}</span></div>}
           {x.noSignReason && <p className="muted small">{t('No signature')}: {x.noSignReason}</p>}
         </div>
@@ -355,6 +360,9 @@ function CompleteTicket({ x, onClose, onDone }) {
   const [noSign, setNoSign] = useState('');
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState(null);
+  const [parts, setParts] = useState([]);
+  const [chargeable, setChargeable] = useState(false);
+  const service = ['Service visit', 'Breakdown attend'].includes(x.type) || !!x.complaintId || !!x.liftId || !!x.amcId;
   const add = async (e) => {
     const files = [...(e.target.files || [])].slice(0, 3 - photos.length); e.target.value = '';
     try { const out = []; for (const f of files) out.push(await compressImage(f, 900, 0.55)); setPhotos((p) => [...p, ...out].slice(0, 3)); } catch { act(async () => { throw new Error(t('Could not read the photo')); }); }
@@ -369,7 +377,8 @@ function CompleteTicket({ x, onClose, onDone }) {
     const loc = await here();
     await act(() => updateDoc('tasks', x.id, {
       status: 'Done', report: report.trim(), photos, checklist: list, doneAt: Date.now(), doneBy: me()?.name || '', ...(loc ? { doneLoc: loc } : {}),
-      ...(sign ? { signature: sign, signedBy: signedBy.trim() } : {}), ...(!sign && noSign.trim() ? { noSignReason: noSign.trim() } : {}),
+      ...(sign ? { signature: sign, signedBy: signedBy.trim() } : {}),
+      ...(parts.some((p) => p.name.trim()) ? { parts: parts.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), qty: Number(p.qty) || 1 })) } : {}), ...(chargeable ? { chargeable: true } : {}), ...(!sign && noSign.trim() ? { noSignReason: noSign.trim() } : {}),
       history: [...(x.history || []), step('Completed: ' + report.trim())],
     }, x.number || x.title), t('Completed — sent to') + ' ' + (x.byName || '')).then(onDone).catch(() => {});
     setBusy(false);
@@ -396,6 +405,20 @@ function CompleteTicket({ x, onClose, onDone }) {
         {photos.map((src, i) => <span key={i} className="tk-ph"><img src={src} alt="" onClick={() => setView(i)} /><button className="icon-btn" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} aria-label="Remove">✕</button></span>)}
         {photos.length < 3 && <label className="btn ghost sm file-pick"><Icon k="camera" /> {t('Add photo')}{x.needPhoto ? ' *' : ''}<input type="file" accept="image/*" multiple hidden onChange={add} /></label>}
       </div>
+      {service && (
+        <div className="tk-parts mt">
+          <span className="field-label">{t('Parts used / replaced')}</span>
+          {parts.map((p, i) => (
+            <div key={i} className="co-line">
+              <input value={p.name} onChange={(e) => setParts((l) => l.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} placeholder={t('Part name, e.g. door roller')} />
+              <input className="r" type="number" inputMode="numeric" value={p.qty} onChange={(e) => setParts((l) => l.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} placeholder={t('Qty')} />
+              <button className="icon-btn" aria-label="Remove" onClick={() => setParts((l) => l.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button className="link small" onClick={() => setParts((l) => [...l, { name: '', qty: 1 }])}>+ {t('Add part')}</button>
+          <label className="check"><input type="checkbox" checked={chargeable} onChange={(e) => setChargeable(e.target.checked)} /> {t('Client has to pay for this visit / parts (not under AMC)')}</label>
+        </div>
+      )}
       <div className="tk-signbox mt">
         {sign ? <div className="tk-sign"><img src={sign} alt="" /><span className="muted small">{signedBy || t('client')}</span><button className="link small" onClick={() => setSign(null)}>{t('Remove')}</button></div>
           : <button className="btn ghost sm" onClick={() => setSigning(true)}><Icon k="pen" /> {t('Take signature')}{x.needSign ? ' *' : ''}</button>}
@@ -420,6 +443,22 @@ function ReopenTicket({ x, onClose, onDone }) {
   );
 }
 
+/* Chargeable visit / parts → a GST invoice; the ticket remembers it so it isn't billed twice */
+function TicketInvoice({ x, onClose }) {
+  const company = useSettings();
+  const amcs = useCol('amcs', [['clientId', '==', x.clientId || '_']], !!x.clientId);
+  const comp = amcs.find((a) => a.status === 'Active' && a.end >= today() && /^Comprehensive/.test(a.type || ''));
+  const items = [
+    ...(x.chargeable ? [{ desc: `Service visit charges — ${x.number}${x.title ? ': ' + x.title : ''}`, hsn: company.sacService || '', qty: 1, rate: num(company.visitCharge) }] : []),
+    ...(x.parts || []).map((p) => ({ desc: p.name, hsn: company.hsnSupply || '', qty: p.qty || 1, rate: 0 })),
+  ];
+  return (<>
+    {comp && <div className="floating-note"><Note tone="amber">{x.clientName} has a comprehensive AMC ({comp.number}) — parts may be covered. Check before billing.</Note></div>}
+    <InvoiceForm initial={{ clientId: x.clientId || '', projectId: x.projectId || '', items, terms: `Against ticket ${x.number}`, ticketId: x.id }} onClose={onClose}
+      onSaved={(id, data) => updateDoc('tasks', x.id, { invoiceId: id, invoiceNo: data.number || '', history: [...(x.history || []), step('Invoice made: ' + (data.number || ''))] }, x.number)} />
+  </>);
+}
+
 /* Work report as a PDF, to send to the client on WhatsApp */
 function TicketReport({ x, onClose }) {
   const company = useSettings();
@@ -438,6 +477,7 @@ function TicketReport({ x, onClose }) {
         {x.checklist?.length > 0 && <><p className="hp-h">Checks done</p><ul className="hp-list">{x.checklist.map((c, i) => <li key={i}>{c.done ? '✓' : '✗'} {c.t}</li>)}</ul></>}
         <p className="hp-h">Work done and findings</p>
         <p className="hp-p pre">{x.report}</p>
+        {x.parts?.length > 0 && <><p className="hp-h">Parts used / replaced</p><ul className="hp-list">{x.parts.map((p, i) => <li key={i}>{p.name}{p.qty > 1 ? ' × ' + p.qty : ''}</li>)}</ul></>}
         {x.photos?.length > 0 && <div className="tk-photos print">{x.photos.map((src, i) => <img key={i} src={src} alt="" />)}</div>}
         <div className="tk-print-sign">
           {x.signature ? <><img src={x.signature} alt="" /><div className="pd-small">Client signature{x.signedBy ? ' — ' + x.signedBy : ''}</div></> : x.noSignReason ? <div className="pd-small">Not signed: {x.noSignReason}</div> : null}

@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { VersionTag } from '../version';
 import { ApproveChangeOrder, coTotal } from './OrderMoney';
 import { t, getLang, setLang } from '../i18n';
@@ -73,6 +74,7 @@ export default function Portal({ user }) {
   const activity = useCol('activity', [['clientId', '==', cid], ['visibleToClient', '==', true]]);
   const files = useCol('files', [['clientId', '==', cid], ['visibleToClient', '==', true]]).filter((f) => !f.uploading);
   const requests = useCol('clientRequests', [['clientId', '==', cid]]);
+  const lifts = useCol('lifts', [['clientId', '==', cid]]);
   const changeOrders = useCol('changeOrders', [['clientId', '==', cid], ['status', 'in', ['Sent', 'Approved', 'Rejected']]]);
   const [tab, setTabRaw] = useState(() => { try { return sessionStorage.getItem('portalTab') || 'home'; } catch { return 'home'; } });
   const setTab = (t) => { setTabRaw(t); try { sessionStorage.setItem('portalTab', t); } catch { /* ignore */ } window.scrollTo(0, 0); };
@@ -83,7 +85,7 @@ export default function Portal({ user }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   ACCEPTED.ids = new Set(requests.filter((r) => r.type === 'quote').map((r) => r.projectId));
-  const ctx = { user, cid, company, projects, orders, invoices, payments, amcs, complaints, visits, activity, files, requests, changeOrders, p, setPid, setTab, setM };
+  const ctx = { user, cid, company, projects, orders, invoices, payments, amcs, complaints, visits, activity, files, requests, changeOrders, lifts, p, setPid, setTab, setM };
   const contacts = p?.contacts || {};
   const officePhone = company.phone;
   const [, setL] = useState(getLang());
@@ -121,7 +123,7 @@ export default function Portal({ user }) {
       {m?.t === 'site' && <SiteReady p={m.p} user={user} onClose={() => setM(null)} />}
       {m?.t === 'message' && <MessageForm {...ctx} preset={m} onClose={() => setM(null)} />}
       {m?.t === 'drawing' && <DrawingReview file={m.file} p={m.p} decision={m.decision} user={user} onClose={() => setM(null)} />}
-      {m?.t === 'complaint' && <RaiseComplaint user={user} amcs={amcs} projects={orders} onClose={() => setM(null)} />}
+      {m?.t === 'complaint' && <RaiseComplaint user={user} amcs={amcs} projects={orders} lifts={lifts} lift={m.lift} onClose={() => setM(null)} />}
       {m?.t === 'rate' && <Rate col={m.col} doc={m.doc} onClose={() => setM(null)} />}
       {m?.t === 'quote' && <ProposalDoc p={m.p} clientView onClose={() => setM(null)} />}
       {m?.t === 'accept' && <AcceptQuote p={m.p} user={user} onClose={() => setM(null)} />}
@@ -487,7 +489,7 @@ function Payments({ company, orders, invoices, payments, requests, setM }) {
 }
 
 /* ================= SERVICE ================= */
-function Service({ user, company, amcs, complaints, visits, requests, setM }) {
+function Service({ user, company, amcs, complaints, visits, requests, lifts = [], setM }) {
   const open = complaints.filter((c) => !['Resolved', 'Closed'].includes(c.status)).sort((a, b) => b.reportedAt - a.reportedAt);
   const past = complaints.filter((c) => ['Resolved', 'Closed'].includes(c.status)).sort((a, b) => (b.resolvedAt || b.reportedAt) - (a.resolvedAt || a.reportedAt));
   const done = visits.filter((v) => v.status === 'Done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
@@ -497,6 +499,23 @@ function Service({ user, company, amcs, complaints, visits, requests, setM }) {
   return (<>
     <button className="btn danger-btn wide big" onClick={() => setM({ t: 'complaint' })}><Icon k="alert" size={18} /> {t("Report a lift problem")}</button>
     {company.phone && <p className="muted small center">{t("Someone stuck inside the lift? Call us now:")} <a href={'tel:' + company.phone}><b>{company.phone}</b></a></p>}
+    {lifts.length > 0 && (
+      <section className="p-card">
+        <h3>{t('Your lifts')}</h3>
+        <ul className="list">{lifts.map((l) => {
+          const a = amcs.find((x) => x.status === 'Active' && daysUntil(x.end) >= 0 && ((x.liftIds || []).includes(l.id) || !(x.liftIds || []).length));
+          const openN = complaints.filter((c) => c.liftId === l.id && !['Resolved', 'Closed'].includes(c.status)).length;
+          return (
+            <li key={l.id}>
+              <div className="grow"><b>{l.code}</b>{l.name ? ' · ' + l.name : ''}<div className="small muted">{[l.type, l.capacity, l.stops].filter(Boolean).join(' · ')}</div>
+                <div className="small">{a ? <span className="ok-text">{t('AMC till')} {fmtDate(a.end)}</span> : <span className="muted">{t('No active AMC')}</span>}{openN ? <> · <span className="danger-text">{openN} {t('open complaint')}</span></> : null}</div></div>
+              <button className="btn ghost sm" onClick={() => setM({ t: 'complaint', lift: l })}>{t('Report problem')}</button>
+            </li>
+          );
+        })}</ul>
+        <p className="muted small">{t('Each lift has a QR sticker — anyone at the building can scan it to report a problem.')}</p>
+      </section>
+    )}
 
     <section className="p-card">
       <h3 className="p-h">{t("Your complaints")}</h3>
@@ -683,13 +702,13 @@ function Rate({ col, doc, onClose }) {
   );
 }
 
-function RaiseComplaint({ user, amcs, projects, onClose }) {
-  const { f, bind } = useForm({ liftRef: '', issue: '', priority: 'Normal', contactPhone: user.phone || '' });
+function RaiseComplaint({ user, amcs, projects, lifts = [], lift, onClose }) {
+  const { f, bind, setF } = useForm({ liftRef: lift ? lift.code + (lift.name ? ' · ' + lift.name : '') : '', liftId: lift?.id || null, issue: '', priority: 'Normal', contactPhone: user.phone || '' });
   const [images, setImages] = useState([]);
   const [done, setDone] = useState(null);
   const save = async () => {
     if (!f.issue.trim()) return act(async () => { throw new Error('Please describe the problem'); });
-    const a = amcs.find((x) => x.status === 'Active' && daysUntil(x.end) >= 0);
+    const a = amcs.find((x) => x.status === 'Active' && daysUntil(x.end) >= 0 && (!f.liftId || !(x.liftIds || []).length || x.liftIds.includes(f.liftId)));
     const number = await nextNumber('CMP');
     await act(() => addDoc('complaints', { ...f, images, number, clientId: user.clientId, clientName: user.name, amcId: a?.id || null, projectId: a?.projectId || projects[0]?.id || null, status: 'Open', teamId: null, assignedTo: null, reportedVia: 'Client Portal', reportedAt: Date.now() }));
     setDone(number);
@@ -698,7 +717,7 @@ function RaiseComplaint({ user, amcs, projects, onClose }) {
   return (
     <Modal title={t("Report a lift problem")} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>{t("Submit")}</button></>}>
       <div className="form-grid">
-        <Field label={t("Which lift / location")}><input {...bind('liftRef')} placeholder={t('Which lift, if you have more than one')} /></Field>
+        <Field label={t("Which lift / location")}>{lifts.length ? <select value={f.liftId || ''} onChange={(e) => { const l = lifts.find((x) => x.id === e.target.value); setF((s) => ({ ...s, liftId: l?.id || null, liftRef: l ? l.code + (l.name ? ' · ' + l.name : '') : '' })); }}><option value="">{t('Not sure / other')}</option>{lifts.map((l) => <option key={l.id} value={l.id}>{l.code}{l.name ? ' · ' + l.name : ''}</option>)}</select> : <input {...bind('liftRef')} placeholder={t('Which lift, if you have more than one')} />}</Field>
         <Field label={t("How urgent?")}><Select options={['Normal', 'High', 'Critical (Trapped / Stuck)']} placeholder={false} {...bind('priority')} /></Field>
         <Field label={t("What's the problem?")} span={2}><textarea rows={4} {...bind('issue')} placeholder={t('Describe what is happening')} /></Field>
         <Field label={t("Photo (optional)")} span={2}><ImagePicker images={images} setImages={setImages} max={2} /></Field>

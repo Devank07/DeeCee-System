@@ -1416,3 +1416,5 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .tk-quick .qbtn { flex: 0 0 auto; width: auto; min-height: 0; }
 .imp-table td { vertical-align: top; }
 .table-wrap { overflow-x: auto; max-height: 50vh; }
+.tk-parts { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.floating-note { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 120; width: min(560px, 92vw); }

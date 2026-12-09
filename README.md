@@ -106,6 +106,9 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 - **Find client** (top of the sidebar, or Ctrl+K): type a name, client number, phone (any 4+ digits), quotation ref or order number and press Enter. Every table's search box also matches client number and phone.
 
 ## Owner tools
+- **Money coming in** (*Billing → Money coming in*): overdue, next 30 / 31–60 / 61–90 days and not-billed-yet — unpaid invoices by due date, order payment stages not invoiced yet (advance now; last two stages by the target handover date) and coming AMC billing periods. Tap a box to see its list; export to CSV.
+- **Service billing**: on service / breakdown tickets the worker adds **parts used** and ticks **client has to pay**. *Make invoice* on the finished ticket fills the visit charge (*Settings → Company → Service visit charge*) and the parts; the ticket then shows *Invoiced*. A comprehensive AMC shows a warning first.
+- **Weekly backup**: the owner's My day reminds to download a backup when the last one is over 7 days old.
 - **Day summary** (owner's home page): today's or yesterday's enquiries, quotations, orders, payments, extra work approved, complaints, tickets, field jobs, dispatches and handovers — **Share on WhatsApp** sends it as a message.
 - **Change orders** (client tab → *Extra work / change orders*, Sales / Accounts): lines + GST → PDF → *Send to client* (they approve or decline in the portal) or *Mark approved*. An approved one is added to the order value as its own payment stage (*Add to order value* if the client approved it; it also shows in My day).
 - **Costs & profit** (client tab, internal): add labour, transport, site, subcontract and other costs; with material POs it shows the profit and margin so far. Reports → profit per order counts them.
