@@ -395,7 +395,7 @@ function LiftImport({ lifts, onClose }) {
         <label className="btn ghost file-pick"><Icon k="clip" /> Choose Excel file (.xlsx)<input type="file" accept=".xlsx" hidden onChange={(e) => e.target.files[0] && read(e.target.files[0])} /></label>
         {err && <Note tone="red">{err}</Note>}
         {rows && (
-          <div className="table-wrap mt"><table className="mini-table imp-table"><thead><tr><th>Row</th><th>Client</th><th>Lift</th><th>Site</th><th>AMC</th><th /></tr></thead><tbody>
+          <div className="imp-wrap mt"><table className="mini-table imp-table"><thead><tr><th>Row</th><th>Client</th><th>Lift</th><th>Site</th><th>AMC</th><th /></tr></thead><tbody>
             {plan.map((r) => (
               <tr key={r.row} className={r.dupe || r.problem ? 'muted' : ''}>
                 <td>{r.row}</td>

@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.16.1', date: '2026-12-09', title: 'Lists use the full page again',
+    items: ['Fixed: since v2.15.0 every list (Enquiries, Orders, Clients, Billing…) was cut to half the screen with its own scroll bar; lists now run to the bottom of the page again'],
+  },
+  {
     version: '2.16.0', date: '2026-12-09', title: 'Service billing, money coming in, client lifts',
     items: [
       'Service and breakdown tickets: the worker adds parts used / replaced and ticks if the client has to pay (not under AMC); both show on the ticket and the work report',
