@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../icons';
 import { useCol, useDoc, PageHeader, Card, Badge, Modal, Field, Select, act, go, Empty, Tabs, Note, useSettings, WaIcon } from '../ui';
-import { setDoc, updateDoc, postActivity, me } from '../data';
+import { setDoc, updateDoc, postActivity, me, setQuiet, addQuiet, deleteQuiet } from '../data';
 import { today, addDays, fmtDate, num, inr, waLink, mapsLink } from '../utils';
 import { VisitForm } from './shared';
 import { hasAny, isAdminU } from '../roles';
@@ -37,7 +37,8 @@ export default function Calendar({ user, params }) {
 /* ---------- what a person has on each day ---------- */
 const ACTIVE = ['Open', 'In progress'];
 const toMin = (t2) => { const m = /^(\d{1,2}):(\d{2})/.exec(t2 || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const KIND = { ticket: 'Ticket', job: 'Field job', follow: 'Follow-up', pay: 'Payment due', leave: 'Leave', holiday: 'Holiday' };
+const KIND = { ticket: 'Ticket', job: 'Field job', follow: 'Follow-up', pay: 'Payment due', leave: 'Leave', holiday: 'Holiday', own: 'My diary' };
+const OWN_TYPES = ['To-do', 'Meeting', 'Call', 'Site visit', 'Reminder'];
 export const holidaysOf = (company) => Object.fromEntries(String(company.holidays || '').split('\n').map((l) => /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(l.trim())).filter(Boolean).map((m) => [m[1], m[2] || 'Holiday']));
 export const dayLimitOf = (company) => Number(company.dayLimit) || 4;
 
@@ -113,8 +114,16 @@ function MyDayCal({ user, staffAll, myTeam }) {
   const [open, setOpen] = useState(null);
   const [planT, setPlanT] = useState(null);
   const [form, setForm] = useState(null);
-  const extra = (d) => (mine && hasAny(user, 'accounts') ? plan.items.filter((x) => x.kind === 'pay' && x.date === d) : []);
+  // personal diary: my own entries (private), or the ones a team member shared with me
+  const ownRows = useCol('planner', [['uid', '==', user.id], ['date', '>=', days[0]], ['date', '<=', days[6]]], mine);
+  const sharedRows = useCol('planner', [['staffId', '==', sid || '_'], ['shared', '==', true], ['date', '>=', days[0]], ['date', '<=', days[6]]], !mine && !!sid);
+  const pending = useCol('planner', [['uid', '==', user.id], ['done', '==', false]], mine).filter((x) => x.date < today());
+  const [ownForm, setOwnForm] = useState(null);
+  const ownItem = (x) => ({ k: 'o' + x.id, kind: 'own', date: x.date, time: x.time || '', hours: num(x.hours) || 0, title: x.title, typ: x.type, client: x.client, address: x.address, phone: x.phone, note: x.note, done: !!x.done, shared: !!x.shared, raw: x, go: 'calendar' });
+  const own = (d) => (mine ? ownRows : sharedRows).filter((x) => x.date === d).map(ownItem);
+  const extra = (d) => [...(mine && hasAny(user, 'accounts') ? plan.items.filter((x) => x.kind === 'pay' && x.date === d) : []), ...own(d)];
   const list = sid ? plan.clash(plan.sortDay([...plan.forPerson(sid, day), ...extra(day)])) : [];
+  const setOwn = (x, patch, msg) => act(() => setQuiet('planner', x.id, { ...patch, updatedAt: Date.now() }), msg);
   const leave = sid && plan.onLeave(sid, day);
   const hol = plan.hol[day];
   const unplanned = plan.unplanned.filter((x) => x.assigneeStaffId === sid);
@@ -136,6 +145,7 @@ function MyDayCal({ user, staffAll, myTeam }) {
         {route && <a className="btn ghost sm" href={route} target="_blank" rel="noreferrer"><Icon k="compass" size={14} /> Route for the day</a>}
         {list.length > 0 && <button className="btn ghost sm" onClick={() => icsFile(list.filter((x) => !x.done), `Dee Cee — ${dayName(day)}`)}><Icon k="calendar" size={14} /> Add day to phone calendar</button>}
         {!mine && person?.phone && list.some((x) => x.kind === 'ticket' && !x.done) && <a className="btn sm wa-btn" href={waLink(person.phone, dayListText(person.name, list.filter((x) => x.kind === 'ticket' && !x.done).map((x) => x.raw)))} target="_blank" rel="noreferrer"><WaIcon /> Send list</a>}
+        {mine && <button className="btn ghost sm" onClick={() => setOwnForm({ date: day })}>+ My diary</button>}
         <button className="btn sm" onClick={() => setForm({ assigneeStaffId: sid, due: day })}>+ Ticket</button>
       </div>
     </div>
@@ -146,20 +156,34 @@ function MyDayCal({ user, staffAll, myTeam }) {
       <ul className="md-list">{list.map((x) => (
         <li key={x.k} className={'md-item k-' + x.kind + (x.done ? ' done' : '') + (x.clash ? ' clash' : '') + (x.late ? ' late' : '')}>
           <div className="md-time">{x.time || '—'}{x.hours ? <span>{x.hours} h</span> : null}</div>
-          <div className="grow" onClick={() => (x.kind === 'ticket' ? setOpen(x.raw.id) : go(x.go))}>
-            <div className="md-kind">{KIND[x.kind]}{x.no ? ' · ' + x.no : ''}{x.urgent ? ' · Urgent' : ''}{x.done ? ' · Done' : ''}{x.clash ? ' · Time clash' : ''}</div>
-            <b>{x.title}</b>
+          <div className="grow" onClick={() => (x.kind === 'own' ? mine && setOwnForm(x.raw) : x.kind === 'ticket' ? setOpen(x.raw.id) : go(x.go))}>
+            <div className="md-kind">{x.kind === 'own' ? (x.typ || 'My diary') + (x.shared ? ' · shared with manager' : mine ? ' · private' : '') : KIND[x.kind]}{x.no ? ' · ' + x.no : ''}{x.urgent ? ' · Urgent' : ''}{x.done ? ' · Done' : ''}{x.clash ? ' · Time clash' : ''}</div>
+            <b>{x.kind === 'own' && mine && <input type="checkbox" className="md-check" checked={x.done} onClick={(e) => e.stopPropagation()} onChange={(e) => setOwn(x.raw, { done: e.target.checked, doneAt: e.target.checked ? Date.now() : null })} aria-label="Done" />}{x.title}</b>
             {(x.client || x.address) && <div className="small">{x.client}{x.address ? <span className="muted"> · {x.address}</span> : null}</div>}
+            {x.note && <div className="small muted pre">{x.note}</div>}
           </div>
           <div className="md-acts">
             {x.address && <a className="qbtn" href={mapsLink(x.address)} target="_blank" rel="noreferrer"><Icon k="compass" size={13} /> Navigate</a>}
             {x.phone && <a className="qbtn" href={'tel:' + x.phone}><Icon k="phone" size={13} /> Call</a>}
             {x.kind === 'ticket' && !x.done && <button className="qbtn" onClick={() => setOpen(x.raw.id)}><Icon k="play" size={13} /> {x.raw.status === 'In progress' ? 'Continue' : 'Open'}</button>}
+            {x.kind === 'own' && mine && !x.done && <button className="qbtn" onClick={() => setOwn(x.raw, { date: addDays(x.date, 1) }, 'Moved to ' + fmtDate(addDays(x.date, 1)))}>Tomorrow</button>}
             <button className="qbtn" onClick={() => icsFile([x], x.title)} title="Add to my phone calendar"><Icon k="calendar" size={13} /> Remind me</button>
           </div>
         </li>
       ))}</ul>
     )}
+    {mine && pending.length > 0 && (
+      <Card title={<>Not done from earlier <Badge tone="amber">{pending.length}</Badge></>} className="md-unplanned">
+        <ul className="list">{[...pending].sort((a, b) => a.date.localeCompare(b.date)).map((x) => (
+          <li key={x.id}>
+            <div className="grow"><b>{x.title}</b><div className="small muted">{x.type || 'To-do'} · {fmtDate(x.date)}</div></div>
+            <button className="btn ghost sm" onClick={() => setOwn(x, { date: day }, 'Moved to ' + fmtDate(day))}>Move to {day === today() ? 'today' : fmtDate(day)}</button>
+            <button className="btn ghost sm" onClick={() => setOwn(x, { done: true, doneAt: Date.now() }, 'Done')}>Done</button>
+          </li>
+        ))}</ul>
+      </Card>
+    )}
+    {mine && <DayNote uid={user.id} day={day} />}
     {unplanned.length > 0 && (
       <Card title={<>Not planned <Badge tone="amber">{unplanned.length}</Badge></>} className="md-unplanned">
         <ul className="list">{unplanned.map((x) => (
@@ -173,8 +197,64 @@ function MyDayCal({ user, staffAll, myTeam }) {
     {open && <TicketLoader id={open} user={user} onClose={() => setOpen(null)} />}
     {planT && <PlanTicket x={planT.x} date={planT.date} staffAll={staffAll} plan={plan} onClose={() => setPlanT(null)} />}
     {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
+    {ownForm && <OwnForm initial={ownForm} user={user} person={person} onClose={() => setOwnForm(null)} />}
   </>);
 }
+
+/* A personal diary entry: only you see it, unless you share it with your manager */
+function OwnForm({ initial, user, person, onClose }) {
+  const [f, setF] = useState({ type: 'To-do', time: '', hours: '', title: '', note: '', client: '', phone: '', address: '', shared: false, ...initial });
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const save = () => act(async () => {
+    if (!f.title.trim()) throw new Error('Write what it is');
+    const data = { type: f.type, date: f.date, time: f.time || '', hours: num(f.hours) || '', title: f.title.trim(), note: (f.note || '').trim(), client: (f.client || '').trim(), phone: (f.phone || '').trim(), address: (f.address || '').trim(), shared: !!f.shared, done: !!f.done, uid: user.id, staffId: user.staffId || '', managerId: person?.reportsTo || null, updatedAt: Date.now() };
+    if (f.id) await setQuiet('planner', f.id, data);
+    else await addQuiet('planner', data);
+  }, f.id ? 'Saved' : 'Added to your day').then(onClose);
+  const del = () => act(() => deleteQuiet('planner', f.id), 'Deleted').then(onClose);
+  return (
+    <Modal title={f.id ? 'My diary — edit' : 'Add to my day — ' + fmtDate(f.date)} onClose={onClose} footer={<>
+      {f.id && <button className="btn ghost danger" onClick={del}>Delete</button>}
+      <span className="spacer" />
+      <button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button>
+    </>}>
+      <div className="chips">{OWN_TYPES.map((x) => <button key={x} type="button" className={'chip' + (f.type === x ? ' on' : '')} onClick={() => setF((s) => ({ ...s, type: x }))}>{x}</button>)}</div>
+      <div className="form-grid">
+        <Field label="What *" span={2}><input value={f.title} onChange={set('title')} placeholder="What you need to do" autoFocus /></Field>
+        <Field label="Day"><input type="date" value={f.date} onChange={set('date')} /></Field>
+        <Field label="Time (optional)"><input type="time" value={f.time} onChange={set('time')} /></Field>
+        <Field label="How long (hours)"><input type="number" step="0.5" min="0" value={f.hours} onChange={set('hours')} placeholder="e.g. 1" /></Field>
+        <Field label="With / client"><input value={f.client} onChange={set('client')} placeholder="Person or client (optional)" /></Field>
+        <Field label="Phone"><input value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="Optional" /></Field>
+        <Field label="Place"><input value={f.address} onChange={set('address')} placeholder="Address (optional)" /></Field>
+        <Field label="Notes" span={2}><textarea rows={3} value={f.note} onChange={set('note')} placeholder="Anything to remember" /></Field>
+      </div>
+      <label className="check"><input type="checkbox" checked={!!f.shared} onChange={(e) => setF((s) => ({ ...s, shared: e.target.checked }))} /> Show this to my manager{person?.reportsTo ? '' : ' (and the owner)'}</label>
+      <p className="muted small">Your diary is private — nobody else sees it unless you tick this.</p>
+    </Modal>
+  );
+}
+
+/* End-of-day notes: what happened today, ideas, anything for tomorrow (private) */
+function DayNote({ uid, day }) {
+  const id = `${uid}_${day}`;
+  const doc = useDoc('dayNotes', id);
+  const [text, setText] = useState(null);
+  const [saved, setSaved] = useState('');
+  React.useEffect(() => { setText(null); setSaved(''); }, [id]);
+  const v = text ?? doc?.text ?? '';
+  const save = () => {
+    if (text === null || text === (doc?.text ?? '')) return;
+    setQuiet('dayNotes', id, { uid, date: day, text, updatedAt: Date.now() }).then(() => setSaved('Saved')).catch(() => setSaved('Could not save — check the internet'));
+  };
+  return (
+    <Card title={<>Notes for {day === today() ? 'today' : fmtDate(day)} <span className="muted small">· private</span></>} className="md-note">
+      <textarea rows={3} value={v} onChange={(e) => { setText(e.target.value); setSaved(''); }} onBlur={save} placeholder="What happened today, what to remember for tomorrow…" />
+      <div className="muted small">{saved || 'Saved when you tap outside the box'}</div>
+    </Card>
+  );
+}
+
 function TicketLoader({ id, user, onClose }) {
   const x = useDoc('tasks', id);
   if (!x) return null;

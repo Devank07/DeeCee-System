@@ -1462,3 +1462,6 @@ td.hol, th.hol { background: #fff7e6; }
 .pw-wrap { display: flex; flex-direction: column; gap: 12px; }
 .pw-tray .pw-tr { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); cursor: grab; }
 @media (min-width: 1200px) { .pw-wrap { display: grid; grid-template-columns: 1fr 280px; align-items: start; } .pw-tray { position: sticky; top: 12px; } }
+.md-item.k-own { border-left-color: #6b7280; }
+.md-check { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: -3px; }
+.md-note textarea { width: 100%; }

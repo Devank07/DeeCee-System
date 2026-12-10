@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.18.0', date: '2026-12-10', title: 'Personal diary in the calendar',
+    items: [
+      'Calendar → My day → + My diary: add your own to-dos, meetings, calls, visits and reminders with a time, place, phone and notes — they sit in your day next to your tickets and jobs',
+      'Tick them off when done; “Tomorrow” moves one a day; anything not done from earlier days waits under “Not done from earlier” with Move to today',
+      'Notes for the day: a private box for what happened and what to remember tomorrow, saved by itself',
+      'Your diary is private — only you see it, unless you tick “Show this to my manager” on an entry; it never shows in the Audit log',
+      'Remind me works for diary entries too (adds them to your phone calendar)',
+    ],
+  },
+  {
     version: '2.17.0', date: '2026-12-10', title: 'Calendar for everyone',
     items: [
       'Calendar → My day (every office login): your tickets, your team’s field jobs, quotation follow-ups, payments due and leave for a day, in time order — with Navigate, Call, Open, Route for the day and Send list; managers can look at anyone in their team',

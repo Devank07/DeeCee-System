@@ -159,6 +159,18 @@ service cloud.firestore {
       allow read, create, update: if isOffice();
       allow delete: if isOffice() && (isAdmin() || resource.data.byUid == request.auth.uid);
     }
+    // personal diary: each person's own to-dos and notes. Private, unless they share an entry with their manager
+    match /planner/{id} {
+      allow create: if isStaff() && request.resource.data.uid == request.auth.uid;
+      allow read: if isStaff() && (resource.data.uid == request.auth.uid
+        || (resource.data.get('shared', false) == true && (isAdmin() || (resource.data.get('managerId', null) != null && resource.data.managerId == profile().staffId))));
+      allow update: if isStaff() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if isStaff() && resource.data.uid == request.auth.uid;
+    }
+    match /dayNotes/{id} {
+      allow read, delete: if isStaff() && resource.data.uid == request.auth.uid;
+      allow create, update: if isStaff() && request.resource.data.uid == request.auth.uid && (resource == null || resource.data.uid == request.auth.uid);
+    }
     match /tasks/{id} {
       // technicians see the tickets given to them in their phone app: start them, and complete them with a report and photos
       function myTask() { return isStaff() && profile().get('staffId', null) != null && resource.data.get('assigneeStaffId', null) == profile().staffId; }

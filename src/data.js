@@ -283,6 +283,8 @@ export async function updateDoc(col, id, patch, label) {
   await B.update(col, id, clean({ ...patch, updatedAt: Date.now(), updatedBy: u?.name || '' }));
   audit('Updated', col, id, label);
 }
+// private records (personal diary): no audit entry, so their text never shows in the Audit log
+export async function deleteQuiet(col, id) { await B.remove(col, id); }
 export async function deleteDoc(col, id, label) {
   await B.remove(col, id);
   audit('Deleted', col, id, label);
