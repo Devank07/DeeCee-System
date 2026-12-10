@@ -16,6 +16,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // If the app fails before it can show anything, show the error instead of a white page
+      (function () {
+        function show(msg) {
+          var r = document.getElementById('root');
+          if (!r || r.childElementCount) return;
+          r.innerHTML = '<div style="font:14px system-ui;padding:20px;max-width:520px;margin:40px auto"><h3>The app could not start</h3><p>Please send a screenshot of this to the person who looks after the system, then tap Reload.</p><pre style="white-space:pre-wrap;background:#fff4f4;border:1px solid #f3c1c1;color:#8a1c1c;padding:10px;border-radius:10px;font-size:12px"></pre><button onclick="location.reload()" style="padding:10px 18px;border-radius:10px;border:0;background:#0b57d0;color:#fff;font-size:15px">Reload</button></div>';
+          r.querySelector('pre').textContent = msg + '\n' + location.href + '\n' + navigator.userAgent;
+        }
+        window.addEventListener('error', function (e) { show((e.message || 'Error') + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+        window.addEventListener('unhandledrejection', function (e) { var r = e.reason || {}; setTimeout(function () { show('Unhandled: ' + (r.message || r)); }, 4000); });
+        setTimeout(function () { show('Still blank after 20 seconds — the app files did not load. Check the internet, then Reload.'); }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

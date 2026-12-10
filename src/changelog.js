@@ -2,6 +2,14 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.16.4', date: '2026-12-10', title: 'No more white screens',
+    items: [
+      'If a screen ever fails, it now shows what went wrong with Reload and Go to home buttons, instead of a white page — the rest of the app keeps working',
+      'If the app cannot start at all, the page shows the reason (for a screenshot) instead of staying white',
+      'After an update, a phone that still has the old app files reloads by itself once',
+    ],
+  },
+  {
     version: '2.16.3', date: '2026-12-10', title: 'Sign-in fix',
     items: [
       'Fixed: after signing in, screens that were already open (like the company details) stopped updating until the page was reloaded',

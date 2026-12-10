@@ -1,4 +1,5 @@
 import { LiftPublic } from './pages/Lifts';
+import ErrorBoundary from './ErrorBoundary';
 import Tasks, { useTaskBadge, LeaveButton, RepeatRunner, TicketNumberSync } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync, OrderCodeSync } from './clientRef';
@@ -52,7 +53,7 @@ export default function App() {
   if (!ready || user === undefined) return <div className="center-screen"><div className="spinner" /></div>;
   return (
     <>
-      {!user ? <Login /> : user.noProfile ? <NoProfile user={user} /> : user.active === false ? <Disabled /> : isClientU(user) ? <Portal user={user} /> : !rolesOf(user).some((r) => ROLES[r]) ? <Disabled msg="Your login has an unknown role. Ask the Admin to set it in Settings → Users." /> : <Shell user={user} />}
+      {!user ? <Login /> : user.noProfile ? <NoProfile user={user} /> : user.active === false ? <Disabled /> : isClientU(user) ? <ErrorBoundary><Portal user={user} /></ErrorBoundary> : !rolesOf(user).some((r) => ROLES[r]) ? <Disabled msg="Your login has an unknown role. Ask the Admin to set it in Settings → Users." /> : <Shell user={user} />}
       <OfflineBanner />
       <UpdateBanner />
       <Toaster />
@@ -110,7 +111,7 @@ function Shell({ user }) {
         {!tech && <TopBar user={user} title={allowed.find((n) => n.key === current)?.label} onMenu={() => setMenu(true)} />}
         {DEMO && <div className="demo-banner">Demo mode — sample data saved only in this browser.</div>}
         {hasAny(user, 'service') && <ComplaintAlerts />}
-        <Page user={user} params={rest} />
+        <ErrorBoundary key={current}><Page user={user} params={rest} /></ErrorBoundary>
       </main>
       {!tech && <PhoneNav user={user} allowed={allowed} current={current} badges={badges} onMenu={() => setMenu(true)} />}
     </div>

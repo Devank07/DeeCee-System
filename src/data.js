@@ -72,16 +72,21 @@ function demoBackend() {
 
   return {
     subscribe(col, filters, cb, opts) {
-      const run = () => cb(shape(rows(col).filter((d) => matches(d, filters)), opts));
+      let alive = true;
+      const run = () => alive && cb(shape(rows(col).filter((d) => matches(d, filters)), opts));
       (listeners[col] ||= new Set()).add(run);
-      run();
-      return () => listeners[col].delete(run);
+      // testing aid: localStorage dc_demo_delay = max ms, to load like a slow phone (random order per list)
+      let delay = 0; try { delay = Number(localStorage.getItem('dc_demo_delay')) || 0; } catch { /* ignore */ }
+      if (delay) setTimeout(run, Math.random() * delay); else run();
+      return () => { alive = false; listeners[col].delete(run); };
     },
     subscribeDoc(col, id, cb) {
-      const run = () => { const d = mem[col]?.[id]; cb(d ? { id, ...d } : null); };
+      let alive = true;
+      const run = () => { if (!alive) return; const d = mem[col]?.[id]; cb(d ? { id, ...d } : null); };
       (listeners[col] ||= new Set()).add(run);
-      run();
-      return () => listeners[col].delete(run);
+      let delay = 0; try { delay = Number(localStorage.getItem('dc_demo_delay')) || 0; } catch { /* ignore */ }
+      if (delay) setTimeout(run, Math.random() * delay); else run();
+      return () => { alive = false; listeners[col].delete(run); };
     },
     async query(col, filters, opts) { return shape(rows(col).filter((d) => matches(d, filters)), opts); },
     async getOne(col, id) { const d = mem[col]?.[id]; return d ? { id, ...d } : null; },

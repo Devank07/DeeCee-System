@@ -1418,3 +1418,4 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .modal .imp-wrap { overflow-x: auto; max-height: 50vh; }
 .tk-parts { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .floating-note { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 120; width: min(560px, 92vw); }
+.err-box { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: #fff4f4; border: 1px solid #f3c1c1; color: #8a1c1c; border-radius: 10px; padding: 10px; max-height: 40vh; overflow: auto; }
