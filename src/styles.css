@@ -1419,3 +1419,46 @@ input.need { border-color: #e8a317; background: #fffaf0; }
 .tk-parts { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .floating-note { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 120; width: min(560px, 92vw); }
 .err-box { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: #fff4f4; border: 1px solid #f3c1c1; color: #8a1c1c; border-radius: 10px; padding: 10px; max-height: 40vh; overflow: auto; }
+/* Calendar: My day */
+.md-top { display: flex; flex-direction: column; gap: 8px; }
+.md-person { max-width: 320px; }
+.md-days { display: flex; gap: 4px; align-items: stretch; }
+.md-days button { position: relative; }
+.md-days button i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 10px; font-weight: 700; background: var(--accent); color: #fff; border-radius: 999px; min-width: 16px; padding: 0 4px; line-height: 16px; }
+.md-days button.hol { background: #fff7e6; }
+.md-nav { flex: 0 0 auto; width: 32px; border: 1px solid var(--line); background: var(--card, #fff); border-radius: 10px; font-size: 18px; cursor: pointer; }
+.md-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.md-head h3 { margin: 0; font-size: 20px; }
+.md-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.md-item { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; padding: 12px 14px; background: var(--card, #fff); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; }
+.md-item .grow { cursor: pointer; min-width: 0; }
+.md-item.k-job { border-left-color: #1a9e50; }
+.md-item.k-follow { border-left-color: #7c4dff; }
+.md-item.k-pay { border-left-color: #e08a00; }
+.md-item.late, .md-item.clash { border-color: #f3c1c1; background: #fff8f8; border-left-color: #c62828; }
+.md-item.done { opacity: .55; }
+.md-time { font-weight: 700; font-size: 15px; display: flex; flex-direction: column; }
+.md-time span { font-weight: 500; font-size: 12px; color: var(--muted); }
+.md-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+.md-acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 600px) { .md-item { grid-template-columns: 52px 1fr; } .md-acts { grid-column: 1 / -1; } }
+/* Calendar: People */
+.pw-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pw-bar select { width: auto; }
+.ld-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 8px; }
+.ld-key.ld-ok, td.ld-ok, section.ld-ok { background: #f1fbf4; }
+.ld-key.ld-full, td.ld-full, section.ld-full { background: #fff7e6; }
+.ld-key.ld-over, td.ld-over, section.ld-over { background: #fff1f1; }
+.ld-key { border: 1px solid var(--line); }
+td.on-leave, section.on-leave { background: repeating-linear-gradient(135deg, #f4f5f7, #f4f5f7 6px, #eceef2 6px, #eceef2 12px); }
+td.hol, th.hol { background: #fff7e6; }
+.pw-leave { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.pw-chip { display: block; width: 100%; text-align: left; font: inherit; font-size: 12px; padding: 4px 6px; margin-top: 4px; border-radius: 6px; border: 1px solid #cfdcf5; background: #fff; cursor: grab; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.pw-chip.k-job { border-color: #bfe3cb; background: #f4fbf6; cursor: pointer; }
+.pw-chip.k-follow { border-color: #d9ccff; background: #f8f5ff; cursor: pointer; }
+.pw-chip.late, .pw-chip.clash { border-color: #f3a5a5; background: #fff4f4; }
+.pw-chip.done { opacity: .5; text-decoration: line-through; }
+.pw-chip svg { vertical-align: -2px; }
+.pw-wrap { display: flex; flex-direction: column; gap: 12px; }
+.pw-tray .pw-tr { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); cursor: grab; }
+@media (min-width: 1200px) { .pw-wrap { display: grid; grid-template-columns: 1fr 280px; align-items: start; } .pw-tray { position: sticky; top: 12px; } }

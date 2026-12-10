@@ -65,8 +65,10 @@ function Home({ teamId }) {
   const done = useCol('visits', [['teamId', '==', teamId], ['status', '==', 'Done']], !!teamId);
   const sites = useCol('projects', [['teamId', '==', teamId], ['status', '==', 'Order']], !!teamId);
   const [tab, setTab] = useState('today');
-  const todays = open.filter((v) => v.date <= td).sort((a, b) => (a.date > b.date ? 1 : -1));
-  const upcoming = open.filter((v) => v.date > td).sort((a, b) => (a.date > b.date ? 1 : -1));
+  // by date, then by planned time (jobs without a time after the timed ones)
+  const byWhen = (a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99');
+  const todays = open.filter((v) => v.date <= td).sort(byWhen);
+  const upcoming = open.filter((v) => v.date > td).sort(byWhen);
   const doneList = [...done].sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 20);
   const list = tab === 'today' ? todays : tab === 'upcoming' ? upcoming : doneList;
   return (
@@ -89,7 +91,7 @@ function Home({ teamId }) {
         ))
       ) : list.length === 0 ? <Empty>{t(tab === 'today' ? 'No jobs for today' : 'Nothing here')}</Empty> : list.map((v) => (
         <button key={v.id} className={'job-card' + (v.date < td && v.status !== 'Done' ? ' late' : '') + (v.type.startsWith('Breakdown') ? ' urgent' : v.type.startsWith('AMC') ? ' amc' : '')} onClick={() => go('tech/' + v.id)}>
-          <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{v.type}</Badge><span className="muted small">{v.status === 'Done' ? 'Done ' + fmtDateTime(v.doneAt) : v.date < td ? 'Overdue · ' + fmtDate(v.date) : fmtDate(v.date)}</span></div>
+          <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{v.type}</Badge><span className="muted small">{v.status === 'Done' ? 'Done ' + fmtDateTime(v.doneAt) : v.date < td ? 'Overdue · ' + fmtDate(v.date) : fmtDate(v.date)}{v.time && v.status !== 'Done' ? ' · ' + v.time : ''}</span></div>
           <b>{v.title}</b>
           <span className="muted">{v.clientName}</span>
           {v.siteAddress && <span className="muted small"><Icon k="pin" size={13} /> {v.siteAddress}</span>}

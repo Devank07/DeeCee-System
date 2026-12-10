@@ -9,6 +9,7 @@ import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWord
 import { COMPANY_DEFAULTS } from '../proposal';
 import { Letterhead } from './HandoverPack';
 import { useOnceADay } from '../clientRef';
+import { holidaysOf, dayLimitOf } from './Calendar';
 import { InvoiceForm } from './shared';
 import { hasAny, isAdminU, isOfficeU } from '../roles';
 import { t } from '../i18n';
@@ -48,11 +49,11 @@ const remindText = (x) => {
   return `${(x.assigneeName || '').split(' ')[0]}, ticket ${x.number || ''}: ${x.title}${where ? ' at ' + where : ''} ${when}. Please finish it and send the report in the app.`;
 };
 // The day's list for one person, to send on WhatsApp in the morning
-const dayListText = (name, rows) => {
-  const line = (x, i) => `${i + 1}. ${x.title}${x.clientName ? ' — ' + x.clientName : ''}${x.address ? ', ' + x.address : ''}${x.phone ? ' (' + x.phone + ')' : ''}${isLate(x) ? ' [' + lateDays(x) + 'd late]' : ''}${x.priority === 'High' ? ' [URGENT]' : ''}`;
+export const dayListText = (name, rows) => {
+  const line = (x, i) => `${i + 1}. ${x.time ? x.time + ' ' : ''}${x.title}${x.clientName ? ' — ' + x.clientName : ''}${x.address ? ', ' + x.address : ''}${x.phone ? ' (' + x.phone + ')' : ''}${isLate(x) ? ' [' + lateDays(x) + 'd late]' : ''}${x.priority === 'High' ? ' [URGENT]' : ''}`;
   return `Good morning ${name.split(' ')[0]}, your work for ${fmtDate(today())}:\n${rows.map(line).join('\n')}\n\nOpen the app to start each one and send the report when done.`;
 };
-const routeUrl = (rows) => { const stops = rows.map((x) => x.address).filter(Boolean).slice(0, 9); return stops.length ? 'https://www.google.com/maps/dir/' + stops.map((a) => encodeURIComponent(a)).join('/') : null; };
+export const routeUrl = (rows) => { const stops = rows.map((x) => x.address).filter(Boolean).slice(0, 9); return stops.length ? 'https://www.google.com/maps/dir/' + stops.map((a) => encodeURIComponent(a)).join('/') : null; };
 const forToday = (rows) => rows.filter((x) => isActive(x) && (!x.due || x.due <= today())).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.priority === 'High' ? -1 : 1));
 
 export default function Tasks({ user, params }) {
@@ -213,7 +214,7 @@ export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff 
           <b>{x.title}</b>
           {(x.clientName || x.address) && <div className="small">{x.clientName}{x.address ? <span className="muted"> · {x.address}</span> : null}</div>}
           <div className="muted small">
-            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{isLate(x) ? ` (${lateDays(x)}d late)` : ''}</span>}
+            {x.due && <span className={isLate(x) ? 'danger-text' : ''}>{x.due === today() ? t('Today') : daysUntil(x.due) === 1 ? t('Tomorrow') : fmtDate(x.due)}{x.time ? ' ' + x.time : ''}{isLate(x) ? ` (${lateDays(x)}d late)` : ''}</span>}
             {showWho && <> · {t('for')} <b>{x.assigneeName}</b></>}{!compact && x.byName && x.byUid !== user.id && <> · {t('from')} {x.byName}</>}
             {x.checklist?.length > 0 && <> · {x.checklist.filter((c) => c.done).length}/{x.checklist.length} {t('steps')}</>}
           </div>
@@ -324,7 +325,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
         {phone && <><dt>{t('Phone')}</dt><dd><a href={'tel:' + phone}><Icon k="phone" size={13} /> {phone}</a></dd></>}
         <dt>{t('Assigned to')}</dt><dd>{x.assigneeName}</dd>
         <dt>{t('Given by')}</dt><dd>{x.byName || '—'}{x.createdAt ? ' · ' + fmtDateTime(x.createdAt) : ''}</dd>
-        {x.due && <><dt>{t('Due')}</dt><dd className={isLate(x) ? 'danger-text' : ''}>{fmtDate(x.due)}</dd></>}
+        {x.due && <><dt>{t('Due')}</dt><dd className={isLate(x) ? 'danger-text' : ''}>{fmtDate(x.due)}{x.time ? ' · ' + x.time : ''}{x.hours ? ` (${x.hours} h)` : ''}</dd></>}
         {x.startedAt && <><dt>{t('Started')}</dt><dd>{fmtDateTime(x.startedAt)}{x.startLoc && <> · <a href={mapUrl(x.startLoc)} target="_blank" rel="noreferrer"><Icon k="pin" size={13} /> {t('where')}</a></>}</dd></>}
         {x.doneAt && <><dt>{t('Finished')}</dt><dd>{fmtDateTime(x.doneAt)}{x.doneLoc && <> · <a href={mapUrl(x.doneLoc)} target="_blank" rel="noreferrer"><Icon k="pin" size={13} /> {t('where')}</a></>}{x.startedAt && <> · <b>{mins(x.startedAt, x.doneAt)}</b> {t('on the job')}</>}</dd></>}
       </dl>
@@ -515,7 +516,7 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
     const { id, createdAt, createdBy, createdByName, updatedAt, updatedBy, steps, repeat, ...data } = f;
     const old = new Map((f.checklist || []).map((c) => [c.t, c.done]));
     Object.assign(data, {
-      title: f.title.trim(), clientName: (f.clientName || '').trim(), address: (f.address || '').trim(), phone: (f.phone || '').trim(), assigneeName: s.name,
+      time: f.time || '', hours: num(f.hours) || '', title: f.title.trim(), clientName: (f.clientName || '').trim(), address: (f.address || '').trim(), phone: (f.phone || '').trim(), assigneeName: s.name,
       checklist: String(steps || '').split('\n').map((x) => x.trim()).filter(Boolean).map((t2) => ({ t: t2, done: !!old.get(t2) })), needPhoto: !!f.needPhoto, needSign: !!f.needSign,
     });
     if (id) {
@@ -534,6 +535,13 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
   };
   const y = types.find((z) => z.name === f.type);
   const openTk = useCol('tasks', [['status', 'in', ACTIVE_T]]);
+  // the person's day: leave, holiday, other work at the same time
+  const lvs = useCol('leaves', [['status', '==', 'Approved'], ['staffId', '==', f.assigneeStaffId || '_']], !!f.assigneeStaffId);
+  const onLeave = f.due && lvs.find((l) => l.from <= f.due && l.to >= f.due);
+  const holName = f.due && holidaysOf(company)[f.due];
+  const sameDay = f.assigneeStaffId && f.due ? openTk.filter((x) => x.id !== f.id && !x.cancelled && x.assigneeStaffId === f.assigneeStaffId && x.due === f.due) : [];
+  const tm = (v) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const clash = tm(f.time) !== null && sameDay.find((x) => tm(x.time) !== null && tm(x.time) < tm(f.time) + Math.round((num(f.hours) || 1) * 60) && tm(f.time) < tm(x.time) + Math.round((num(x.hours) || 1) * 60));
   const cn = (f.clientName || '').trim().toLowerCase();
   const dupes = cn.length > 2 ? openTk.filter((x) => x.id !== f.id && !x.cancelled && ((f.clientId && x.clientId === f.clientId) || (x.clientName || '').trim().toLowerCase() === cn)) : [];
   return (
@@ -550,6 +558,8 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
         <Field label="Details" span={2}><textarea rows={2} {...bind('notes')} placeholder="Anything the worker should know (optional)" /></Field>
         <Field label="Assign to *"><Select options={staff.map((s) => ({ value: s.id, label: `${s.name}${s.designation || s.department ? ' · ' + (s.designation || s.department) : ''}` }))} {...bind('assigneeStaffId')} /></Field>
         <Field label="Due"><input type="date" {...bind('due')} /></Field>
+        <Field label="Time (optional)"><input type="time" {...bind('time')} /></Field>
+        <Field label="How long (hours)"><input type="number" step="0.5" min="0" {...bind('hours')} placeholder="e.g. 2" /></Field>
         <Field label="Priority"><Select options={['Normal', 'High']} placeholder={false} {...bind('priority')} /></Field>
         {!f.id && <Field label="Repeat"><Select options={Object.entries(REPEATS).map(([value, label]) => ({ value, label }))} placeholder={false} {...bind('repeat')} /></Field>}
         <Field label="Steps to tick (one per line)" span={2} hint={y && y.name !== 'General' ? `From the “${y.name}” type — change for this ticket if needed` : 'Optional'}><textarea rows={3} {...bind('steps')} placeholder="Each step the worker must tick, on its own line" /></Field>
@@ -558,6 +568,10 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
         <label className="check"><input type="checkbox" checked={!!f.needPhoto} onChange={(e) => setF((s) => ({ ...s, needPhoto: e.target.checked }))} /> Photo required to complete</label>
         <label className="check"><input type="checkbox" checked={!!f.needSign} onChange={(e) => setF((s) => ({ ...s, needSign: e.target.checked }))} /> Client signature required</label>
       </div>
+      {onLeave && <Note tone="red"><b>{onLeave.staffName || 'This person'} is on leave</b> on {fmtDate(f.due)}. Give it to someone else or change the date.</Note>}
+      {holName && <Note tone="amber">{fmtDate(f.due)} is a holiday: {holName}.</Note>}
+      {clash && <Note tone="red"><b>Time clash:</b> {clash.number} {clash.title} is at {clash.time}{clash.hours ? ` for ${clash.hours} h` : ''} the same day.</Note>}
+      {!clash && sameDay.length >= dayLimitOf(company) && <Note tone="amber">{sameDay.length} other tickets already on that day for this person.</Note>}
       {dupes.length > 0 && <Note tone="amber"><b>This client already has {dupes.length === 1 ? 'an open ticket' : dupes.length + ' open tickets'}:</b> {dupes.map((x) => `${x.number || ''} ${x.title} (${x.assigneeName}${x.due ? ', ' + fmtDate(x.due) : ''})`).join('; ')}. Check it isn’t the same work before sending someone again.</Note>}
       {!staff.length && <p className="muted small">Add people in Staff & Teams first.</p>}
     </Modal>

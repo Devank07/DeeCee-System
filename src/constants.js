@@ -36,7 +36,7 @@ export const NAV = [
   { key: 'billing', label: 'Billing & Payments', roles: ['admin', 'accounts'], group: 'money' },
   { key: 'reports', label: 'Reports', roles: ['admin', 'accounts'], group: 'money' },
   { key: 'staff', label: 'Staff & Teams', roles: ['admin', 'accounts', 'projects', 'service'], group: 'team' },
-  { key: 'calendar', label: 'Team calendar', roles: ['admin', 'projects', 'service'], group: 'team' },
+  { key: 'calendar', label: 'Calendar', roles: ['admin', 'projects', 'service', 'sales', 'accounts', 'drawing', 'stores'], group: 'team' },
   { key: 'audit', label: 'Audit Log', roles: ['admin'], group: 'admin' },
   { key: 'settings', label: 'Settings & Users', roles: ['admin'], group: 'admin' },
 ];

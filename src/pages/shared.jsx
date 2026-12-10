@@ -42,6 +42,8 @@ export function VisitForm({ initial = {}, onClose }) {
       <div className="form-grid">
         <Field label="Job type"><Select options={VISIT_TYPES} placeholder={false} {...bind('type')} /></Field>
         <Field label="Date"><input type="date" {...bind('date')} /></Field>
+        <Field label="Time (optional)"><input type="time" {...bind('time')} /></Field>
+        <Field label="How long (hours)"><input type="number" step="0.5" min="0" {...bind('hours')} placeholder="e.g. 3" /></Field>
         <Field label="Client *" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} value={f.clientId || ''} onChange={(e) => pickClient(e.target.value)} /></Field>
         <Field label="Order"><Select options={projects.filter((p) => p.clientId === f.clientId).map((p) => ({ value: p.id, label: (p.code || p.quoteNo) + ' ' + p.title }))} value={f.projectId || ''} onChange={(e) => { const p = projects.find((x) => x.id === e.target.value); setF((x) => ({ ...x, projectId: e.target.value, siteAddress: p?.siteAddress || x.siteAddress, teamId: x.teamId || p?.teamId || '' })); }} /></Field>
         <Field label="AMC"><Select options={amcs.filter((a) => a.clientId === f.clientId).map((a) => ({ value: a.id, label: a.number }))} {...bind('amcId')} /></Field>

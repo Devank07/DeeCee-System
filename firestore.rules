@@ -172,7 +172,8 @@ service cloud.firestore {
     // Leave: anyone applies for themselves; Accounts / Admin decide
     match /leaves/{id} {
       function myReport() { return isOffice() && resource.data.get('managerId', null) != null && resource.data.managerId == profile().staffId; }
-      allow read: if hasRole(['accounts']) || (isStaff() && resource.data.staffId == profile().staffId) || myReport();
+      // approved leave is visible to the office, so the calendar can show who is away
+      allow read: if hasRole(['accounts']) || (isStaff() && resource.data.staffId == profile().staffId) || myReport() || (isOffice() && resource.data.status == 'Approved');
       allow create: if isStaff() && request.resource.data.staffId == profile().staffId && request.resource.data.status == 'Pending';
       allow update: if hasRole(['accounts'])
         || (myReport() && onlyChanges(['status', 'decidedBy', 'decidedAt', 'note', 'updatedAt', 'updatedBy']));

@@ -2,6 +2,19 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.17.0', date: '2026-12-10', title: 'Calendar for everyone',
+    items: [
+      'Calendar → My day (every office login): your tickets, your team’s field jobs, quotation follow-ups, payments due and leave for a day, in time order — with Navigate, Call, Open, Route for the day and Send list; managers can look at anyone in their team',
+      'Tickets and field jobs can have a time and how long they take; two jobs at the same time for one person show a time-clash warning',
+      'Calendar → People: one row per person for the week, coloured by how full each day is (Settings → Company → Jobs per person per day); drag a ticket to another day or person; click an empty box to give a new ticket',
+      '“Not planned”: tickets with no date or past their date sit beside the calendar — drag them in or tap Plan',
+      'Approved leave and holidays (Settings → Company → Holidays) show on the calendar; giving work to someone on leave is blocked on the calendar and warned in the ticket form',
+      'Remind me / Add day to phone calendar: puts the job in the phone’s own calendar with a reminder 30 minutes before',
+      'Teams view: drag a field job to another day or team',
+      'The technician app lists jobs by their planned time',
+    ],
+  },
+  {
     version: '2.16.4', date: '2026-12-10', title: 'No more white screens',
     items: [
       'If a screen ever fails, it now shows what went wrong with Reload and Go to home buttons, instead of a white page — the rest of the app keeps working',
