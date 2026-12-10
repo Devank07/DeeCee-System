@@ -29,11 +29,12 @@ const scoped = (filters, teamId) => (teamId ? [...filters, ['teamId', '==', team
 /* Shared live lists: every screen asking for the same list uses one listener, and the list stays in memory
    for a few minutes after the last screen closes — going back to a page is instant and costs no new reads. */
 const LINGER = 4 * 60 * 1000;
+const EMPTY = [];
 const live = new Map();
 function share(key, start, cb) {
   let e = live.get(key);
   if (!e) {
-    e = { data: undefined, cbs: new Set(), unsub: null, timer: null };
+    e = { data: undefined, cbs: new Set(), unsub: null, timer: null, start };
     live.set(key, e);
     e.unsub = start((data) => { e.data = data; e.cbs.forEach((f) => f(data)); });
   }
@@ -45,7 +46,16 @@ function share(key, start, cb) {
     if (!e.cbs.size) e.timer = setTimeout(() => { if (!e.cbs.size) { e.unsub?.(); live.delete(key); } }, LINGER);
   };
 }
-export const dropLiveCache = () => { live.forEach((e) => e.unsub?.()); live.clear(); };
+// On sign-in / sign-out: forget everything read as the previous user, and re-read what is on screen
+// with the new login (screens that were already open keep listening — e.g. the app's company settings)
+export const dropLiveCache = () => {
+  live.forEach((e, key) => {
+    e.unsub?.(); clearTimeout(e.timer);
+    if (!e.cbs.size) { live.delete(key); return; }
+    e.data = undefined;
+    e.unsub = e.start((data) => { e.data = data; e.cbs.forEach((f) => f(data)); });
+  });
+};
 export function useCol(col, filters = [], enabled = true, opts) {
   const { withReversed, ...rest } = opts || {};
   const qopts = Object.keys(rest).length ? rest : null;
@@ -59,8 +69,9 @@ export function useCol(col, filters = [], enabled = true, opts) {
   // until the new list arrives, show what is already in memory for this exact list (not the previous filter's)
   const rows = state.key === key ? state.rows : enabled ? live.get(key)?.data ?? null : [];
   // Reversed (revoked) payments stay on record but never count in any total, unless a list asks for them
-  if (col === 'payments' && rows && !withReversed) return rows.filter((r) => r.status !== 'Reversed');
-  return rows || [];
+  if (!rows) return EMPTY; // same empty list every render while loading, so screens don't re-run their effects
+  if (col === 'payments' && !withReversed) return rows.filter((r) => r.status !== 'Reversed');
+  return rows;
 }
 export function useDoc(col, id) {
   const key = 'd|' + col + '|' + id;

@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.16.3', date: '2026-12-10', title: 'Sign-in fix',
+    items: [
+      'Fixed: after signing in, screens that were already open (like the company details) stopped updating until the page was reloaded',
+      'Lists that are still loading no longer make screens redraw again and again on slow connections',
+    ],
+  },
+  {
     version: '2.16.2', date: '2026-12-09', title: 'Bank name for cheques',
     items: [
       'Recording a cheque payment now asks for the bank of the cheque along with the cheque number (pick from the list or type); both are required',
