@@ -4,7 +4,7 @@ import { TaskForm } from './Team';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline, useSettings } from '../ui';
 import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
-import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
+import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, TITLES } from '../utils';
 import { STATE_NAMES, stateFromGstin, stateOfCity } from '../constants';
 import { nextText } from '../workflow';
 import { officesOf } from '../proposal';
@@ -15,17 +15,18 @@ export function ClientForm({ client, onClose, onSaved }) {
   const { f, bind, setF } = useForm(client || { name: '', contactPerson: '', phone: '', email: '', address: '', city: '', state: '', gstin: '' });
   const save = async () => {
     if (!f.name.trim()) return act(async () => { throw new Error('Client name is required'); });
-    const data = { name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', ...(f.office ? { office: f.office } : {}) };
+    const data = { name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', title: f.title || '', ...(f.office ? { office: f.office } : {}) };
     const id = client?.id
       ? (await act(() => updateDoc('clients', client.id, data, data.name), 'Client updated'), client.id)
       : await act(() => addDoc('clients', data, data.name), 'Client added');
     // a renamed client / new phone shows on their orders and AMCs too (issued invoices keep the old copy)
-    if (client?.id && (client.name !== data.name || client.phone !== data.phone)) {
+    if (client?.id && (client.name !== data.name || client.phone !== data.phone || (client.title || '') !== data.title)) {
       for (const col of ['projects', 'amcs']) {
         const rows = await queryOnce(col, [['clientId', '==', client.id]]).catch(() => []);
         for (const r of rows) {
           const patch = {};
           if (client.name !== data.name && r.clientName === client.name) patch.clientName = data.name;
+          if ((client.title || '') !== data.title && col === 'projects') patch.clientTitle = data.title;
           if (client.phone !== data.phone && col === 'projects' && (!r.contactPhone || r.contactPhone === client.phone)) patch.contactPhone = data.phone;
           if (Object.keys(patch).length) await updateDoc(col, r.id, patch, data.name).catch(() => {});
         }
@@ -37,7 +38,7 @@ export function ClientForm({ client, onClose, onSaved }) {
   return (
     <Modal title={client?.id ? 'Edit client' : 'New client'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
-        <Field label="Client / company name *" span={2}><input {...bind('name')} autoFocus /></Field>
+        <Field label="Client / company name *" span={2} hint="Mr. / Mrs. / Ms. / Dr. / M/s. prints before the name on quotations, invoices and PDFs"><div className="title-row"><select className="title-sel" value={f.title || ''} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} aria-label="Title"><option value="">None</option>{TITLES.map((t) => <option key={t}>{t}</option>)}</select><input {...bind('name')} autoFocus /></div></Field>
         <Field label="Contact person"><input {...bind('contactPerson')} /></Field>
         <Field label="Phone"><input {...bind('phone')} inputMode="tel" /></Field>
         <Field label="Email"><input {...bind('email')} type="email" /></Field>

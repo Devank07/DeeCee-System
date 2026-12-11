@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.0', date: '2026-12-11', title: 'Mr. / Mrs. / Ms. / Dr. / M/s. before names',
+    items: [
+      'The enquiry form asks for the title (Mr. / Mrs. / Ms. / Dr. / M/s., or None) before the client’s name and the architect’s name',
+      'The quotation prints it — e.g. MR. ANIL SHARMA, Architect MR. RAKESH JAIN — and the PDF file is named with it (M/s. becomes M-s in file names)',
+      'Invoices, challans, the handover pack and change orders print the client’s title too, and use it in the WhatsApp message',
+      'Clients → Edit has the title; changing it updates the client’s orders',
+    ],
+  },
+  {
     version: '2.20.2', date: '2026-12-11', title: 'Quotation follows the order',
     items: [
       'Order value & terms has a GST rate for the order (e.g. 5% instead of 18%); the client tab shows the order value split into amount + GST',

@@ -6,6 +6,13 @@ export const addMonths = (d, n) => { const x = new Date(d || today()); x.setMont
 export const daysUntil = (d) => (d ? Math.round((new Date(d) - new Date(today())) / 86400000) : null);
 
 // One-line site address for lists: first line of the address + city (no repeat if the city is already in it)
+// Mr. / Mrs. / Ms. / Dr. / M/s. printed before a name (not added twice if the name already starts with one)
+export const TITLES = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'M/s.'];
+export const titled = (t, name) => {
+  const n = String(name || '').trim();
+  if (!t || !n || /^(mr|mrs|ms|miss|dr|m\/s|shri|smt)\.?\s/i.test(n)) return n;
+  return t + ' ' + n;
+};
 export const addrLine = (addr, city) => {
   const a = String(addr || '').split('\n').map((x) => x.trim()).filter(Boolean).join(', ');
   return [a, city && !a.toLowerCase().includes(String(city).toLowerCase()) ? city : ''].filter(Boolean).join(', ');

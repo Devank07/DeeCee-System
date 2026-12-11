@@ -1475,3 +1475,6 @@ td.hol, th.hol { background: #fff7e6; }
 @media (max-width: 760px) { .office-switch { height: 34px; font-size: 13px; padding: 0 24px 0 10px; max-width: 120px; } }
 .oc-changes { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
 .oc-list .oc-changes li { display: block; margin: 2px 0; padding: 0; border: 0; }
+.title-row { display: flex; gap: 6px; }
+.title-row .title-sel { flex: 0 0 92px; width: 92px; }
+.title-row input { flex: 1; min-width: 0; }

@@ -1,7 +1,7 @@
 import { orderGstOf, orderValueEx } from '../workflow';
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
-import { num, inr } from '../utils';
+import { num, inr, titled } from '../utils';
 import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr, officesOf } from '../proposal';
 import { heightClassOf } from '../constants';
 
@@ -39,11 +39,11 @@ function Sheet({ company, page, total, refNo, children }) {
   );
 }
 
-function ClientBlock({ p, x }) {
+function ClientBlock({ p, x, name }) {
   const city = up(p.siteCity || '');
   return (
     <div className="pp-client">
-      <b>{up(p.clientName)}</b>
+      <b>{up(name || p.clientName)}</b>
       {x.buildingType && <span>{up(x.buildingType)}</span>}
       {(p.siteAddress || '').split('\n').filter(Boolean).map((l, i) => <span key={i}>{up(l)}</span>)}
       {city && <span>{city} ({dotted(stateAbbr(p.siteState))}) INDIA</span>}
@@ -60,6 +60,10 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const sales = staffSales || p.contacts?.sales || null;
   const x = p.proposal || {};
   const q = p.quote || {};
+  // Mr. / Mrs. / M/s. before the name: from the enquiry, else the client record
+  const cl = useDoc('clients', p.clientTitle === undefined ? p.clientId || null : null);
+  const cName = titled(p.clientTitle ?? cl?.title, p.clientName);
+  const aName = titled(x.architectTitle === 'None' ? '' : x.architectTitle, x.architect);
   const refNo = q.refNo || p.quoteNo;
   const items = (q.items || []).filter((it) => it.desc || num(it.rate));
   const quoted = items.reduce((s, it) => s + num(it.qty) * num(it.rate), 0) - num(q.discount);
@@ -76,7 +80,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const officeAddress = x.officeName === undefined ? officesOf(company)[0]?.address : x.officeAddress;
   const prevList = (p.revisions || []).filter((r) => r.refNo !== refNo);
   const prev = Number(q.rev) > 0 ? prevList.slice(-1)[0]?.refNo : null;
-  const fileName = `${up(p.clientName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
+  const fileName = `${up(cName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
   const features = included(KEY_FEATURES, x.features);
   const clientScope = included(CLIENT_SCOPE, x.clientScope);
   const T = 4;
@@ -85,7 +89,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
 
   return (
     <PrintFrame title={'Quotation ' + refNo} fileName={fileName} onClose={onClose}
-      whatsapp={{ phone: p.contactPhone, text: `Dear ${p.contactPerson || p.clientName}, thank you for your enquiry. Please find attached our proposal ${refNo} for ${p.title || 'the elevator'}${subtotal ? ` — ${money(subtotal)} + GST` : ''}. Happy to answer any questions. — ${sales?.name || p.salesName || company.letterName || 'Dee Cee Elevators'}${sales?.phone ? ', ' + sales.phone : ''}` }}>
+      whatsapp={{ phone: p.contactPhone, text: `Dear ${p.contactPerson || cName}, thank you for your enquiry. Please find attached our proposal ${refNo} for ${p.title || 'the elevator'}${subtotal ? ` — ${money(subtotal)} + GST` : ''}. Happy to answer any questions. — ${sales?.name || p.salesName || company.letterName || 'Dee Cee Elevators'}${sales?.phone ? ', ' + sales.phone : ''}` }}>
       <div className="sheets">
         {/* PAGE 1 — covering letter */}
         {sheet(1, <>
@@ -93,7 +97,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
           <div className="pp-letterhead">
             <div>
               <div className="pp-to">To,</div>
-              <ClientBlock p={p} x={x} />
+              <ClientBlock p={p} x={x} name={cName} />
             </div>
             <table className="pp-refbox"><tbody>
               <tr><th>Ref No.</th><td>{refNo}</td></tr>
@@ -124,9 +128,9 @@ export default function ProposalDoc({ p, onClose, clientView }) {
         {sheet(2, <>
           <H>Technical Specifications</H>
           <div className="pp-two">
-            <ClientBlock p={p} x={x} />
+            <ClientBlock p={p} x={x} name={cName} />
             <table className="pp-mini"><tbody>
-              {x.architect && <tr><th>Architect</th><td>{up(x.architect)}</td></tr>}
+              {x.architect && <tr><th>Architect</th><td>{up(aName)}</td></tr>}
               {x.siteSupervisor && <tr><th>Site Supervisor</th><td>{x.siteSupervisor}</td></tr>}
               {x.siteVisit && <tr><th>Site Visit</th><td>{x.siteVisit}</td></tr>}
             </tbody></table>

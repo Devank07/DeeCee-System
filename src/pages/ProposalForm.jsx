@@ -3,7 +3,7 @@ import { currentOfficeView } from '../office';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
 import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, stateOfCity, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
-import { num, today, addDays, inr, calcTotals, sum } from '../utils';
+import { num, today, addDays, inr, calcTotals, sum, TITLES } from '../utils';
 import { quoteTotal } from '../workflow';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
@@ -163,7 +163,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     const base = defaultProposal(company);
     if (p) {
       return {
-        existingId: p.clientId, name: p.clientName, siteAddress: p.siteAddress || '', siteCity: p.siteCity || '', siteState: p.siteState || '', cityCode: p.proposal?.cityCode || cityCode(p.siteCity),
+        existingId: p.clientId, name: p.clientName, clientTitle: p.clientTitle || '', siteAddress: p.siteAddress || '', siteCity: p.siteCity || '', siteState: p.siteState || '', cityCode: p.proposal?.cityCode || cityCode(p.siteCity),
         x: { ...base, ...(p.proposal || {}), ...(!p.proposal?.architect && p.enquiry?.source === 'Architect / Builder' && p.enquiry?.referredBy ? { architect: p.enquiry.referredBy } : {}) }, items: p.quote?.items?.length ? p.quote.items : defaultItems(company), gstRate: p.quote?.gstRate ?? 18, discount: p.quote?.discount || 0,
         validTill: p.quote?.validTill || addDays(today(), 30), date: p.quote?.date || today(), refNo: p.quote?.refNo || p.quoteNo,
         contactPerson: p.contactPerson || '', contactPhone: p.contactPhone || '',
@@ -172,7 +172,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
       };
     }
     return {
-      existingId: clientId || '', manualRef: '', name: '', contactPerson: '', phone: '', email: '', gstin: '',
+      existingId: clientId || '', manualRef: '', name: '', clientTitle: (clientId && clients.find((c) => c.id === clientId)?.title) || '', contactPerson: '', phone: '', email: '', gstin: '',
       siteAddress: '', siteCity: '', siteState: '', cityCode: '',
       source: 'Phone', referredBy: '', referredPhone: '', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
       x: { ...base, ...defaultOffice(company) }, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
@@ -190,11 +190,13 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
 
   const pickExisting = (id) => {
     const c = clients.find((x) => x.id === id);
-    setF((s) => ({ ...s, existingId: id, siteAddress: s.siteAddress || c?.address || '', siteCity: s.siteCity || c?.city || '', siteState: s.siteState || c?.state || '', cityCode: s.cityCode || cityCode(c?.city) }));
+    setF((s) => ({ ...s, existingId: id, clientTitle: c?.title || s.clientTitle || '', siteAddress: s.siteAddress || c?.address || '', siteCity: s.siteCity || c?.city || '', siteState: s.siteState || c?.state || '', cityCode: s.cityCode || cityCode(c?.city) }));
   };
 
   const validate = () => {
     if (!editing && !existing && (!f.name.trim() || !f.phone.trim())) { setStep(0); return 'Enter the client name and phone number'; }
+    if (!editing && !f.clientTitle) { setStep(0); return 'Choose Mr. / Mrs. / Ms. / Dr. / M/s. for the client (or None)'; }
+    if (f.x.architect?.trim() && !f.x.architectTitle && !editing) { return 'Choose Mr. / Mrs. / Ms. / Dr. / M/s. for the architect (or None)'; }
     if (f.source === 'Referral' && !f.referredBy.trim()) { setStep(0); return 'Enter who referred this client'; }
     if (!f.siteState) { setStep(0); return 'Select the state of the site (needed for GST and the reference number)'; }
     if (Math.round(payTotal) !== 100) { setStep(3); return `Payment terms add up to ${payTotal}% — they must total 100%`; }
@@ -239,7 +241,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
           await updateDoc('projects', p.id, {
             proposal: x, quote, liftSpec: spec, lifts: num(x.lifts) || 1, title: titleFromProposal(x),
             siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, enquiry, ...(x.officeName ? { office: x.officeName } : {}),
-            contactPerson: f.contactPerson, contactPhone: f.contactPhone, salesBy: f.salesBy || '', salesName: sales?.name || (f.salesBy ? p.salesName : '') || p.salesName || '', ...extra,
+            clientTitle: f.clientTitle === 'None' ? '' : f.clientTitle || p.clientTitle || '', contactPerson: f.contactPerson, contactPhone: f.contactPhone, salesBy: f.salesBy || '', salesName: sales?.name || (f.salesBy ? p.salesName : '') || p.salesName || '', ...extra,
           }, extra.quoteNo || p.quoteNo);
           if (orderEdit) {
             // keep a record of what the client changed after the order, and tell the teams
@@ -263,13 +265,15 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         const ser = serialFor(company, office);
         if (typed) { await checkRefFree(typed.refNo); await bumpSerial(typed.serial, ser.key); }
         let cid = existing?.id;
-        const c = existing || { name: f.name.trim(), contactPerson: f.contactPerson || f.name.trim(), phone: f.phone.trim(), email: f.email, address: f.siteAddress.replace(/\n/g, ', '), city: f.siteCity, state: f.siteState || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase() };
+        const ttl = f.clientTitle === 'None' ? '' : f.clientTitle;
+        if (existing && ttl && !existing.title) await updateDoc('clients', existing.id, { title: ttl }, existing.name).catch(() => {});
+        const c = existing || { title: ttl, name: f.name.trim(), contactPerson: f.contactPerson || f.name.trim(), phone: f.phone.trim(), email: f.email, address: f.siteAddress.replace(/\n/g, ', '), city: f.siteCity, state: f.siteState || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase() };
         if (!cid) cid = await addDoc('clients', { ...c, ...(office ? { office } : {}) }, c.name);
         const serial = typed ? typed.serial : await nextSerial(ser.key, ser.start);
         const refNo = typed ? typed.refNo : buildRef(company.quotePrefix, f.siteState, x.cityCode, serial, f.date);
         const sales = staff.find((s) => s.id === f.salesBy);
         const pid = await addDoc('projects', {
-          quoteNo: refNo, ...(office ? { office } : {}), clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
+          quoteNo: refNo, ...(office ? { office } : {}), clientId: cid, clientName: c.name, clientTitle: ttl, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
           siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState,
           title: titleFromProposal(x), lifts: num(x.lifts) || 1, liftSpec: spec, proposal: x, status: 'Enquiry',
           enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, ...(REF_SOURCES.includes(f.source) && refName(f) ? { referredBy: refName(f), referredPhone: f.referredPhone.trim() } : {}), followUpDate: f.followUpDate, notes: f.notes },
@@ -285,17 +289,17 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   const steps = [
     /* 1 — client & site */
     <>
-      {!editing && <div className="form-grid"><Field label="Existing client?" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="— No, this is a new client —" value={f.existingId} onChange={(e) => pickExisting(e.target.value)} /></Field></div>}
+      {!editing && <div className="form-grid"><Field label="Existing client?" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="— No, this is a new client —" value={f.existingId} onChange={(e) => pickExisting(e.target.value)} /></Field>{existing && <Field label="Title *" hint="Printed before the client's name"><select value={f.clientTitle || ''} onChange={(e) => setF((s) => ({ ...s, clientTitle: e.target.value }))}><option value="">— Choose —</option>{TITLES.map((t) => <option key={t}>{t}</option>)}<option value="None">None</option></select></Field>}</div>}
       {editing && (
         <div className="form-grid">
-          <Field label="Client" hint="To change the client's name, use Clients → Edit"><input value={p.clientName} disabled /></Field>
+          <Field label="Client" hint="To change the client's name, use Clients → Edit"><div className="title-row"><select className="title-sel" value={f.clientTitle || ''} onChange={(e) => setF((s) => ({ ...s, clientTitle: e.target.value }))} aria-label="Title"><option value="">Title</option>{TITLES.map((t) => <option key={t}>{t}</option>)}<option value="None">None</option></select><input value={p.clientName} disabled /></div></Field>
           <Field label="Contact person"><input {...b('contactPerson')} placeholder="Person we will deal with" /></Field>
           <Field label="Contact phone" hint="Printed on the quotation"><input {...b('contactPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
         </div>
       )}
       {!editing && !existing && (
         <div className="form-grid">
-          <Field label="Client name (as printed) *" hint="Exactly as it should print on the quotation, with Mr. / Mrs. / M/s."><input {...b('name')} autoFocus placeholder="Client's full name or company name" /></Field>
+          <Field label="Client name (as printed) *" hint="Choose Mr. / Mrs. / Ms. / Dr. / M/s. — it prints before the name and in the PDF name"><div className="title-row"><select className="title-sel" value={f.clientTitle || ''} onChange={(e) => setF((s) => ({ ...s, clientTitle: e.target.value }))} aria-label="Title"><option value="">Title</option>{TITLES.map((t) => <option key={t}>{t}</option>)}<option value="None">None</option></select><input {...b('name')} autoFocus placeholder="Client's full name or company name" /></div></Field>
           <Field label="Phone *"><input {...b('phone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
           <Field label="Contact person (if different)"><input {...b('contactPerson')} placeholder="Person we will deal with, if not the client" /></Field>
           <Field label="Email"><input type="email" {...b('email')} placeholder="Client's email address" /></Field>
@@ -321,7 +325,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
           </Field>
         )}
         <Field label="City code (for Ref No.)" hint={'Ref: ' + refPreview}><input value={f.cityCode} maxLength={4} onChange={(e) => setF((s) => ({ ...s, cityCode: e.target.value.toUpperCase(), cityCodeTouched: true }))} placeholder="Filled from the city — change if needed" /></Field>
-        <Field label="Architect"><input {...bx('architect')} placeholder="Architect's name, if any" /></Field>
+        <Field label="Architect"><div className="title-row"><select className="title-sel" value={f.x.architectTitle || ''} onChange={(e) => setX('architectTitle', e.target.value)} aria-label="Architect title"><option value="">Title</option>{TITLES.map((t) => <option key={t}>{t}</option>)}<option value="None">None</option></select><input {...bx('architect')} placeholder="Architect's name, if any" /></div></Field>
         <Field label="Site supervisor"><input {...bx('siteSupervisor')} placeholder="Person in charge at site, if any" /></Field>
         <Field label="Site visit (date / by)"><input {...bx('siteVisit')} placeholder="Date of visit and who visited" /></Field>
         <>

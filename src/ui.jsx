@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
 import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
-import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink } from './utils';
+import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink, titled } from './utils';
 import { stateCode } from './constants';
 import { COMPANY_DEFAULTS } from './proposal';
 import logoUrl from './assets/logo.png';
@@ -571,6 +571,8 @@ export function ActivityFeed({ items, showFlags = true, limit }) {
 
 /* ---------- printable documents (Quotation / Tax Invoice / Delivery Challan / PO) ---------- */
 export function PrintDoc({ kind, doc, company, onClose }) {
+  const cl = useDoc('clients', doc.clientId || null);
+  const who = titled(cl?.title, doc.clientName || '');
   const t = calcTotals(doc.items || [], doc.gstRate ?? 0, doc.discount || 0);
   const isInvoice = kind === 'Tax Invoice';
   const isChallan = kind === 'Delivery Challan';
@@ -578,8 +580,8 @@ export function PrintDoc({ kind, doc, company, onClose }) {
   const intra = pos && company.state ? pos === company.state : (company.gstin || '').slice(0, 2) === (doc.clientGstin || company.gstin || '').slice(0, 2);
   const showHsn = (doc.items || []).some((i) => i.hsn);
   return (
-    <PrintFrame title={kind} fileName={`${kind} ${doc.number || ''} ${doc.clientName || ''}`} onClose={onClose}
-      whatsapp={{ phone: doc.phone, text: isInvoice ? `Dear ${doc.clientName}, please find attached Tax Invoice ${doc.number} dated ${fmtDate(doc.date)} for ${inr(t.total)}${num(doc.paid) < t.total ? ` (balance due ${inr(t.total - num(doc.paid))})` : ''}. — ${company.name}` : `Dear ${doc.clientName || 'Sir/Madam'}, please find attached ${kind} ${doc.number || ''}. — ${company.name}` }}>
+    <PrintFrame title={kind} fileName={`${kind} ${doc.number || ''} ${who}`} onClose={onClose}
+      whatsapp={{ phone: doc.phone, text: isInvoice ? `Dear ${who}, please find attached Tax Invoice ${doc.number} dated ${fmtDate(doc.date)} for ${inr(t.total)}${num(doc.paid) < t.total ? ` (balance due ${inr(t.total - num(doc.paid))})` : ''}. — ${company.name}` : `Dear ${doc.clientName || 'Sir/Madam'}, please find attached ${kind} ${doc.number || ''}. — ${company.name}` }}>
       <div className="print-area">
         {doc.status === 'Cancelled' && <div className="pd-cancel">CANCELLED</div>}
         <div className="pd-head">
@@ -601,7 +603,7 @@ export function PrintDoc({ kind, doc, company, onClose }) {
         </div>
         <div className="pd-to">
           <div className="pd-small muted">{isChallan ? 'Deliver to' : kind === 'Purchase Order' ? 'Supplier' : 'Bill to'}</div>
-          <b>{doc.clientName}</b>
+          <b>{who}</b>
           {doc.clientNo && kind !== 'Purchase Order' && <div className="pd-small">Client No.: <b>{doc.clientNo}</b></div>}
           {doc.clientContact && <div className="pd-small">{doc.clientContact}</div>}
           <div className="pd-small pre">{doc.address || doc.siteAddress || ''}</div>
@@ -672,7 +674,7 @@ export function PrintFrame({ title, fileName, onClose, children, whatsapp }) {
     return () => { clearTimeout(t); window.removeEventListener('resize', measure); };
   }, []);
   const [share, setShare] = useState(false);
-  const name = (fileName || title || 'document').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = (fileName || title || 'document').replace(/\bM\/s\.?/gi, 'M-s').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   const print = () => {
     const old = document.title;
     document.title = name;

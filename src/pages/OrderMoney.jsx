@@ -2,7 +2,7 @@ import { orderGstOf, orderValueEx } from '../workflow';
 import React, { useState } from 'react';
 import { addDoc, updateDoc, deleteDoc, getOne, me, nextNumber, postActivity } from '../data';
 import { useCol, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
-import { inr, fmtDate, today, num, sum } from '../utils';
+import { inr, fmtDate, today, num, sum, titled } from '../utils';
 import { Letterhead } from './HandoverPack';
 
 /* ================= CHANGE ORDERS =================
@@ -111,11 +111,11 @@ export function ChangeOrderDoc({ co, p, onClose }) {
   const company = useSettings();
   const base = coBase(co), total = coTotal(co);
   return (
-    <PrintFrame title={'Change order ' + co.number} fileName={`Change order ${co.number} ${co.clientName || ''}`} onClose={onClose}
+    <PrintFrame title={'Change order ' + co.number} fileName={`Change order ${co.number} ${titled(p?.clientTitle, co.clientName || '')}`} onClose={onClose}
       whatsapp={{ phone: p?.contactPhone, text: `Dear ${p?.contactPerson || co.clientName}, please find the extra work ${co.number} (${co.title}) for your approval: ${inr(total)} incl. GST. You can approve it in the DeeCee app. — ${company.name}` }}>
       <div className="print-area hp-doc">
         <Letterhead company={company} title="CHANGE ORDER" no={co.number} date={co.createdAt ? new Date(co.createdAt).toISOString().slice(0, 10) : today()} />
-        <div className="pd-to"><div className="pd-small muted">To</div><b>{co.clientName}</b>{p?.siteAddress && <div className="pd-small pre">{p.siteAddress}</div>}<div className="pd-small">Order: <b>{co.projectCode || p?.code}</b></div></div>
+        <div className="pd-to"><div className="pd-small muted">To</div><b>{titled(p?.clientTitle, co.clientName)}</b>{p?.siteAddress && <div className="pd-small pre">{p.siteAddress}</div>}<div className="pd-small">Order: <b>{co.projectCode || p?.code}</b></div></div>
         <p className="hp-p"><b>Extra work:</b> {co.title}{co.reason ? <><br /><span className="pd-small">{co.reason}</span></> : null}</p>
         <table className="pd-table"><thead><tr><th style={{ width: '8%' }}>#</th><th>Description</th><th style={{ width: '24%', textAlign: 'right' }}>Amount (₹)</th></tr></thead><tbody>
           {(co.items || []).map((x, i) => <tr key={i}><td>{i + 1}</td><td>{x.desc}</td><td style={{ textAlign: 'right' }}>{inr(x.amount)}</td></tr>)}
