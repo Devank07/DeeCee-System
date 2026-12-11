@@ -422,7 +422,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     <>
       <h4 className="section-title">Project cost — amounts before GST</h4>
       <LineItems items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={(v) => set('discount', v)} defaultHsn={company.hsnSupply || ''} />
-      <p className="muted small">Printed as: {inr(sub)} + GST {f.gstRate}% extra · Total with GST {inr(total)}</p>
+      <p className="muted small">Printed as: {inr(sub)} + GST {+num(f.gstRate).toFixed(2)}% extra · Total with GST {inr(total)} · You can type the GST % or the GST amount in rupees</p>
       <div className="form-grid">
         <Field label="Note after GST line" span={2}><input {...bx('freightNote')} placeholder="Printed under the price (freight, unloading…)" /></Field>
         <Field label="Quotation valid till"><input type="date" {...b('validTill')} /></Field>

@@ -5,7 +5,7 @@ import { AmcBillsDue, amcPeriods } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, act, go, Badge, Tabs, PrintDoc, useSettings, Stat, Note } from '../ui';
 import { updateDoc, getOne } from '../data';
-import { inr, fmtDate, today, num, sum, waLink, daysUntil, addDays } from '../utils';
+import { inr, fmtDate, today, num, sum, waLink, daysUntil, addDays, pct } from '../utils';
 import { InvoiceForm, PaymentForm, DeletePayment, DeleteInvoice, RevokePayment } from './shared';
 import { hasAny, isAdminU } from '../roles';
 
@@ -171,7 +171,7 @@ function InvoiceView({ id, canWrite, admin, onClose }) {
           {inv.projectId && <><dt>Order</dt><dd><a href={'#/orders/' + inv.projectId}>Open client tab</a></dd></>}
           <dt>Date / due</dt><dd>{fmtDate(inv.date)} → {fmtDate(inv.dueDate)}</dd>
           <dt>Place of supply</dt><dd>{inv.placeOfSupply || '—'}</dd>
-          <dt>Amount</dt><dd><b>{inr(inv.total)}</b> (incl. GST {inv.gstRate}%)</dd>
+          <dt>Amount</dt><dd><b>{inr(inv.total)}</b> (incl. GST {pct(inv.gstRate)}%)</dd>
           <dt>Received</dt><dd>{inr(inv.paid)}</dd>
           <dt>Balance</dt><dd><b>{inr(bal)}</b> <Badge>{invStatus(inv)}</Badge></dd>
         </dl>

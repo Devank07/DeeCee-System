@@ -2,7 +2,7 @@ import { orderGstOf, orderValueEx } from '../workflow';
 import React, { useState } from 'react';
 import { addDoc, updateDoc, deleteDoc, getOne, me, nextNumber, postActivity } from '../data';
 import { useCol, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
-import { inr, fmtDate, today, num, sum, titled } from '../utils';
+import { inr, fmtDate, today, num, sum, titled, pct } from '../utils';
 import { Letterhead } from './HandoverPack';
 
 /* ================= CHANGE ORDERS =================
@@ -120,7 +120,7 @@ export function ChangeOrderDoc({ co, p, onClose }) {
         <table className="pd-table"><thead><tr><th style={{ width: '8%' }}>#</th><th>Description</th><th style={{ width: '24%', textAlign: 'right' }}>Amount (₹)</th></tr></thead><tbody>
           {(co.items || []).map((x, i) => <tr key={i}><td>{i + 1}</td><td>{x.desc}</td><td style={{ textAlign: 'right' }}>{inr(x.amount)}</td></tr>)}
           <tr><td /><td>Total before GST</td><td style={{ textAlign: 'right' }}>{inr(base)}</td></tr>
-          <tr><td /><td>GST @ {num(co.gstRate)}%</td><td style={{ textAlign: 'right' }}>{inr(total - base)}</td></tr>
+          <tr><td /><td>GST @ {pct(co.gstRate)}%</td><td style={{ textAlign: 'right' }}>{inr(total - base)}</td></tr>
           <tr><td /><td><b>Total</b></td><td style={{ textAlign: 'right' }}><b>{inr(total)}</b></td></tr>
         </tbody></table>
         <p className="hp-p small">This amount is in addition to the order value and will be billed as a separate payment stage after approval. All other terms of the order remain the same.</p>
@@ -146,7 +146,7 @@ export function ApproveChangeOrder({ co, user, onClose }) {
       {co.reason && <p className="muted small">{co.reason}</p>}
       <table className="mini-table"><tbody>
         {(co.items || []).map((x, i) => <tr key={i}><td>{x.desc}</td><td className="r">{inr(x.amount)}</td></tr>)}
-        <tr><td>GST @ {num(co.gstRate)}%</td><td className="r">{inr(total - base)}</td></tr>
+        <tr><td>GST @ {pct(co.gstRate)}%</td><td className="r">{inr(total - base)}</td></tr>
         <tr><td><b>Total</b></td><td className="r"><b>{inr(total)}</b></td></tr>
       </tbody></table>
       <button className="link small" onClick={() => setDoc(true)}>See as PDF</button>

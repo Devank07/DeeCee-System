@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
@@ -393,7 +393,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
       {p.orderConfirmedAt && num(p.contractValue) > 0 ? (<>
         {/* after the order, the agreed order value counts — not the quoted price */}
         <div className="row between mt"><span className="muted">Order value incl. GST</span><b className="big-num">{inr(p.contractValue)}</b></div>
-        <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {orderGstOf(p)}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
+        <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {pct(orderGstOf(p))}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
         {Math.round(num(p.contractValue)) !== Math.round(qTotal) && qTotal > 0 && <div className="row between small muted"><span>Quoted {p.quote?.refNo || ''}</span><span>{inr(qTotal)} · {num(p.contractValue) < qTotal ? 'less ' + inr(qTotal - num(p.contractValue)) : 'more ' + inr(num(p.contractValue) - qTotal)}</span></div>}
       </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
       {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
@@ -503,7 +503,7 @@ function OrderTerms({ p, onClose }) {
     const team = teams.find((t) => t.id === f.teamId);
     const changes = [];
     if (value !== num(p.contractValue)) changes.push({ k: 'value', label: 'Order value', from: inr(p.contractValue), to: inr(value) });
-    if (num(f.gst) !== orderGstOf(p)) changes.push({ k: 'gst', label: 'GST rate', from: orderGstOf(p) + '%', to: num(f.gst) + '%' });
+    if (num(f.gst) !== orderGstOf(p)) changes.push({ k: 'gst', label: 'GST rate', from: pct(orderGstOf(p)) + '%', to: pct(f.gst) + '%' });
     if ((f.orderRef || '') !== (p.orderRef || '')) changes.push({ k: 'po', label: 'Client PO no.', from: p.orderRef || '—', to: f.orderRef || '—' });
     if ((f.expectedHandover || '') !== (p.expectedHandover || '')) changes.push({ k: 'target', label: 'Target handover', from: p.expectedHandover ? fmtDate(p.expectedHandover) : '—', to: f.expectedHandover ? fmtDate(f.expectedHandover) : '—' });
     if ((f.teamId || '') !== (p.teamId || '')) changes.push({ k: 'team', label: 'Installation team', from: p.teamName || '—', to: team?.name || '—' });
@@ -518,7 +518,9 @@ function OrderTerms({ p, onClose }) {
     <Modal title={'Order value & terms — ' + (p.code || '')} wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
         <Field label="Order value (₹, with GST)" hint={Math.round(qt) !== Math.round(num(f.value)) && qt > 0 ? <>Quotation total is {inr(qt)} · <button className="link" onClick={() => setF((s) => ({ ...s, value: Math.round(qt) }))}>use it</button></> : 'Same as the quotation'}><input type="number" value={f.value} onChange={(e) => setF((s) => ({ ...s, value: e.target.value }))} /></Field>
-        <Field label="GST rate on this order (%)" hint={`Order value is ${inr(Math.round(num(f.value) / (1 + num(f.gst) / 100)))} + ${inr(num(f.value) - Math.round(num(f.value) / (1 + num(f.gst) / 100)))} GST`}><input type="number" step="0.01" value={f.gst} onChange={(e) => setF((s) => ({ ...s, gst: e.target.value }))} /></Field>
+        <Field label="GST rate on this order (%)" hint={`Order value is ${inr(Math.round(num(f.value) / (1 + num(f.gst) / 100)))} + ${inr(num(f.value) - Math.round(num(f.value) / (1 + num(f.gst) / 100)))} GST`}><input type="number" step="any" value={f.gst} onChange={(e) => setF((s) => ({ ...s, gst: e.target.value }))} /></Field>
+        <Field label="or GST amount (₹)" hint="Type the GST in rupees — the % is worked out from the order value"><input type="number" value={f.gstAmt ?? Math.round(num(f.value) - num(f.value) / (1 + num(f.gst) / 100))} onBlur={() => setF((s) => ({ ...s, gstAmt: undefined }))}
+          onChange={(e) => { const a = Number(e.target.value); const v = num(f.value); setF((s) => ({ ...s, gstAmt: e.target.value, ...(v > a && a >= 0 ? { gst: String(+((a / (v - a)) * 100).toFixed(2)) } : {}) })); }} /></Field>
         <Field label="Client PO no."><input value={f.orderRef} onChange={(e) => setF((s) => ({ ...s, orderRef: e.target.value }))} /></Field>
         <Field label="Target handover"><input type="date" value={f.expectedHandover} onChange={(e) => setF((s) => ({ ...s, expectedHandover: e.target.value }))} /></Field>
         <Field label="Installation team"><Select options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not yet —" value={f.teamId} onChange={(e) => setF((s) => ({ ...s, teamId: e.target.value }))} /></Field>

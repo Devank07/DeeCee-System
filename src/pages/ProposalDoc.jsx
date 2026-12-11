@@ -1,7 +1,7 @@
 import { orderGstOf, orderValueEx } from '../workflow';
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
-import { num, inr, titled } from '../utils';
+import { num, inr, titled, pct } from '../utils';
 import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr, officesOf } from '../proposal';
 import { heightClassOf } from '../constants';
 
@@ -73,7 +73,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const subtotal = ordered ? orderValueEx(p) : quoted;
   const adjust = ordered ? quoted - subtotal : 0;
   const intra = company.state && p.siteState ? company.state === p.siteState : false;
-  const gstText = intra ? `CGST ${gst / 2}% + SGST ${gst / 2}% extra` : `IGST ${gst}% extra`;
+  const gstText = intra ? `CGST ${pct(gst / 2)}% + SGST ${pct(gst / 2)}% extra` : `IGST ${pct(gst)}% extra`;
   const kind = (x.liftKind || 'PASSENGER').replace(' / STRETCHER', '');
   const signLines = (sales?.quoteSignature || [sales?.name || p.salesName, sales?.phone && 'Mobile: ' + sales.phone, sales?.email && 'Email: ' + sales.email].filter(Boolean).join('\n')).split('\n').filter((l) => l.trim());
   // quotations made before offices existed use the first office in Settings

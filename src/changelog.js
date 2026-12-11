@@ -2,6 +2,14 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.1', date: '2026-12-11', title: 'Type the GST amount, the % is worked out',
+    items: [
+      'Quotation and invoice pricing: next to GST % there is a GST (₹) box — type the GST amount and the percentage is worked out (e.g. ₹41,000 on ₹8,20,000 → 5%)',
+      'Order value & terms: “or GST amount (₹)” works the same way from the order value',
+      'GST percentages print neatly (rounded to 2 decimals) on quotations, invoices and change orders',
+    ],
+  },
+  {
     version: '2.21.0', date: '2026-12-11', title: 'Mr. / Mrs. / Ms. / Dr. / M/s. before names',
     items: [
       'The enquiry form asks for the title (Mr. / Mrs. / Ms. / Dr. / M/s., or None) before the client’s name and the architect’s name',

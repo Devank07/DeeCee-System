@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
 import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
-import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink, titled } from './utils';
+import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink, titled, pct } from './utils';
 import { stateCode } from './constants';
 import { COMPANY_DEFAULTS } from './proposal';
 import logoUrl from './assets/logo.png';
@@ -311,6 +311,14 @@ export function MiniPipeline({ p }) {
 export const ProgressBar = ({ value, tone }) => <div className="progress"><div className={tone || ''} style={{ width: Math.min(100, Math.max(0, value)) + '%' }} /></div>;
 
 /* ---------- line items editor ---------- */
+/* Type the GST amount in rupees — the GST % is worked out from it (e.g. ₹41,571 on ₹8,31,429 → 5%) */
+export function GstAmount({ taxable, gst, onRate }) {
+  const [typing, setTyping] = useState(null);
+  const shown = typing ?? String(Math.round(gst || 0));
+  return <input type="number" className="r mini" value={shown} title="Type the GST amount — the % is worked out (to 2 decimals)"
+    onFocus={() => setTyping(String(Math.round(gst || 0)))} onBlur={() => setTyping(null)}
+    onChange={(e) => { setTyping(e.target.value); const a = Number(e.target.value); if (taxable > 0 && a >= 0) onRate(String(+((a / taxable) * 100).toFixed(2))); }} />;
+}
 export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscount, catalog, hsn = true, defaultHsn = '' }) {
   const upd = (i, k, v) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
   const t = calcTotals(items, gstRate, discount);
@@ -345,8 +353,8 @@ export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscoun
         <div className="totals">
           <div><span>Subtotal</span><b>{inr(t.subtotal)}</b></div>
           {onDiscount && <div><span>Discount (₹)</span><input type="number" className="r mini" value={discount} onChange={(e) => onDiscount(e.target.value)} /></div>}
-          {onGst && <div><span>GST %</span><input type="number" className="r mini" value={gstRate} onChange={(e) => onGst(e.target.value)} /></div>}
-          <div><span>GST</span><b>{inr(t.gst)}</b></div>
+          {onGst && <div><span>GST %</span><input type="number" step="any" className="r mini" value={gstRate} onChange={(e) => onGst(e.target.value)} /></div>}
+          {onGst ? <div><span>GST (₹)</span><GstAmount taxable={t.taxable} gst={t.gst} onRate={onGst} /></div> : <div><span>GST</span><b>{inr(t.gst)}</b></div>}
           <div className="grand"><span>Total</span><b>{inr(t.total)}</b></div>
         </div>
       </div>
@@ -631,9 +639,9 @@ export function PrintDoc({ kind, doc, company, onClose }) {
             <div><span>Subtotal</span><span>{inr(t.subtotal)}</span></div>
             {t.discount > 0 && <div><span>Discount</span><span>− {inr(t.discount)}</span></div>}
             {intra ? (<>
-              <div><span>CGST @ {num(doc.gstRate) / 2}%</span><span>{inr(t.gst / 2)}</span></div>
-              <div><span>SGST @ {num(doc.gstRate) / 2}%</span><span>{inr(t.gst / 2)}</span></div>
-            </>) : <div><span>IGST @ {doc.gstRate}%</span><span>{inr(t.gst)}</span></div>}
+              <div><span>CGST @ {pct(num(doc.gstRate) / 2)}%</span><span>{inr(t.gst / 2)}</span></div>
+              <div><span>SGST @ {pct(num(doc.gstRate) / 2)}%</span><span>{inr(t.gst / 2)}</span></div>
+            </>) : <div><span>IGST @ {pct(doc.gstRate)}%</span><span>{inr(t.gst)}</span></div>}
             <div className="grand"><span>Total</span><span>{inr(t.total)}</span></div>
             <div className="pd-words">{amountInWords(t.total)}</div>
             {isInvoice && num(doc.paid) > 0 && <div><span>Received</span><span>{inr(doc.paid)}</span></div>}

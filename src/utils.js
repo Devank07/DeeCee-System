@@ -7,6 +7,8 @@ export const daysUntil = (d) => (d ? Math.round((new Date(d) - new Date(today())
 
 // One-line site address for lists: first line of the address + city (no repeat if the city is already in it)
 // Mr. / Mrs. / Ms. / Dr. / M/s. printed before a name (not added twice if the name already starts with one)
+// a GST % for printing: 5.000012 → 5, 12.5 → 12.5
+export const pct = (v) => String(+Number(v || 0).toFixed(2));
 export const TITLES = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'M/s.'];
 export const titled = (t, name) => {
   const n = String(name || '').trim();
