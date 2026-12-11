@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.20.2', date: '2026-12-11', title: 'Quotation follows the order',
+    items: [
+      'Order value & terms has a GST rate for the order (e.g. 5% instead of 18%); the client tab shows the order value split into amount + GST',
+      'After the order, the printed quotation shows what was agreed: the difference from the quoted price as “discount agreed on order” (or “changes agreed on order”), the order’s GST rate, the order value including GST, and the order’s payment stages',
+      'New invoices for the order, change orders, costs & profit, reports and the handover pack use the order’s GST rate',
+      'Earlier quotation versions still print exactly as they were sent',
+    ],
+  },
+  {
     version: '2.20.1', date: '2026-12-11', title: 'Quotation card shows the order value',
     items: [
       'After the order is confirmed, the Quotation card on the client tab shows the agreed order value (the same as Payments), with the quoted price and the difference underneath',

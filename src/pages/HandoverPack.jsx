@@ -1,3 +1,4 @@
+import { orderValueEx } from '../workflow';
 // Handover pack: Handover Certificate, Warranty Card and AMC Offer — print, send on WhatsApp, or save all to the client's documents.
 import React, { useRef, useState } from 'react';
 import { Modal, Field, act, useSettings, PrintFrame, logoUrl, elementToPdf, toast, Tabs } from '../ui';
@@ -5,7 +6,7 @@ import { uploadFile, postActivity, updateDoc } from '../data';
 import { inr, num, fmtDate, addMonths, amountInWords } from '../utils';
 import { specFromProposal, floorsLine } from '../proposal';
 
-const exGst = (p) => Math.round(num(p.contractValue) / (1 + num(p.quote?.gstRate ?? 18) / 100));
+const exGst = (p) => orderValueEx(p);
 
 export function Letterhead({ company, title, no, date }) {
   return (

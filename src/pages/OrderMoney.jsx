@@ -1,3 +1,4 @@
+import { orderGstOf, orderValueEx } from '../workflow';
 import React, { useState } from 'react';
 import { addDoc, updateDoc, deleteDoc, getOne, me, nextNumber, postActivity } from '../data';
 import { useCol, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
@@ -71,7 +72,7 @@ export function ChangeOrders({ p, user, canEdit }) {
 }
 
 function ChangeOrderForm({ p, initial, onClose }) {
-  const { f, bind, setF } = useForm({ title: '', reason: '', gstRate: p.quote?.gstRate ?? 18, items: [{ desc: '', amount: '' }], ...initial });
+  const { f, bind, setF } = useForm({ title: '', reason: '', gstRate: orderGstOf(p), items: [{ desc: '', amount: '' }], ...initial });
   const setItem = (i, k, v) => setF((s) => ({ ...s, items: s.items.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }));
   const items = (f.items || []).filter((x) => x.desc.trim() || num(x.amount));
   const save = () => act(async () => {
@@ -162,7 +163,7 @@ export function OrderCosts({ p, canEdit }) {
   const costs = useCol('orderCosts', [['projectId', '==', p.id]]);
   const pos = useCol('purchaseOrders', [['projectId', '==', p.id]]);
   const [form, setForm] = useState(false);
-  const value = Math.round(exGst(p.contractValue, p.quote?.gstRate));
+  const value = orderValueEx(p);
   const poCost = Math.round(sum(pos.filter((x) => x.status !== 'Cancelled').map((x) => ({ v: exGst(x.total, x.gstRate) })), 'v'));
   const other = sum(costs, 'amount');
   const cost = poCost + other;

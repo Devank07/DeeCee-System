@@ -12,7 +12,7 @@ import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, S
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
-import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus } from '../workflow';
+import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
 import PortalInvite from './PortalInvite';
@@ -342,7 +342,7 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'revise' && <ProposalForm p={p} revise onClose={close} />}
       {modal?.t === 'orderEdit' && <ProposalForm p={p} orderEdit onClose={close} />}
       {modal?.t === 'terms' && <OrderTerms p={p} onClose={close} />}
-      {modal?.t === 'printOld' && <ProposalDoc p={{ ...p, ...modal.snap }} onClose={close} />}
+      {modal?.t === 'printOld' && <ProposalDoc p={{ ...p, ...modal.snap, orderConfirmedAt: null }} onClose={close} />}
       {modal?.t === 'confirm' && <ConfirmOrder p={p} fromRequest={modal.req} onClose={close} onConfirmed={() => setTimeout(() => setModal({ t: 'invite' }), 50)} />}
       {modal?.t === 'invite' && <PortalInvite clientId={p.clientId} project={p} onClose={close} />}
       {modal?.t === 'enq' && <EnquiryStatus p={p} onClose={close} />}
@@ -393,6 +393,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
       {p.orderConfirmedAt && num(p.contractValue) > 0 ? (<>
         {/* after the order, the agreed order value counts — not the quoted price */}
         <div className="row between mt"><span className="muted">Order value incl. GST</span><b className="big-num">{inr(p.contractValue)}</b></div>
+        <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {orderGstOf(p)}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
         {Math.round(num(p.contractValue)) !== Math.round(qTotal) && qTotal > 0 && <div className="row between small muted"><span>Quoted {p.quote?.refNo || ''}</span><span>{inr(qTotal)} · {num(p.contractValue) < qTotal ? 'less ' + inr(qTotal - num(p.contractValue)) : 'more ' + inr(num(p.contractValue) - qTotal)}</span></div>}
       </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
       {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
@@ -424,7 +425,7 @@ function CostingLine({ p }) {
   const [edit, setEdit] = useState(null);
   // margin on what the client actually pays (without GST): the order value once confirmed, else the quoted price
   const quotedEx0 = calcTotals(p.quote?.items || [], 0, p.quote?.discount || 0).taxable;
-  const quotedEx = p.orderConfirmedAt && num(p.contractValue) > 0 ? Math.round(num(p.contractValue) / (1 + num(p.quote?.gstRate ?? 18) / 100)) : quotedEx0;
+  const quotedEx = p.orderConfirmedAt && num(p.contractValue) > 0 ? orderValueEx(p) : quotedEx0;
   const cost = Number(c?.costing) || 0;
   const margin = cost && quotedEx ? Math.round(((quotedEx - cost) / quotedEx) * 100) : null;
   const save = async () => {
@@ -490,7 +491,7 @@ function OrderTerms({ p, onClose }) {
   const teams = useCol('teams');
   const pays = useCol('payments', [['projectId', '==', p.id]]);
   const qt = quoteTotal(p);
-  const [f, setF] = useState({ value: p.contractValue || 0, orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
+  const [f, setF] = useState({ gst: orderGstOf(p), value: p.contractValue || 0, orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
   const pct = sum(f.milestones, 'percent');
   const paidOn = (i) => sum(pays.filter((x) => x.milestone === i), 'amount');
   const setM = (i, k, v) => setF((s) => ({ ...s, milestones: s.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
@@ -502,13 +503,14 @@ function OrderTerms({ p, onClose }) {
     const team = teams.find((t) => t.id === f.teamId);
     const changes = [];
     if (value !== num(p.contractValue)) changes.push({ k: 'value', label: 'Order value', from: inr(p.contractValue), to: inr(value) });
+    if (num(f.gst) !== orderGstOf(p)) changes.push({ k: 'gst', label: 'GST rate', from: orderGstOf(p) + '%', to: num(f.gst) + '%' });
     if ((f.orderRef || '') !== (p.orderRef || '')) changes.push({ k: 'po', label: 'Client PO no.', from: p.orderRef || '—', to: f.orderRef || '—' });
     if ((f.expectedHandover || '') !== (p.expectedHandover || '')) changes.push({ k: 'target', label: 'Target handover', from: p.expectedHandover ? fmtDate(p.expectedHandover) : '—', to: f.expectedHandover ? fmtDate(f.expectedHandover) : '—' });
     if ((f.teamId || '') !== (p.teamId || '')) changes.push({ k: 'team', label: 'Installation team', from: p.teamName || '—', to: team?.name || '—' });
     if (JSON.stringify((p.milestones || []).map((m) => [m.name, num(m.percent)])) !== JSON.stringify(milestones.map((m) => [m.name, m.percent]))) changes.push({ k: 'stages', label: 'Payment stages', from: (p.milestones || []).map((m) => `${m.name} ${m.percent}%`).join(', '), to: milestones.map((m) => `${m.name} ${m.percent}%`).join(', ') });
     if (!changes.length) return;
     const entry = { at: Date.now(), by: me()?.name || '', reason: f.reason.trim(), changes };
-    await updateDoc('projects', p.id, { contractValue: value, orderRef: f.orderRef, expectedHandover: f.expectedHandover, teamId: f.teamId || null, teamName: team?.name || '', milestones, orderChanges: [...(p.orderChanges || []), entry] }, p.code);
+    await updateDoc('projects', p.id, { contractValue: value, orderGst: num(f.gst), orderRef: f.orderRef, expectedHandover: f.expectedHandover, teamId: f.teamId || null, teamName: team?.name || '', milestones, orderChanges: [...(p.orderChanges || []), entry] }, p.code);
     if ((f.teamId || '') !== (p.teamId || '')) await restampTeam(p.id, f.teamId || null); // the new team's phones can see this site
     await postActivity({ projectId: p.id, clientId: p.clientId, text: 'Order terms changed: ' + changes.map((d) => `${d.label} ${d.from} → ${d.to}`).join('; ') + (entry.reason ? ` (${entry.reason})` : '') + '.', visibleToClient: changes.some((d) => ['value', 'target'].includes(d.k)), kind: 'stage' });
   }, 'Order updated').then(onClose);
@@ -516,6 +518,7 @@ function OrderTerms({ p, onClose }) {
     <Modal title={'Order value & terms — ' + (p.code || '')} wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
         <Field label="Order value (₹, with GST)" hint={Math.round(qt) !== Math.round(num(f.value)) && qt > 0 ? <>Quotation total is {inr(qt)} · <button className="link" onClick={() => setF((s) => ({ ...s, value: Math.round(qt) }))}>use it</button></> : 'Same as the quotation'}><input type="number" value={f.value} onChange={(e) => setF((s) => ({ ...s, value: e.target.value }))} /></Field>
+        <Field label="GST rate on this order (%)" hint={`Order value is ${inr(Math.round(num(f.value) / (1 + num(f.gst) / 100)))} + ${inr(num(f.value) - Math.round(num(f.value) / (1 + num(f.gst) / 100)))} GST`}><input type="number" step="0.01" value={f.gst} onChange={(e) => setF((s) => ({ ...s, gst: e.target.value }))} /></Field>
         <Field label="Client PO no."><input value={f.orderRef} onChange={(e) => setF((s) => ({ ...s, orderRef: e.target.value }))} /></Field>
         <Field label="Target handover"><input type="date" value={f.expectedHandover} onChange={(e) => setF((s) => ({ ...s, expectedHandover: e.target.value }))} /></Field>
         <Field label="Installation team"><Select options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not yet —" value={f.teamId} onChange={(e) => setF((s) => ({ ...s, teamId: e.target.value }))} /></Field>

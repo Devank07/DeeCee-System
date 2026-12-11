@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { useCol, PageHeader, Card, Stat, Badge, DataTable, go, Empty } from '../ui';
 import { inr, num, sum, today, fmtDate, daysUntil } from '../utils';
-import { quoteTotal } from '../workflow';
+import { quoteTotal, orderValueEx } from '../workflow';
 import { isAdminU, hasAny } from '../roles';
 
 const SERIES = { booked: '#0a66d8', collected: '#1f8a4c' };
@@ -61,7 +61,7 @@ export default function Reports({ user }) {
   pos.filter((po) => po.projectId && po.status !== 'Cancelled').forEach((po) => { poBy[po.projectId] = (poBy[po.projectId] || 0) + exGst(po.total, po.gstRate); });
   orderCosts.forEach((c) => { if (c.projectId) poBy[c.projectId] = (poBy[c.projectId] || 0) + num(c.amount); });
   const profitRows = projects.filter((p) => p.orderConfirmedAt && (inFy(ymd(p.orderConfirmedAt)) || p.status === 'Order')).map((p) => {
-    const value = Math.round(exGst(p.contractValue, p.quote?.gstRate));
+    const value = orderValueEx(p);
     const est = num(costBy[p.id]?.costing);
     const actual = Math.round(poBy[p.id] || 0);
     const cost = actual || est;

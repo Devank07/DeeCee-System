@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { orderGstOf } from '../workflow';
+import React, { useState, useEffect } from 'react';
 import { autoTicket } from './Team';
 import { useCol, Modal, Field, Select, useForm, act, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, queryOnce, nextNumber, postActivity, getOne, inc, me } from '../data';
@@ -67,6 +68,9 @@ export function InvoiceForm({ initial = {}, onClose, onSaved }) {
   const t = calcTotals(f.items, f.gstRate, f.discount);
   const client = clients.find((x) => x.id === f.clientId);
   const pos = f.placeOfSupply || projects.find((p) => p.id === f.projectId)?.siteState || client?.state || stateFromGstin(client?.gstin) || '';
+  // a new invoice for an order uses the order's GST rate (it can still be changed on the invoice)
+  const proj = projects.find((p) => p.id === f.projectId);
+  useEffect(() => { if (!f.id && proj && (proj.orderGst != null || proj.quote?.gstRate != null)) set('gstRate', orderGstOf(proj)); }, [proj?.id]);
   const intra = pos && company.state ? pos === company.state : true;
   const save = async () => {
     if (!f.clientId) return act(async () => { throw new Error('Select a client'); });

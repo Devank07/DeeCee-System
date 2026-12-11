@@ -25,6 +25,9 @@ export const STEP_ROLES = {
   handover: ['projects'],
 };
 
+// GST rate of the order: set in Order value & terms, else the quotation's
+export const orderGstOf = (p) => Number(p?.orderGst ?? p?.quote?.gstRate ?? 18);
+export const orderValueEx = (p) => Math.round((Number(p?.contractValue) || 0) / (1 + orderGstOf(p) / 100));
 export const quoteTotal = (p) => calcTotals(p.quote?.items || [], p.quote?.gstRate ?? 18, p.quote?.discount || 0).total;
 
 export function steps(p) {
