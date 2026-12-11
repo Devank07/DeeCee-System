@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.2', date: '2026-12-11', title: 'Order value = amount + GST, exactly',
+    items: [
+      'Confirm order and Order value & terms now ask for the amount without GST and the GST (as % or exact ₹) — the order value is worked out (e.g. ₹7,60,000 + ₹63,000 = ₹8,23,000); you can also type the total and the amount is worked back',
+      'Fixed: an order could show GST added again on top of a value that already included GST (e.g. ₹8.96 lakh instead of ₹8.23 lakh)',
+      'The exact amount and GST are kept on the order and used by payments, the quotation printout, invoices for payment stages, reports and costs',
+      'Typing a GST amount on a quotation keeps it exact (the % prints rounded)',
+    ],
+  },
+  {
     version: '2.21.1', date: '2026-12-11', title: 'Type the GST amount, the % is worked out',
     items: [
       'Quotation and invoice pricing: next to GST % there is a GST (₹) box — type the GST amount and the percentage is worked out (e.g. ₹41,000 on ₹8,20,000 → 5%)',

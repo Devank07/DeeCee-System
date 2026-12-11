@@ -8,11 +8,11 @@ import { MaterialCard } from './material';
 import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { LicenceCard } from './Reminders';
 import React, { useEffect, useState } from 'react';
-import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn } from '../ui';
+import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct } from '../utils';
-import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx } from '../workflow';
+import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx, orderMoneyFields } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
 import PortalInvite from './PortalInvite';
@@ -351,7 +351,7 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'revpay' && <RevokePayment payment={modal.pay} onClose={close} />}
       {modal?.t === 'pay' && <PaymentForm project={p} milestone={modal.milestone} confirmAdvance={modal.confirmAdvance} prefill={modal.prefill} onSaved={modal.req ? () => updateDoc('clientRequests', modal.req.id, { status: 'Done', doneAt: Date.now(), doneBy: me()?.name || '', reply: 'Payment received and recorded. Thank you!' }) : undefined} onClose={close} />}
       {modal?.t === 'invoice' && <InvoiceForm onClose={close}
-        initial={{ clientId: p.clientId, projectId: p.id, milestone: modal.i, paid: sum(payments.filter((x) => x.milestone === modal.i && !x.invoiceId), 'amount'), placeOfSupply: p.siteState || '', items: [{ desc: `${modal.m.name} (${modal.m.percent}%) — ${p.title}`, hsn: company.hsnSupply || '', qty: 1, rate: Math.round((num(modal.m.amount) / 1.18) * 100) / 100 }], gstRate: 18 }}
+        initial={{ clientId: p.clientId, projectId: p.id, milestone: modal.i, paid: sum(payments.filter((x) => x.milestone === modal.i && !x.invoiceId), 'amount'), placeOfSupply: p.siteState || '', items: [{ desc: `${modal.m.name} (${modal.m.percent}%) — ${p.title}`, hsn: company.hsnSupply || '', qty: 1, rate: Math.round((num(modal.m.amount) / (1 + orderGstOf(p) / 100)) * 100) / 100 }], gstRate: +orderGstOf(p).toFixed(6) }}
         onSaved={(iid) => updateDoc('projects', p.id, { milestones: p.milestones.map((x, j) => (j === modal.i ? { ...x, invoiceId: iid } : x)) }, p.code)} />}
       {modal?.t === 'drawing' && <FileUpload project={p} kind="Drawing" nextRev={nextRev} onClose={close} onDone={async ({ rev, visibleToClient, shareWithTeam }) => {
         await updateDoc('projects', p.id, { drawing: { status: 'Issued', rev, at: Date.now(), by: me()?.name || '' } }, p.code);
@@ -491,36 +491,36 @@ function OrderTerms({ p, onClose }) {
   const teams = useCol('teams');
   const pays = useCol('payments', [['projectId', '==', p.id]]);
   const qt = quoteTotal(p);
-  const [f, setF] = useState({ gst: orderGstOf(p), value: p.contractValue || 0, orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
+  const [money, setMoney] = useState({ base: orderValueEx(p), gst: Math.round(num(p.contractValue) - orderValueEx(p)) });
+  const [f, setF] = useState({ orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
   const pct = sum(f.milestones, 'percent');
   const paidOn = (i) => sum(pays.filter((x) => x.milestone === i), 'amount');
   const setM = (i, k, v) => setF((s) => ({ ...s, milestones: s.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const save = () => act(async () => {
-    const value = num(f.value);
-    if (value <= 0) throw new Error('Enter the order value');
+    const om = orderMoneyFields(money.base, money.gst);
+    const value = om.contractValue;
+    if (om.orderBase <= 0) throw new Error('Enter the order amount');
     if (f.milestones.length && Math.round(pct) !== 100) throw new Error('Payment stages must add up to 100%');
     const milestones = f.milestones.map((m) => ({ ...m, percent: num(m.percent), amount: Math.round((value * num(m.percent)) / 100) }));
     const team = teams.find((t) => t.id === f.teamId);
     const changes = [];
     if (value !== num(p.contractValue)) changes.push({ k: 'value', label: 'Order value', from: inr(p.contractValue), to: inr(value) });
-    if (num(f.gst) !== orderGstOf(p)) changes.push({ k: 'gst', label: 'GST rate', from: pct(orderGstOf(p)) + '%', to: pct(f.gst) + '%' });
+    if (om.orderGstAmt !== Math.round(num(p.contractValue) - orderValueEx(p))) changes.push({ k: 'gst', label: 'GST', from: inr(num(p.contractValue) - orderValueEx(p)) + ` (${pct(orderGstOf(p))}%)`, to: inr(om.orderGstAmt) + ` (${pct(om.orderGst)}%)` });
     if ((f.orderRef || '') !== (p.orderRef || '')) changes.push({ k: 'po', label: 'Client PO no.', from: p.orderRef || '—', to: f.orderRef || '—' });
     if ((f.expectedHandover || '') !== (p.expectedHandover || '')) changes.push({ k: 'target', label: 'Target handover', from: p.expectedHandover ? fmtDate(p.expectedHandover) : '—', to: f.expectedHandover ? fmtDate(f.expectedHandover) : '—' });
     if ((f.teamId || '') !== (p.teamId || '')) changes.push({ k: 'team', label: 'Installation team', from: p.teamName || '—', to: team?.name || '—' });
     if (JSON.stringify((p.milestones || []).map((m) => [m.name, num(m.percent)])) !== JSON.stringify(milestones.map((m) => [m.name, m.percent]))) changes.push({ k: 'stages', label: 'Payment stages', from: (p.milestones || []).map((m) => `${m.name} ${m.percent}%`).join(', '), to: milestones.map((m) => `${m.name} ${m.percent}%`).join(', ') });
     if (!changes.length) return;
     const entry = { at: Date.now(), by: me()?.name || '', reason: f.reason.trim(), changes };
-    await updateDoc('projects', p.id, { contractValue: value, orderGst: num(f.gst), orderRef: f.orderRef, expectedHandover: f.expectedHandover, teamId: f.teamId || null, teamName: team?.name || '', milestones, orderChanges: [...(p.orderChanges || []), entry] }, p.code);
+    await updateDoc('projects', p.id, { ...om, orderRef: f.orderRef, expectedHandover: f.expectedHandover, teamId: f.teamId || null, teamName: team?.name || '', milestones, orderChanges: [...(p.orderChanges || []), entry] }, p.code);
     if ((f.teamId || '') !== (p.teamId || '')) await restampTeam(p.id, f.teamId || null); // the new team's phones can see this site
     await postActivity({ projectId: p.id, clientId: p.clientId, text: 'Order terms changed: ' + changes.map((d) => `${d.label} ${d.from} → ${d.to}`).join('; ') + (entry.reason ? ` (${entry.reason})` : '') + '.', visibleToClient: changes.some((d) => ['value', 'target'].includes(d.k)), kind: 'stage' });
   }, 'Order updated').then(onClose);
   return (
     <Modal title={'Order value & terms — ' + (p.code || '')} wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
+      <OrderAmount value={money} onChange={setMoney} />
+      {qt > 0 && Math.round(qt) !== money.base + money.gst && <p className="muted small">Quotation total is {inr(qt)} · <button className="link" onClick={() => { const t = calcTotals(p.quote?.items || [], p.quote?.gstRate ?? 18, p.quote?.discount || 0); setMoney({ base: Math.round(t.taxable), gst: Math.round(t.gst) }); }}>use the quotation’s amounts</button></p>}
       <div className="form-grid">
-        <Field label="Order value (₹, with GST)" hint={Math.round(qt) !== Math.round(num(f.value)) && qt > 0 ? <>Quotation total is {inr(qt)} · <button className="link" onClick={() => setF((s) => ({ ...s, value: Math.round(qt) }))}>use it</button></> : 'Same as the quotation'}><input type="number" value={f.value} onChange={(e) => setF((s) => ({ ...s, value: e.target.value }))} /></Field>
-        <Field label="GST rate on this order (%)" hint={`Order value is ${inr(Math.round(num(f.value) / (1 + num(f.gst) / 100)))} + ${inr(num(f.value) - Math.round(num(f.value) / (1 + num(f.gst) / 100)))} GST`}><input type="number" step="any" value={f.gst} onChange={(e) => setF((s) => ({ ...s, gst: e.target.value }))} /></Field>
-        <Field label="or GST amount (₹)" hint="Type the GST in rupees — the % is worked out from the order value"><input type="number" value={f.gstAmt ?? Math.round(num(f.value) - num(f.value) / (1 + num(f.gst) / 100))} onBlur={() => setF((s) => ({ ...s, gstAmt: undefined }))}
-          onChange={(e) => { const a = Number(e.target.value); const v = num(f.value); setF((s) => ({ ...s, gstAmt: e.target.value, ...(v > a && a >= 0 ? { gst: String(+((a / (v - a)) * 100).toFixed(2)) } : {}) })); }} /></Field>
         <Field label="Client PO no."><input value={f.orderRef} onChange={(e) => setF((s) => ({ ...s, orderRef: e.target.value }))} /></Field>
         <Field label="Target handover"><input type="date" value={f.expectedHandover} onChange={(e) => setF((s) => ({ ...s, expectedHandover: e.target.value }))} /></Field>
         <Field label="Installation team"><Select options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not yet —" value={f.teamId} onChange={(e) => setF((s) => ({ ...s, teamId: e.target.value }))} /></Field>
@@ -530,10 +530,10 @@ function OrderTerms({ p, onClose }) {
         <table className="mini-table"><tbody>{f.milestones.map((m, i) => (
           <tr key={i}><td><input value={m.name} onChange={(e) => setM(i, 'name', e.target.value)} /></td>
             <td style={{ width: 90 }}><input type="number" value={m.percent} onChange={(e) => setM(i, 'percent', e.target.value)} /></td>
-            <td className="r" style={{ width: 130 }}>{inr(Math.round((num(f.value) * num(m.percent)) / 100))}</td>
+            <td className="r" style={{ width: 130 }}>{inr(Math.round(((money.base + money.gst) * num(m.percent)) / 100))}</td>
             <td className="small muted" style={{ width: 160 }}>{paidOn(i) > 0 ? `${inr(paidOn(i))} received` : m.invoiceId ? 'invoiced' : ''}</td></tr>
         ))}</tbody></table>
-        {f.milestones.some((m, i) => (paidOn(i) > 0 || m.invoiceId) && Math.round((num(f.value) * num(m.percent)) / 100) !== m.amount) && <Note tone="amber">A stage that is already invoiced or paid changes amount — check its invoice in Billing.</Note>}
+        {f.milestones.some((m, i) => (paidOn(i) > 0 || m.invoiceId) && Math.round(((money.base + money.gst) * num(m.percent)) / 100) !== m.amount) && <Note tone="amber">A stage that is already invoiced or paid changes amount — check its invoice in Billing.</Note>}
       </>)}
       <Field label="Why is it changing?"><input value={f.reason} onChange={(e) => setF((s) => ({ ...s, reason: e.target.value }))} placeholder="e.g. client added one more stop" /></Field>
       <p className="muted small">For extra work after the order, a change order (below on this tab) adds a separate payment stage and needs the client's approval. Use this for corrections and agreed changes.</p>

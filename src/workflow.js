@@ -26,8 +26,14 @@ export const STEP_ROLES = {
 };
 
 // GST rate of the order: set in Order value & terms, else the quotation's
-export const orderGstOf = (p) => Number(p?.orderGst ?? p?.quote?.gstRate ?? 18);
-export const orderValueEx = (p) => Math.round((Number(p?.contractValue) || 0) / (1 + orderGstOf(p) / 100));
+export const orderGstOf = (p) => (p?.orderBase > 0 && p?.orderGstAmt != null ? (Number(p.orderGstAmt) / Number(p.orderBase)) * 100 : Number(p?.orderGst ?? p?.quote?.gstRate ?? 18));
+// order amount without GST: as entered on the order (exact), else worked back from the order value
+export const orderValueEx = (p) => (p?.orderBase > 0 ? Math.round(Number(p.orderBase)) : Math.round((Number(p?.contractValue) || 0) / (1 + orderGstOf(p) / 100)));
+// the three order money fields kept together: amount without GST + GST (₹) = order value
+export const orderMoneyFields = (base, gstAmt) => {
+  const b = Math.round(Number(base) || 0), g = Math.round(Number(gstAmt) || 0);
+  return { orderBase: b, orderGstAmt: g, orderGst: b ? +((g / b) * 100).toFixed(4) : 0, contractValue: b + g };
+};
 export const quoteTotal = (p) => calcTotals(p.quote?.items || [], p.quote?.gstRate ?? 18, p.quote?.discount || 0).total;
 
 export function steps(p) {

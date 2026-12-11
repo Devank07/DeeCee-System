@@ -1478,3 +1478,6 @@ td.hol, th.hol { background: #fff7e6; }
 .title-row { display: flex; gap: 6px; }
 .title-row .title-sel { flex: 0 0 92px; width: 92px; }
 .title-row input { flex: 1; min-width: 0; }
+.order-amount { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.order-amount input.strong { font-weight: 700; }
+@media (max-width: 760px) { .order-amount { grid-template-columns: 1fr 1fr; } }

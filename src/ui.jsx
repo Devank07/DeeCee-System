@@ -312,12 +312,29 @@ export const ProgressBar = ({ value, tone }) => <div className="progress"><div c
 
 /* ---------- line items editor ---------- */
 /* Type the GST amount in rupees — the GST % is worked out from it (e.g. ₹41,571 on ₹8,31,429 → 5%) */
+/* Order value = amount without GST + GST. Type the GST as % or ₹ (exact), or type the total and the amount is worked back */
+export function OrderAmount({ value, onChange }) {
+  const { base, gst } = value; // base ₹ without GST, gst ₹
+  const [pctT, setPctT] = useState(null);
+  const [totT, setTotT] = useState(null);
+  const pctNow = base > 0 ? +((gst / base) * 100).toFixed(2) : 0;
+  const set = (b, g) => onChange({ base: Math.max(0, Math.round(Number(b) || 0)), gst: Math.max(0, Math.round(Number(g) || 0)) });
+  return (
+    <div className="order-amount">
+      <Field label="Amount without GST (₹) *"><input type="number" value={base || ''} onChange={(e) => { const b = Number(e.target.value) || 0; set(b, pctT !== null || !base ? Math.round((b * (Number(pctT ?? pctNow) || 0)) / 100) : Math.round((b * pctNow) / 100)); }} placeholder="e.g. 760000" /></Field>
+      <Field label="GST %"><input type="number" step="any" value={pctT ?? pctNow} onFocus={() => setPctT(String(pctNow))} onBlur={() => setPctT(null)} onChange={(e) => { setPctT(e.target.value); set(base, Math.round((base * (Number(e.target.value) || 0)) / 100)); }} /></Field>
+      <Field label="GST (₹)" hint="Type the exact GST amount if you have it"><input type="number" value={gst || 0} onChange={(e) => set(base, e.target.value)} /></Field>
+      <Field label="Order value incl. GST (₹)" hint="Type the total to work the amount back"><input type="number" className="strong" value={totT ?? base + gst} onFocus={() => setTotT(String(base + gst))} onBlur={() => setTotT(null)}
+        onChange={(e) => { setTotT(e.target.value); const t = Number(e.target.value) || 0; const r = pctNow || 0; const b = Math.round(t / (1 + r / 100)); set(b, t - b); }} /></Field>
+    </div>
+  );
+}
 export function GstAmount({ taxable, gst, onRate }) {
   const [typing, setTyping] = useState(null);
   const shown = typing ?? String(Math.round(gst || 0));
   return <input type="number" className="r mini" value={shown} title="Type the GST amount — the % is worked out (to 2 decimals)"
     onFocus={() => setTyping(String(Math.round(gst || 0)))} onBlur={() => setTyping(null)}
-    onChange={(e) => { setTyping(e.target.value); const a = Number(e.target.value); if (taxable > 0 && a >= 0) onRate(String(+((a / taxable) * 100).toFixed(2))); }} />;
+    onChange={(e) => { setTyping(e.target.value); const a = Number(e.target.value); if (taxable > 0 && a >= 0) onRate(String(+((a / taxable) * 100).toFixed(6))); }} />;
 }
 export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscount, catalog, hsn = true, defaultHsn = '' }) {
   const upd = (i, k, v) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));

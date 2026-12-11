@@ -3,11 +3,11 @@ import { useOfficeView, inOfficeView } from '../office';
 import { ClientTab } from './Orders';
 import { ContactSync } from '../contacts';
 import React, { useState } from 'react';
-import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note, OfficeTabs, officeColumn } from '../ui';
+import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { addDoc, updateDoc, nextNumber, postActivity, me , uploadFile} from '../data';
 import { ENQ_STATUSES, LEAD_SOURCES, LIFT_TYPES, DOOR_TYPES, DRIVES, DEFAULT_MILESTONES, STATE_NAMES, stateFromGstin } from '../constants';
 import { inr, fmtDate, today, addDays, num, sum, calcTotals, shortRef, refSortKey, addrLine } from '../utils';
-import { quoteTotal } from '../workflow';
+import { quoteTotal, orderMoneyFields } from '../workflow';
 import { teamOptions } from './shared';
 import ProposalForm from './ProposalForm';
 import { DEFAULT_PAY_TERMS } from '../proposal';
@@ -85,19 +85,24 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
   const teams = useCol('teams');
   const total = quoteTotal(p);
   const terms = p.proposal?.payTerms?.length ? p.proposal.payTerms : DEFAULT_PAY_TERMS;
+  // amount without GST + GST as in the quotation (or worked back from what the client accepted)
+  const qt = calcTotals(p.quote?.items || [], p.quote?.gstRate ?? 18, p.quote?.discount || 0);
+  const startBase = fromRequest?.amount ? Math.round(num(fromRequest.amount) / (1 + num(p.quote?.gstRate ?? 18) / 100)) : Math.round(qt.taxable);
+  const [money, setMoney] = useState({ base: startBase, gst: fromRequest?.amount ? Math.round(num(fromRequest.amount)) - startBase : Math.round(qt.gst) });
   const { f, setF, bind } = useForm({ value: fromRequest?.amount || total, orderRef: fromRequest?.poNo || '', expectedHandover: addDays(today(), 84), teamId: '', milestones: terms.map((t) => ({ name: t.label, percent: num(t.percent) })) });
   const pct = sum(f.milestones, 'percent');
   const ms = (i, k, v) => setF((x) => ({ ...x, milestones: x.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const save = async () => {
-    const value = num(f.value);
-    if (value <= 0) return act(async () => { throw new Error('Enter the final order value'); });
+    const om = orderMoneyFields(money.base, money.gst);
+    const value = om.contractValue;
+    if (om.orderBase <= 0) return act(async () => { throw new Error('Enter the order amount'); });
     if (Math.round(pct) !== 100) return act(async () => { throw new Error('Payment milestones must add up to 100%'); });
     await act(async () => {
       // the order keeps the quotation number — no separate project number
       const code = p.quote?.refNo || p.quoteNo || await nextNumber('PRJ');
       const team = teams.find((t) => t.id === f.teamId);
       await updateDoc('projects', p.id, {
-        code, status: 'Order', orderConfirmedAt: Date.now(), orderBy: me()?.name || '', orderRef: f.orderRef, contractValue: value, expectedHandover: f.expectedHandover,
+        code, status: 'Order', orderConfirmedAt: Date.now(), orderBy: me()?.name || '', orderRef: f.orderRef, ...om, expectedHandover: f.expectedHandover,
         milestones: f.milestones.map((m) => ({ name: m.name, percent: num(m.percent), amount: Math.round((value * num(m.percent)) / 100) })),
         enquiry: { ...(p.enquiry || {}), status: 'Won' },
         advance: { confirmed: false }, drawing: { status: 'Pending' }, site: { status: 'Not checked', checks: {} }, material: { status: 'Pending' }, install: { status: 'Not started', steps: {}, progress: 0 },
@@ -119,7 +124,10 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
     <Modal title="Confirm order" wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Confirm order</button></>}>
       <p className="muted">{p.clientName} · {p.title} · Quotation {p.quoteNo} ({inr(total)})</p>
       <div className="form-grid">
-        <Field label="Final order value incl. GST (₹)" hint={num(f.value) !== total ? 'Different from quotation — the order value will be used for payments' : 'Same as quotation'}><input type="number" {...bind('value', 'number')} /></Field>
+      </div>
+      <OrderAmount value={money} onChange={setMoney} />
+      {money.base + money.gst !== total && total > 0 && <p className="muted small">Quotation was {inr(total)} — the order value {inr(money.base + money.gst)} will be used for payments.</p>}
+      <div className="form-grid">
         <Field label="Client PO / reference no."><input {...bind('orderRef')} /></Field>
         <Field label="Target handover date"><input type="date" {...bind('expectedHandover')} /></Field>
         <Field label="Installation team (can be set later)"><Select options={teamOptions(teams, 'Installation')} {...bind('teamId')} /></Field>
@@ -128,7 +136,7 @@ export function ConfirmOrder({ p, onClose, onConfirmed, fromRequest }) {
       <table className="lines-table">
         <thead><tr><th>Milestone</th><th className="r" style={{ width: 80 }}>%</th><th className="r" style={{ width: 130 }}>Amount</th></tr></thead>
         <tbody>{f.milestones.map((m, i) => (
-          <tr key={i}><td><input value={m.name} onChange={(e) => ms(i, 'name', e.target.value)} /></td><td><input type="number" className="r" value={m.percent} onChange={(e) => ms(i, 'percent', e.target.value)} /></td><td className="r">{inr((num(f.value) * num(m.percent)) / 100)}</td></tr>
+          <tr key={i}><td><input value={m.name} onChange={(e) => ms(i, 'name', e.target.value)} /></td><td><input type="number" className="r" value={m.percent} onChange={(e) => ms(i, 'percent', e.target.value)} /></td><td className="r">{inr(((money.base + money.gst) * num(m.percent)) / 100)}</td></tr>
         ))}</tbody>
       </table>
       {onConfirmed && <label className="check strong mt"><input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} /> Next, invite the client to the client portal on WhatsApp</label>}
