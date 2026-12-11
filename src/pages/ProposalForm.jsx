@@ -4,6 +4,7 @@ import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } f
 import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
 import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, stateOfCity, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum } from '../utils';
+import { quoteTotal } from '../workflow';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
   ORIGINS, LIFT_KINDS, DRIVE_KINDS, OPERATIONS, DOORS, COLORS, PANELS, CEILINGS, FLOORINGS, LOPCOP, BUILDING_TYPES, KEY_FEATURES, CLIENT_SCOPE,
@@ -128,12 +129,34 @@ const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms']
 
 /* Step-by-step quotation in the DCEPL proposal format.
    p = existing client tab (edit) · clientId = start a new enquiry for an existing client */
-export default function ProposalForm({ p, clientId, revise, onClose }) {
+// what changed between two versions of the order (for the change log)
+const LABELS = { floors: 'Floors', stops: 'Stops', openingsN: 'Openings', travel: 'Travel', capacity: 'Capacity', persons: 'Persons', speed: 'Speed', machine: 'Machine', drive: 'Drive', control: 'Control', operation: 'Operation',
+  shaftW: 'Shaft width', shaftD: 'Shaft depth', pit: 'Pit', overhead: 'Overhead', heightClass: 'Elevator height', cabinH: 'Cabin height', doorH: 'Door height', doorW: 'Door width', doorOp: 'Door operation', doorDir: 'Door direction',
+  doorPanel: 'Door type', color: 'Lift colour', panels: 'Car panels', ceiling: 'False ceiling', flooring: 'Flooring', flooringNote: 'Flooring note', lopcop: 'LOP / COP', accessDevice: 'Biometric / Numeric / Card device',
+  lifts: 'No. of lifts', liftType: 'Lift type', powerMain: 'Main power', powerLight: 'Lighting supply', clientName: 'Client name', architect: 'Architect', features: 'Key features', items: 'Price lines', gstRate: 'GST', discount: 'Discount' };
+const human = (k) => LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+const show = (v) => (v === true ? 'Yes' : v === false || v == null || v === '' ? '—' : typeof v === 'object' ? '(changed)' : String(v).slice(0, 60));
+export function orderDiff(before, after) {
+  const out = [];
+  const bx = before.proposal || {}, ax = after.proposal || {};
+  new Set([...Object.keys(bx), ...Object.keys(ax)]).forEach((k) => {
+    if (/^(officeAddress|stopsAuto|openingsAuto|travelAuto|stateAuto|_)/.test(k)) return;
+    if (JSON.stringify(bx[k] ?? '') !== JSON.stringify(ax[k] ?? '')) out.push({ k, label: human(k), from: show(bx[k]), to: show(ax[k]) });
+  });
+  [['siteAddress', 'Site address'], ['siteCity', 'Site city'], ['contactPerson', 'Site contact'], ['contactPhone', 'Contact phone']].forEach(([k, label]) => {
+    if ((before[k] || '') !== (after[k] || '')) out.push({ k, label, from: show(before[k]), to: show(after[k]) });
+  });
+  const bt = quoteTotal(before), at = quoteTotal(after);
+  if (Math.round(bt) !== Math.round(at)) out.push({ k: 'total', label: 'Quotation total', from: inr(bt), to: inr(at) });
+  return out;
+}
+
+export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }) {
   const company = useSettings();
   const clients = useCol('clients');
   const staff = useCol('staff');
   const editing = !!p;
-  const locked = !!p?.orderConfirmedAt;
+  const locked = !!p?.orderConfirmedAt && !orderEdit;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(() => {
@@ -218,6 +241,17 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, enquiry, ...(x.officeName ? { office: x.officeName } : {}),
             contactPerson: f.contactPerson, contactPhone: f.contactPhone, salesBy: f.salesBy || '', salesName: sales?.name || (f.salesBy ? p.salesName : '') || p.salesName || '', ...extra,
           }, extra.quoteNo || p.quoteNo);
+          if (orderEdit) {
+            // keep a record of what the client changed after the order, and tell the teams
+            const after = { proposal: x, quote, siteAddress: f.siteAddress, siteCity: f.siteCity, contactPerson: f.contactPerson, contactPhone: f.contactPhone };
+            const diff = orderDiff(p, after);
+            if (diff.length) {
+              const entry = { at: Date.now(), by: me()?.name || '', reason: (f.changeReason || '').trim(), changes: diff, before: { proposal: p.proposal || {}, quote: p.quote || {}, siteAddress: p.siteAddress || '', siteCity: p.siteCity || '' } };
+              await updateDoc('projects', p.id, { orderChanges: [...(p.orderChanges || []), entry] }, p.code);
+              const short = diff.slice(0, 4).map((d) => `${d.label}: ${d.from} → ${d.to}`).join('; ') + (diff.length > 4 ? ` and ${diff.length - 4} more` : '');
+              await postActivity({ projectId: p.id, clientId: p.clientId, text: `Order details changed${entry.reason ? ' (' + entry.reason + ')' : ''}: ${short}.${p.drawing?.status && p.drawing.status !== 'Pending' && diff.some((d) => !['contactPerson', 'contactPhone', 'total'].includes(d.k)) ? ' Drawing team: check if the drawing needs a new revision.' : ''}`, visibleToClient: false, kind: 'stage' });
+            }
+          }
           if (t) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation no. changed from ${oldRef} to ${t.refNo}.`, visibleToClient: false, kind: 'quote' });
           if (revise) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation revised: ${extra.quoteNo} replaces ${p.quote?.refNo || p.quoteNo} (old version kept).`, visibleToClient: false, kind: 'quote' });
           onClose();
@@ -420,12 +454,14 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         <span className="spacer" />
         {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>← Back</button>}
         {step < STEPS.length - 1 && <button className={'btn' + (editing ? ' ghost' : '')} onClick={() => setStep(step + 1)}>Next →</button>}
-        {!locked && (editing || step === STEPS.length - 1) && <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : revise ? `Save as ${nextRevRef(p)}` : editing ? 'Save changes (same ref)' : 'Create client tab & quotation'}</button>}
+        {!locked && (editing || step === STEPS.length - 1) && <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : orderEdit ? 'Save order changes' : revise ? `Save as ${nextRevRef(p)}` : editing ? 'Save changes (same ref)' : 'Create client tab & quotation'}</button>}
       </>}>
       <div className="wizard-steps">
         {STEPS.map((s, i) => <button key={s} className={i === step ? 'on' : i < step ? 'done' : ''} onClick={() => setStep(i)}><span>{i + 1}</span>{s}</button>)}
       </div>
-      {locked && <Note tone="blue">The order is confirmed, so this quotation is locked. You can still view and print it.</Note>}
+      {locked && <Note tone="blue">The order is confirmed, so this quotation is locked. You can still view and print it. To change what the client asked for, use “Change order details” on the client tab.</Note>}
+      {orderEdit && <Note tone="amber">Changing a confirmed order. Every change is recorded on the client tab, with the earlier details kept, and the teams are told. The order value and payment stages don't change here — use “Order value & terms” for that, or a change order for extra work.
+        <Field label="Why is it changing?"><input value={f.changeReason || ''} onChange={(e) => setF((s) => ({ ...s, changeReason: e.target.value }))} placeholder="e.g. client wants glass door instead of SS" /></Field></Note>}
       {revise && <Note tone="blue">Change what the client asked for. Saving creates <b>{nextRevRef(p)}</b> dated today. The current version <b>{p.quote?.refNo || p.quoteNo}</b> stays saved and can still be printed.</Note>}
       <fieldset className="plain" disabled={locked}>{steps[step]}</fieldset>
     </Modal>

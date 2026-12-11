@@ -161,10 +161,12 @@ export function ClientTab({ id, user }) {
           <button className="btn ghost" onClick={() => setModal({ t: 'task' })}>+ Ticket</button>
           {p.clientId && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'invite' })}>Client portal</button>}
           {can(user, 'sales', 'projects') && <button className="btn ghost" onClick={() => setModal({ t: 'edit' })}>Edit details</button>}
+          {p.orderConfirmedAt && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'terms' })}>Order value & terms</button>}
         </>}
       />
 
       <Card><Pipeline p={p} /></Card>
+      {p.orderChanges?.length > 0 && <OrderChanges p={p} />}
       <ContactSync projects={[p]} />
       <ProjectRequests p={p} user={user}
         onConfirmOrder={(r) => setModal({ t: 'confirm', req: r })}
@@ -338,6 +340,8 @@ export function ClientTab({ id, user }) {
 
       {modal?.t === 'quote' && <ProposalForm p={p} onClose={close} />}
       {modal?.t === 'revise' && <ProposalForm p={p} revise onClose={close} />}
+      {modal?.t === 'orderEdit' && <ProposalForm p={p} orderEdit onClose={close} />}
+      {modal?.t === 'terms' && <OrderTerms p={p} onClose={close} />}
       {modal?.t === 'printOld' && <ProposalDoc p={{ ...p, ...modal.snap }} onClose={close} />}
       {modal?.t === 'confirm' && <ConfirmOrder p={p} fromRequest={modal.req} onClose={close} onConfirmed={() => setTimeout(() => setModal({ t: 'invite' }), 50)} />}
       {modal?.t === 'invite' && <PortalInvite clientId={p.clientId} project={p} onClose={close} />}
@@ -378,6 +382,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
     <Card title={<>Quotation <span className="muted small">{p.quote?.refNo || p.quoteNo}</span></>} className={!compact && qTotal <= 0 ? 'attn-card' : ''} actions={<>
       <button className="btn ghost sm" onClick={() => setModal({ t: 'print' })}>Print / PDF</button>
       {sales && <button className={'btn sm' + (qTotal > 0 || compact ? ' ghost' : '')} onClick={() => setModal({ t: 'quote' })}>{p.orderConfirmedAt ? 'View details' : qTotal > 0 ? 'Edit (same ref)' : 'Enter price'}</button>}
+      {sales && p.orderConfirmedAt && <button className="btn sm" onClick={() => setModal({ t: 'orderEdit' })}>Change order details</button>}
     </>}>
       {!compact && p.proposal && (
         <p className="small muted">{p.proposal.origin} {p.proposal.liftKind} · {p.proposal.drive} · {p.proposal.persons} persons / {p.proposal.capacityKg} kg · {p.proposal.floors} · {p.proposal.color} · {p.proposal.door}</p>
@@ -454,6 +459,73 @@ function HandoverModal({ p, onClose }) {
       </div>
       <label className="check"><input type="checkbox" checked={f.licence} onChange={(e) => set('licence', e.target.checked)} /> Lift licence / inspection done</label>
       <p className="muted small">After handover you can create the AMC contract from this page.</p>
+    </Modal>
+  );
+}
+
+/* Changes the client asked for after the order — what changed, when, who, and why */
+function OrderChanges({ p }) {
+  const [open, setOpen] = useState(false);
+  const list = [...p.orderChanges].reverse();
+  return (
+    <Card title={<>Changed after order <Badge tone="amber">{p.orderChanges.length}</Badge></>} actions={<button className="btn ghost sm" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show all'}</button>}>
+      <ul className="list oc-list">{(open ? list : list.slice(0, 1)).map((c, i) => (
+        <li key={i}><div className="grow">
+          <div className="small muted">{fmtDateTime(c.at)} · {c.by}{c.reason ? ' · ' + c.reason : ''}</div>
+          <ul className="oc-changes">{c.changes.map((d, j) => <li key={j}><b>{d.label}:</b> <span className="muted">{d.from}</span> → {d.to}</li>)}</ul>
+        </div></li>
+      ))}</ul>
+    </Card>
+  );
+}
+
+/* Order value, client PO no., target date, team and payment stages — after the order */
+function OrderTerms({ p, onClose }) {
+  const teams = useCol('teams');
+  const pays = useCol('payments', [['projectId', '==', p.id]]);
+  const qt = quoteTotal(p);
+  const [f, setF] = useState({ value: p.contractValue || 0, orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
+  const pct = sum(f.milestones, 'percent');
+  const paidOn = (i) => sum(pays.filter((x) => x.milestone === i), 'amount');
+  const setM = (i, k, v) => setF((s) => ({ ...s, milestones: s.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
+  const save = () => act(async () => {
+    const value = num(f.value);
+    if (value <= 0) throw new Error('Enter the order value');
+    if (f.milestones.length && Math.round(pct) !== 100) throw new Error('Payment stages must add up to 100%');
+    const milestones = f.milestones.map((m) => ({ ...m, percent: num(m.percent), amount: Math.round((value * num(m.percent)) / 100) }));
+    const team = teams.find((t) => t.id === f.teamId);
+    const changes = [];
+    if (value !== num(p.contractValue)) changes.push({ k: 'value', label: 'Order value', from: inr(p.contractValue), to: inr(value) });
+    if ((f.orderRef || '') !== (p.orderRef || '')) changes.push({ k: 'po', label: 'Client PO no.', from: p.orderRef || '—', to: f.orderRef || '—' });
+    if ((f.expectedHandover || '') !== (p.expectedHandover || '')) changes.push({ k: 'target', label: 'Target handover', from: p.expectedHandover ? fmtDate(p.expectedHandover) : '—', to: f.expectedHandover ? fmtDate(f.expectedHandover) : '—' });
+    if ((f.teamId || '') !== (p.teamId || '')) changes.push({ k: 'team', label: 'Installation team', from: p.teamName || '—', to: team?.name || '—' });
+    if (JSON.stringify((p.milestones || []).map((m) => [m.name, num(m.percent)])) !== JSON.stringify(milestones.map((m) => [m.name, m.percent]))) changes.push({ k: 'stages', label: 'Payment stages', from: (p.milestones || []).map((m) => `${m.name} ${m.percent}%`).join(', '), to: milestones.map((m) => `${m.name} ${m.percent}%`).join(', ') });
+    if (!changes.length) return;
+    const entry = { at: Date.now(), by: me()?.name || '', reason: f.reason.trim(), changes };
+    await updateDoc('projects', p.id, { contractValue: value, orderRef: f.orderRef, expectedHandover: f.expectedHandover, teamId: f.teamId || null, teamName: team?.name || '', milestones, orderChanges: [...(p.orderChanges || []), entry] }, p.code);
+    if ((f.teamId || '') !== (p.teamId || '')) await restampTeam(p.id, f.teamId || null); // the new team's phones can see this site
+    await postActivity({ projectId: p.id, clientId: p.clientId, text: 'Order terms changed: ' + changes.map((d) => `${d.label} ${d.from} → ${d.to}`).join('; ') + (entry.reason ? ` (${entry.reason})` : '') + '.', visibleToClient: changes.some((d) => ['value', 'target'].includes(d.k)), kind: 'stage' });
+  }, 'Order updated').then(onClose);
+  return (
+    <Modal title={'Order value & terms — ' + (p.code || '')} wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
+      <div className="form-grid">
+        <Field label="Order value (₹, with GST)" hint={Math.round(qt) !== Math.round(num(f.value)) && qt > 0 ? <>Quotation total is {inr(qt)} · <button className="link" onClick={() => setF((s) => ({ ...s, value: Math.round(qt) }))}>use it</button></> : 'Same as the quotation'}><input type="number" value={f.value} onChange={(e) => setF((s) => ({ ...s, value: e.target.value }))} /></Field>
+        <Field label="Client PO no."><input value={f.orderRef} onChange={(e) => setF((s) => ({ ...s, orderRef: e.target.value }))} /></Field>
+        <Field label="Target handover"><input type="date" value={f.expectedHandover} onChange={(e) => setF((s) => ({ ...s, expectedHandover: e.target.value }))} /></Field>
+        <Field label="Installation team"><Select options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not yet —" value={f.teamId} onChange={(e) => setF((s) => ({ ...s, teamId: e.target.value }))} /></Field>
+      </div>
+      {f.milestones.length > 0 && (<>
+        <span className="field-label">Payment stages ({pct}%)</span>
+        <table className="mini-table"><tbody>{f.milestones.map((m, i) => (
+          <tr key={i}><td><input value={m.name} onChange={(e) => setM(i, 'name', e.target.value)} /></td>
+            <td style={{ width: 90 }}><input type="number" value={m.percent} onChange={(e) => setM(i, 'percent', e.target.value)} /></td>
+            <td className="r" style={{ width: 130 }}>{inr(Math.round((num(f.value) * num(m.percent)) / 100))}</td>
+            <td className="small muted" style={{ width: 160 }}>{paidOn(i) > 0 ? `${inr(paidOn(i))} received` : m.invoiceId ? 'invoiced' : ''}</td></tr>
+        ))}</tbody></table>
+        {f.milestones.some((m, i) => (paidOn(i) > 0 || m.invoiceId) && Math.round((num(f.value) * num(m.percent)) / 100) !== m.amount) && <Note tone="amber">A stage that is already invoiced or paid changes amount — check its invoice in Billing.</Note>}
+      </>)}
+      <Field label="Why is it changing?"><input value={f.reason} onChange={(e) => setF((s) => ({ ...s, reason: e.target.value }))} placeholder="e.g. client added one more stop" /></Field>
+      <p className="muted small">For extra work after the order, a change order (below on this tab) adds a separate payment stage and needs the client's approval. Use this for corrections and agreed changes.</p>
     </Modal>
   );
 }

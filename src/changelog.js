@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.20.0', date: '2026-12-11', title: 'Edit an order after it is confirmed',
+    items: [
+      'Client tab → Quotation → Change order details: the quotation form opens unlocked for a confirmed order — floors, sizes, doors, finish, buttons, site and contact can all be changed (same Ref No.)',
+      'Order value & terms (top of the client tab, Sales / Accounts): order value (or “use the quotation total”), client PO no., target handover, installation team and payment stages — amounts are worked out again',
+      'Every change is recorded in “Changed after order” on the client tab: what changed (old → new), when, by whom and why; the earlier details are kept',
+      'The teams are told in the updates; if the drawing was already issued, the drawing team is reminded to check if it needs a new revision; the client sees changes to the order value and target date',
+    ],
+  },
+  {
     version: '2.19.1', date: '2026-12-11', title: 'Access device on quotations',
     items: ['Quotation form → Car & finish → LOP / COP: tick “Biometric / Numeric / Card device” — it prints under LOP / COP as one combined unit'],
   },
