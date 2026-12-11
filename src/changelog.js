@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.19.1', date: '2026-12-11', title: 'Access device on quotations',
+    items: ['Quotation form → Car & finish → LOP / COP: tick “Biometric / Numeric / Card device” — it prints under LOP / COP as one combined unit'],
+  },
+  {
     version: '2.19.0', date: '2026-12-11', title: 'Agra and Jaipur offices kept separate',
     items: [
       'Every enquiry belongs to an office (chosen in the enquiry form); its client and everything that follows — order, invoices, payments, AMC, complaints, field jobs, change orders, costs — carry the same office',

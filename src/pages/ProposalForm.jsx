@@ -368,7 +368,9 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
       <div className="form-grid four">
         <Field label="Lift colour (car + doors)"><Combo options={COLORS} {...bx('color')} /></Field>
         <Field label="Car panels" span={2}><Combo options={PANELS} {...bx('panels')} /></Field>
-        <Field label="LOP / COP"><Combo options={LOPCOP} {...bx('lopcop')} /></Field>
+        <Field label="LOP / COP"><Combo options={LOPCOP} {...bx('lopcop')} />
+          <label className="check small"><input type="checkbox" checked={!!f.x.accessDevice} onChange={(e) => setX('accessDevice', e.target.checked)} /> Biometric / Numeric / Card device</label>
+        </Field>
         <Field label="False ceiling" span={2}><Combo options={CEILINGS} {...bx('ceiling')} /></Field>
         <Field label="Flooring" span={2}><Combo options={FLOORINGS} {...bx('flooring')} /></Field>
         <Field label="Flooring note" span={4}><input {...bx('flooringNote')} placeholder="Anything extra about the flooring (optional)" /></Field>

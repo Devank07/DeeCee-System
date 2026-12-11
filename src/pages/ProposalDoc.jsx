@@ -152,7 +152,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
                 {x.ceiling && <div>False ceiling: {x.ceiling}</div>}
                 {x.flooring && <div>Flooring: {x.flooring} {x.flooringNote && <span className="pp-note">{x.flooringNote}</span>}</div>}
               </> : null)}
-              {row('LOP / COP', x.lopcop ? <b>{x.lopcop}</b> : null)}
+              {row('LOP / COP', x.lopcop || x.accessDevice ? <>{x.lopcop && <b>{x.lopcop}</b>}{x.accessDevice && <div>With Biometric / Numeric / Card access device (one combined unit)</div>}</> : null)}
               {row('Power Supply', <><div>Main: {x.powerMain}</div><div>Lighting: {x.powerLight}</div></>)}
             </tbody>
           </table>
