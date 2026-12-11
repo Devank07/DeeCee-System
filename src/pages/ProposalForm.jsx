@@ -54,6 +54,8 @@ function SizePicker({ x, setX }) {
         <div className="sp-opts">{DOOR_WIDTHS.map((w) => <button key={w} type="button" className={'chip' + (Number(x.entW) === w ? ' on' : '')} onClick={() => setX('entW', w)}>{w}</button>)}</div>
       </div>
       <div className="form-grid four">
+        <Field label="Car width (mm)"><input type="number" value={x.carW ?? ''} onChange={(e) => setX('carW', e.target.value)} placeholder="Inside width, mm" /></Field>
+        <Field label="Car depth (mm)"><input type="number" value={x.carD ?? ''} onChange={(e) => setX('carD', e.target.value)} placeholder="Inside depth, mm" /></Field>
         <Field label="Car height (mm)"><input type="number" value={x.carH ?? ''} onChange={(e) => setX('carH', e.target.value)} placeholder="Inside height, mm" /></Field>
         <Field label="Clear entrance height (mm)"><input type="number" value={x.entH ?? ''} onChange={(e) => setX('entH', e.target.value)} placeholder="Door clear height, mm" /></Field>
         <Field label="Clear entrance width (mm)"><input type="number" value={x.entW ?? ''} onChange={(e) => setX('entW', e.target.value)} placeholder="Door clear width, mm" /></Field>
@@ -393,11 +395,6 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     </>,
     /* 3 — car & finish */
     <>
-      <div className="form-grid four">
-        <Field label="Car width (mm)"><input type="number" {...bx('carW')} placeholder="Inside width, mm" /></Field>
-        <Field label="Car depth (mm)"><input type="number" {...bx('carD')} placeholder="Inside depth, mm" /></Field>
-        <span /><span />
-      </div>
       <SizePicker x={f.x} setX={setX} />
       <div className="form-grid four">
         <span /><span />

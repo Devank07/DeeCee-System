@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.3', date: '2026-12-11', title: 'Car size on the quotation',
+    items: [
+      'Quotation form → Car & finish: Car width and Car depth now sit with Car height and the door sizes, right under the elevator height choice',
+      'The quotation always has a Car Size row: width × depth × height when filled in, or “width × depth as per GAD (after site measurement)” when not yet known — it no longer disappears',
+    ],
+  },
+  {
     version: '2.21.2', date: '2026-12-11', title: 'Order value = amount + GST, exactly',
     items: [
       'Confirm order and Order value & terms now ask for the amount without GST and the GST (as % or exact ₹) — the order value is worked out (e.g. ₹7,60,000 + ₹63,000 = ₹8,23,000); you can also type the total and the amount is worked back',
