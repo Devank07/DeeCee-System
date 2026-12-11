@@ -390,7 +390,11 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
       {!compact && (
         <ul className="list">{(p.quote?.items || []).map((it, i) => <li key={i}><span className="small">{it.desc}</span><span className="nowrap">{num(it.rate) ? `${it.qty} × ${inr(it.rate)}` : <Badge tone="red">Price?</Badge>}</span></li>)}</ul>
       )}
-      <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>
+      {p.orderConfirmedAt && num(p.contractValue) > 0 ? (<>
+        {/* after the order, the agreed order value counts — not the quoted price */}
+        <div className="row between mt"><span className="muted">Order value incl. GST</span><b className="big-num">{inr(p.contractValue)}</b></div>
+        {Math.round(num(p.contractValue)) !== Math.round(qTotal) && qTotal > 0 && <div className="row between small muted"><span>Quoted {p.quote?.refNo || ''}</span><span>{inr(qTotal)} · {num(p.contractValue) < qTotal ? 'less ' + inr(qTotal - num(p.contractValue)) : 'more ' + inr(num(p.contractValue) - qTotal)}</span></div>}
+      </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
       {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
       {!p.orderConfirmedAt && p.status === 'Enquiry' && sales && qTotal > 0 && (
         <div className="row gap mt wrap"><button className="btn ghost sm" onClick={() => setModal({ t: 'revise' })}>Revise → {nextRevRef(p)}</button><span className="muted small">Keeps {p.quote?.refNo || p.quoteNo} as an old version</span></div>
@@ -409,7 +413,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
           <button className="btn sm" disabled={qTotal <= 0} title={qTotal <= 0 ? 'Enter the price first' : ''} onClick={() => setModal({ t: 'confirm' })}>Order confirmed →</button>
         </div>
       )}
-      {p.orderConfirmedAt && <p className="muted small">Order confirmed {fmtDate(p.orderConfirmedAt)}{p.orderBy ? ' by ' + p.orderBy : ''}{num(p.contractValue) !== qTotal && p.contractValue ? ` · final value ${inr(p.contractValue)}` : ''}</p>}
+      {p.orderConfirmedAt && <p className="muted small">Order confirmed {fmtDate(p.orderConfirmedAt)}{p.orderBy ? ' by ' + p.orderBy : ''}</p>}
     </Card>
   );
 }
@@ -418,7 +422,9 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
 function CostingLine({ p }) {
   const c = useDoc('costings', p.id);
   const [edit, setEdit] = useState(null);
-  const quotedEx = calcTotals(p.quote?.items || [], 0, p.quote?.discount || 0).taxable;
+  // margin on what the client actually pays (without GST): the order value once confirmed, else the quoted price
+  const quotedEx0 = calcTotals(p.quote?.items || [], 0, p.quote?.discount || 0).taxable;
+  const quotedEx = p.orderConfirmedAt && num(p.contractValue) > 0 ? Math.round(num(p.contractValue) / (1 + num(p.quote?.gstRate ?? 18) / 100)) : quotedEx0;
   const cost = Number(c?.costing) || 0;
   const margin = cost && quotedEx ? Math.round(((quotedEx - cost) / quotedEx) * 100) : null;
   const save = async () => {

@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.20.1', date: '2026-12-11', title: 'Quotation card shows the order value',
+    items: [
+      'After the order is confirmed, the Quotation card on the client tab shows the agreed order value (the same as Payments), with the quoted price and the difference underneath',
+      'The internal costing margin is now worked out on the order value without GST, not on the quoted price',
+    ],
+  },
+  {
     version: '2.20.0', date: '2026-12-11', title: 'Edit an order after it is confirmed',
     items: [
       'Client tab → Quotation → Change order details: the quotation form opens unlocked for a confirmed order — floors, sizes, doors, finish, buttons, site and contact can all be changed (same Ref No.)',
