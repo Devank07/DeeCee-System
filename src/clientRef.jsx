@@ -1,8 +1,9 @@
+import { officesOf } from './proposal';
 // Client number + phone shown everywhere, the one-time numbering of existing clients, and the quick "Find client" search.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
-import { useCol, go, WaIcon, toast } from './ui';
-import { backfillClientNos, updateDoc, queryOnce } from './data';
+import { useCol, go, WaIcon, toast, useSettings } from './ui';
+import { backfillClientNos, updateDoc, queryOnce, setQuiet, getOne, OFFICE_LINKED } from './data';
 import { waLink } from './utils';
 import { isAdminU } from './roles';
 
@@ -123,4 +124,34 @@ export function FindClient({ user }) {
 export function useClientNos(enabled = true) {
   const clients = useCol('clients', [], enabled);
   return useMemo(() => Object.fromEntries(clients.map((c) => [c.id, c.clientNo])), [clients]);
+}
+
+/* Offices: quotations already made from a second office (e.g. Jaipur) get `office` set — with their client and
+   everything linked to them. Everything else stays with the first office. Runs once in the owner's app. */
+export function OfficeSync({ user }) {
+  const company = useSettings();
+  const names = officesOf(company).map((o) => o.name);
+  const admin = isAdminU(user);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!admin || names.length < 2 || ran.current) return;
+    const flag = 'dc_office_sync_v1_' + names.join('|');
+    try { if (localStorage.getItem(flag)) return; } catch { /* ignore */ }
+    ran.current = true;
+    (async () => {
+      const others = names.slice(1);
+      const ps = (await queryOnce('projects', [['proposal.officeName', 'in', others]])).filter((p) => !p.office);
+      for (const p of ps) {
+        const office = p.proposal.officeName;
+        await setQuiet('projects', p.id, { office });
+        if (p.clientId) { const c = await getOne('clients', p.clientId).catch(() => null); if (c && !c.office) await setQuiet('clients', p.clientId, { office }); }
+        for (const col of OFFICE_LINKED) {
+          const rows = await queryOnce(col, [['projectId', '==', p.id]]).catch(() => []);
+          for (const r of rows) if (!r.office) await setQuiet(col, r.id, { office });
+        }
+      }
+      try { localStorage.setItem(flag, String(Date.now())); } catch { /* ignore */ }
+    })().catch((e) => { console.warn('office sync', e); ran.current = false; });
+  }, [admin, names.join('|')]);
+  return null;
 }

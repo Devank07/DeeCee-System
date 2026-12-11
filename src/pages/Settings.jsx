@@ -4,7 +4,7 @@ import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act
 import { setDoc, updateDoc, backend, DEMO, me, wipeData, logAudit, setQuiet } from '../data';
 import { ROLES, STATE_NAMES } from '../constants';
 import { downloadFile, fmtDate, compressImage } from '../utils';
-import { buildRef } from '../proposal';
+import { buildRef, officesOf } from '../proposal';
 import { rolesOf, roleLabel } from '../roles';
 import { RoleChecks } from './Access';
 import ImportOld from './Import';
@@ -54,7 +54,7 @@ function CompanyForm({ s }) {
           <Field label="Advance received → ticket to" hint="A “Material pickup / delivery” ticket is made for this person when the advance is confirmed. Leave empty for none."><Select options={people} placeholder="— No automatic ticket —" {...bind('autoTkAdvance')} /></Field>
           <Field label="Handover → 30-day check ticket to" hint="A “Service visit” ticket due 30 days after handover. Leave empty for none."><Select options={people} placeholder="— No automatic ticket —" {...bind('autoTkHandover')} /></Field>
           <Field label="Site survey sent to a team" span={2}><label className="check"><input type="checkbox" checked={!!f.autoTkSurvey} onChange={(e) => set('autoTkSurvey', e.target.checked)} /> Also make a “Site measurement” ticket for the team leader (if your teams work from tickets)</label></Field>
-          <Field label="Offices quotations are sent from" span={2} hint="One office per line: City | full address. Chosen on each quotation; its address prints under the sign-off."><textarea rows={2} {...bind('offices')} placeholder="City | full address of the office" /></Field>
+          <Field label="Offices quotations are sent from" span={2} hint="One office per line: City | full address. With two or more offices, every enquiry belongs to one office (its own quotation number series below), and the switch at the top of the screen shows one office's work or all."><textarea rows={2} {...bind('offices')} placeholder="City | full address of the office" /></Field>
           <Field label="Bank details (printed on quotations & invoices)" span={2} hint="One line per row: account name, bank & account no., IFSC, branch"><textarea rows={3} {...bind('bank')} /></Field>
         </div>
         <h4 className="section-title">Tally ledger names (for Billing → Export for CA / Tally)</h4>
@@ -73,7 +73,8 @@ function CompanyForm({ s }) {
       <Card title="Quotation settings" actions={<button className="btn" onClick={save}>Save</button>}>
         <div className="form-grid">
           <Field label="Reference prefix"><input {...bind('quotePrefix')} /></Field>
-          <Field label="Next quotation serial no." hint={'Next ref looks like ' + buildRef(f.quotePrefix, 'Uttar Pradesh', 'AG', f.quoteNextSerial)}><input type="number" {...bind('quoteNextSerial', 'number')} /></Field>
+          <Field label={officesOf(f).length > 1 ? `Next quotation serial no. — ${officesOf(f)[0].name}` : 'Next quotation serial no.'} hint={'Next ref looks like ' + buildRef(f.quotePrefix, 'Uttar Pradesh', 'AG', f.quoteNextSerial)}><input type="number" {...bind('quoteNextSerial', 'number')} /></Field>
+          {officesOf(f).slice(1).map((o) => { const k = 'quoteNext_' + o.name.toUpperCase().replace(/[^A-Z0-9]/g, ''); return <Field key={k} label={`First quotation serial no. — ${o.name}`} hint={`${o.name} has its own number series. Used only until its first quotation is made; after that it counts on by itself.`}><input type="number" {...bind(k, 'number')} placeholder="e.g. 1001" /></Field>; })}
           <Field label="Default note after GST line"><input {...bind('freightNote')} /></Field>
           <Field label="Default GST %"><input type="number" {...bind('defaultGst', 'number')} /></Field>
           <Field label="AMC without material (% / year)"><input type="number" {...bind('amcWithout', 'number')} /></Field>

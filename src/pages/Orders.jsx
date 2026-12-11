@@ -1,4 +1,5 @@
 import { TaskForm, autoTicket } from './Team';
+import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
 import { ChangeOrders, OrderCosts } from './OrderMoney';
 import { DiaryCard } from './Calendar';
@@ -7,7 +8,7 @@ import { MaterialCard } from './material';
 import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { LicenceCard } from './Reminders';
 import React, { useEffect, useState } from 'react';
-import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings } from '../ui';
+import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
@@ -33,7 +34,9 @@ export default function Orders({ user, params }) {
 }
 
 function OrderList({ user }) {
-  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const everything = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const ov = useOfficeView();
+  const projects = ov.multi && ov.view !== 'all' ? everything.filter(inOfficeView) : everything;
   const cnos = useClientNos(isOfficeU(user));
   const payments = useCol('payments', [], hasAny(user, 'accounts', 'stores', 'sales'));
   const mine = projects.filter((p) => p.status === 'Order' && openTasks(p, rolesOf(user)).length);
@@ -51,6 +54,7 @@ function OrderList({ user }) {
     <div className="page">
       <ContactSync projects={projects} />
       <PageHeader title="Orders" sub="Every confirmed order from advance to handover. Each team sees what is waiting for them." />
+      <OfficeTabs rows={everything.filter((p) => ['Order', 'On Hold'].includes(p.status))} />
       <div className="chips">
         {Object.entries(groups).map(([k, v]) => (
           <button key={k} className={'chip' + (tab === k ? ' on' : '') + (k === 'mine' && v.length ? ' attn' : '')} onClick={() => setTab(k)}>
@@ -63,6 +67,7 @@ function OrderList({ user }) {
           csvName="orders" rows={groups[tab]} onRow={(r) => go('orders/' + r.id)} initialSort={{ key: 'code', desc: true }}
           empty={tab === 'mine' ? 'Nothing is waiting for your team right now' : undefined}
           columns={[
+            ...officeColumn(ov.multi),
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
             { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div><div className="muted small">{r.title}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },

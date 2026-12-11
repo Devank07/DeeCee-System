@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
 import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
 import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink } from './utils';
@@ -56,8 +57,21 @@ export const dropLiveCache = () => {
     e.unsub = e.start((data) => { e.data = data; e.cbs.forEach((f) => f(data)); });
   });
 };
+/* Agra / Jaipur tabs on a list page — the same choice as the office switch at the top */
+export function OfficeTabs({ rows }) {
+  const { view, names, multi } = useOfficeView();
+  if (!multi) return null;
+  const n = (name) => rows.filter((r) => (r.office || names[0]) === name).length;
+  return (
+    <div className="office-tabs">
+      {[['all', 'All offices', rows.length], ...names.map((x) => [x, x, n(x)])].map(([k, label, c]) => <button key={k} className={'otab' + (view === k ? ' on' : '')} onClick={() => setOfficeView(k)}>{label} <span>{c}</span></button>)}
+    </div>
+  );
+}
+export const officeColumn = (multi) => (multi ? [{ key: 'office', label: 'Office', value: (r) => r.office || firstOfficeName(), mobile: 'hide' }] : []);
 export function useCol(col, filters = [], enabled = true, opts) {
-  const { withReversed, ...rest } = opts || {};
+  const { withReversed, office, ...rest } = opts || {};
+  const ov = useOfficeView(); // lists marked { office: true } follow the office chosen at the top
   const qopts = Object.keys(rest).length ? rest : null;
   const key = 'c|' + col + '|' + JSON.stringify([filters, qopts]);
   const [state, setState] = useState(() => ({ key, rows: enabled ? live.get(key)?.data ?? null : [] }));
@@ -70,8 +84,10 @@ export function useCol(col, filters = [], enabled = true, opts) {
   const rows = state.key === key ? state.rows : enabled ? live.get(key)?.data ?? null : [];
   // Reversed (revoked) payments stay on record but never count in any total, unless a list asks for them
   if (!rows) return EMPTY; // same empty list every render while loading, so screens don't re-run their effects
-  if (col === 'payments' && !withReversed) return rows.filter((r) => r.status !== 'Reversed');
-  return rows;
+  let out = rows;
+  if (col === 'payments' && !withReversed) out = out.filter((r) => r.status !== 'Reversed');
+  if (office && ov.multi && ov.view !== 'all') out = out.filter(inOfficeView);
+  return out;
 }
 export function useDoc(col, id) {
   const key = 'd|' + col + '|' + id;

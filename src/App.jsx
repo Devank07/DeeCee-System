@@ -1,9 +1,10 @@
 import { LiftPublic } from './pages/Lifts';
+import { OfficeSync } from './clientRef';
 import ErrorBoundary from './ErrorBoundary';
 import Tasks, { useTaskBadge, LeaveButton, RepeatRunner, TicketNumberSync } from './pages/Team';
 import Calendar from './pages/Calendar';
 import { ClientNoSync, OrderCodeSync } from './clientRef';
-import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor } from './shell';
+import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor, OfficeBoot } from './shell';
 import { NavIcon, Icon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
@@ -101,6 +102,8 @@ function Shell({ user }) {
           <OrderCodeSync user={user} />
           <RepeatRunner user={user} />
           <TicketNumberSync user={user} />
+          <OfficeBoot user={user} />
+          <OfficeSync user={user} />
           <div className="drawer-sub">Other pages</div>
           <SideNav allowed={allowed} current={current} badges={badges} phoneTabs={phoneTabsFor(user, allowed)} />
           <UserBox user={user} />

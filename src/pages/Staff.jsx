@@ -3,9 +3,10 @@ import { Icon } from '../icons';
 import { LEVELS, levelOf, rankOf, isFieldLevel, isTechStaff, reportsUnder, LevelBadge, OrgChart } from '../org';
 import { LeaveRequests, SalarySlips, Performance } from './Team';
 import React, { useState } from 'react';
-import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, Empty, toast } from '../ui';
+import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, Empty, toast, useSettings } from '../ui';
 import { addDoc, updateDoc, setDoc, backend, me, DEMO } from '../data';
 import { DEPARTMENTS, TEAM_TYPES } from '../constants';
+import { officesOf } from '../proposal';
 import { inr, fmtDate, today, num } from '../utils';
 import { hasAny, isAdminU, rolesOf, roleLabel } from '../roles';
 import { RoleChecks } from './Access';
@@ -151,6 +152,7 @@ function Directory({ staff, user, canEdit }) {
 const DEPT_ROLE = { Sales: 'sales', Drawing: 'drawing', 'Material & Dispatch': 'stores', Installation: 'projects', Service: 'service', Accounts: 'accounts', Management: 'admin' };
 
 function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onClose }) {
+  const company = useSettings();
   const { f, bind, set, setF } = useForm({ ...(s || { name: '', phone: '', email: '', department: 'Office', designation: '', joiningDate: today(), dob: '', address: '', emergencyContact: '', bloodGroup: '', isTechnician: false, teamId: '', active: true, notes: '', level: 'Executive / Office staff', reportsTo: '' }), ...(s && !s.level ? { level: levelOf(s) } : {}), salary });
   const under = s ? reportsUnder(s.id, staff) : new Set();
   const managers = staff.filter((x) => x.active !== false && x.id !== s?.id && !under.has(x.id) && rankOf(x) <= 6 && !isFieldLevel(levelOf(x)) || (x.id !== s?.id && levelOf(x) === 'Site team leader' && isFieldLevel(f.level))).sort((a, b) => rankOf(a) - rankOf(b) || a.name.localeCompare(b.name));
@@ -195,6 +197,7 @@ function StaffForm({ s, staff = [], teams, canSeePay, admin, login, salary, onCl
         <Field label="Level in company" hint="Decides the organisation chart. Field levels get a site team and the phone app."><Select options={LEVELS.map((l) => ({ value: l.k, label: l.k }))} placeholder={false} value={f.level} onChange={(e) => pickLevel(e.target.value)} /></Field>
         <Field label="Reports to"><Select options={managers.map((m) => ({ value: m.id, label: `${m.name} — ${m.designation || levelOf(m)}` }))} placeholder={f.level === 'Director' ? '— Top of company —' : '— Choose manager —'} {...bind('reportsTo')} /></Field>
         <Field label="Department"><Select options={DEPARTMENTS} placeholder={false} {...bind('department')} /></Field>
+        {officesOf(company).length > 1 && <Field label="Office" hint="Their lists open on this office's work"><Select options={officesOf(company).map((x) => x.name)} placeholder="— Not set —" {...bind('office')} /></Field>}
         <Field label="Designation"><input {...bind('designation')} placeholder="Their job title" /></Field>
         <Field label="Joining date"><input type="date" {...bind('joiningDate')} /></Field>
         <Field label="Date of birth"><input type="date" {...bind('dob')} /></Field>

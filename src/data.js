@@ -247,7 +247,18 @@ export function audit(action, col, docId, label) {
 export const CLIENT_LINKED = ['projects', 'invoices', 'payments', 'amcs', 'complaints', 'visits', 'clientRequests', 'dispatches'];
 export const fmtClientNo = (n) => 'DCC-' + String(n).padStart(4, '0');
 export const nextClientNo = async () => fmtClientNo(await B.nextNumber('CLIENTNO', 1));
+// office: copied from the order (or the client) onto everything linked to it
+export const OFFICE_LINKED = ['invoices', 'payments', 'amcs', 'complaints', 'visits', 'clientRequests', 'dispatches', 'changeOrders', 'orderCosts', 'tasks', 'lifts'];
+async function withOffice(col, data) {
+  if (!OFFICE_LINKED.includes(col) || data.office) return data;
+  try {
+    const src = data.projectId ? await B.getOne('projects', data.projectId) : data.clientId ? await B.getOne('clients', data.clientId) : null;
+    if (src?.office) return { ...data, office: src.office };
+  } catch { /* not allowed to read it — the first office is assumed */ }
+  return data;
+}
 async function withClientNo(col, data) {
+  data = await withOffice(col, data);
   try {
     if (col === 'clients' && !data.clientNo) return { ...data, clientNo: await nextClientNo() };
     if (CLIENT_LINKED.includes(col) && data.clientId && !data.clientNo) {

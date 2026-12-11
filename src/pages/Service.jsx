@@ -17,9 +17,9 @@ export default function Service({ user, params }) {
   const [tab, id, extra] = params;
   const t = ['amc', 'visits', 'licences', 'lifts'].includes(tab) ? tab : 'complaints';
   const qrNew = useCol('liftReports', [['status', '==', 'New']]);
-  const openC = useCol('complaints', [['status', 'in', OPEN_C]]);
-  const amcs = useCol('amcs');
-  const todayJobs = useCol('visits', [['date', '==', today()]]);
+  const openC = useCol('complaints', [['status', 'in', OPEN_C]], true, { office: true });
+  const amcs = useCol('amcs', [], true, { office: true });
+  const todayJobs = useCol('visits', [['date', '==', today()]], true, { office: true });
   const activeAmc = amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) >= 0);
   return (
     <div className="page">
@@ -44,7 +44,7 @@ export default function Service({ user, params }) {
 function Complaints({ openId, user }) {
   const [filter, setFilter] = useState('Open');
   const filters = filter === 'Open' ? [['status', 'in', OPEN_C]] : filter === 'All' ? [['reportedAt', '>=', Date.now() - 365 * 86400000]] : [['status', '==', filter === 'NoTeam' ? 'Open' : filter]];
-  const rows = useCol('complaints', filters, true, filter === 'All' ? { orderBy: ['reportedAt', 'desc'] } : undefined);
+  const rows = useCol('complaints', filters, true, filter === 'All' ? { orderBy: ['reportedAt', 'desc'], office: true } : { office: true });
   const [create, setCreate] = useState(false);
   const pr = (p) => PRIORITIES.indexOf(p);
   return (
@@ -370,7 +370,7 @@ function Visits({ openId, user }) {
   const [teamF, setTeamF] = useState('');
   const t = today();
   const filters = filter === 'Today' ? [['date', '==', t]] : filter === 'Done' ? [['date', '>=', addDays(t, -90)]] : [['status', 'in', ['Scheduled', 'In Progress']]];
-  const rows = useCol('visits', filters);
+  const rows = useCol('visits', filters, true, { office: true });
   const [create, setCreate] = useState(false);
   const shown = rows.filter((v) => (filter === 'Upcoming' ? v.date >= t : filter === 'Overdue' ? v.date < t : filter === 'Done' ? v.status === 'Done' : true)).filter((v) => !teamF || v.teamId === teamF);
   return (

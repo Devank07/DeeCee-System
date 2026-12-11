@@ -2,6 +2,18 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.19.0', date: '2026-12-11', title: 'Agra and Jaipur offices kept separate',
+    items: [
+      'Every enquiry belongs to an office (chosen in the enquiry form); its client and everything that follows — order, invoices, payments, AMC, complaints, field jobs, change orders, costs — carry the same office',
+      'Each office has its own quotation number series (Settings → Quotation settings → First quotation serial no. for the second office)',
+      'Office switch at the top of the screen: All offices / Agra / Jaipur — Enquiries, Orders, Billing, Service & AMC, Reports, the dashboard and the day summary show that office’s work; everyone can still look at the other office',
+      'Enquiries and Orders have office tabs with counts, and an Office column when showing all',
+      'Staff records have an Office: people open on their own office’s work (the owner opens on All)',
+      'Quotations already made from the Jaipur office are moved to Jaipur by themselves the first time the owner opens this version',
+      'Jaipur gets JP in the Ref No. (other cities still use their first two letters; the city code can be changed on the quotation)',
+    ],
+  },
+  {
     version: '2.18.0', date: '2026-12-10', title: 'Personal diary in the calendar',
     items: [
       'Calendar → My day → + My diary: add your own to-dos, meetings, calls, visits and reminders with a time, place, phone and notes — they sit in your day next to your tickets and jobs',

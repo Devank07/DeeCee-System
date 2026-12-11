@@ -100,7 +100,8 @@ const STATE_ABBR = {
   Chhattisgarh: 'CG', Karnataka: 'KA', Kerala: 'KL', 'Tamil Nadu': 'TN', Telangana: 'TS', 'Andhra Pradesh': 'AP', Goa: 'GA', Assam: 'AS',
 };
 export const stateAbbr = (s) => STATE_ABBR[s] || String(s || 'XX').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
-export const cityCode = (city) => String(city || '').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'XX';
+const CITY_CODES = { jaipur: 'JP', jodhpur: 'JO', jaisalmer: 'JS', jhansi: 'JH', ghaziabad: 'GZB', gurugram: 'GGN', gurgaon: 'GGN' };
+export const cityCode = (city) => CITY_CODES[String(city || '').trim().toLowerCase()] || String(city || '').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'XX';
 export function buildRef(prefix, state, code, serial, date = today()) {
   const d = new Date(date);
   return `${prefix || 'DCEPL'}/${stateAbbr(state)}/${code || 'XX'}/${String(d.getFullYear() % 100).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${serial}`;

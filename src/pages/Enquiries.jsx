@@ -1,8 +1,9 @@
 import { ClientNo, Phone, useClientNos } from '../clientRef';
+import { useOfficeView, inOfficeView } from '../office';
 import { ClientTab } from './Orders';
 import { ContactSync } from '../contacts';
 import React, { useState } from 'react';
-import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note } from '../ui';
+import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, LineItems, useSettings, Note, OfficeTabs, officeColumn } from '../ui';
 import { addDoc, updateDoc, nextNumber, postActivity, me , uploadFile} from '../data';
 import { ENQ_STATUSES, LEAD_SOURCES, LIFT_TYPES, DOOR_TYPES, DRIVES, DEFAULT_MILESTONES, STATE_NAMES, stateFromGstin } from '../constants';
 import { inr, fmtDate, today, addDays, num, sum, calcTotals, shortRef, refSortKey, addrLine } from '../utils';
@@ -30,7 +31,9 @@ export default function Enquiries({ user, params }) {
 }
 
 function EnquiryList({ user, params }) {
-  const all = useCol('projects', [['status', 'in', ['Enquiry', 'Lost']]]);
+  const everything = useCol('projects', [['status', 'in', ['Enquiry', 'Lost']]]);
+  const ov = useOfficeView();
+  const all = ov.multi && ov.view !== 'all' ? everything.filter(inOfficeView) : everything;
   const cnos = useClientNos();
   const staff = useCol('staff');
   const [filter, setFilter] = useState('Open');
@@ -49,6 +52,7 @@ function EnquiryList({ user, params }) {
     <div className="page">
       <ContactSync projects={all} />
       <PageHeader title="Enquiries & Quotations" sub="Add a new client — the system asks for the lift details and makes the quotation in the DeeCee proposal format. Send it, and confirm the order when the client agrees." actions={<button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button>} />
+      <OfficeTabs rows={everything.filter((p) => p.status === 'Enquiry')} />
       <div className="chips">
         {Object.entries(groups).map(([k, v]) => <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{k} <span>{v.length}</span></button>)}
       </div>
@@ -57,6 +61,7 @@ function EnquiryList({ user, params }) {
           empty={{ icon: 'enquiries', title: filter === 'Open' ? 'No open enquiries' : 'Nothing in this list', children: 'When a client calls or messages, add them here — the system makes the quotation for you.', action: <button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button> }}
           csvName="enquiries" rows={groups[filter]} onRow={(r) => go('orders/' + r.id)} initialSort={{ key: 'follow' }}
           columns={[
+            ...officeColumn(ov.multi),
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
             { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div></>, csv: (r) => r.clientName },

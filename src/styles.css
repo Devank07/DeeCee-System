@@ -1465,3 +1465,11 @@ td.hol, th.hol { background: #fff7e6; }
 .md-item.k-own { border-left-color: #6b7280; }
 .md-check { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: -3px; }
 .md-note textarea { width: 100%; }
+/* Offices */
+.office-switch { width: auto; height: 40px; border-radius: 999px; padding: 0 30px 0 14px; font-weight: 600; font-size: 14px; border: 1px solid var(--line); background-color: var(--card, #fff); }
+.office-switch.on { border-color: var(--accent); color: var(--accent); background-color: var(--accent-soft); }
+.office-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; overflow-x: auto; }
+.otab { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.otab span { font-weight: 500; font-size: 12px; background: var(--grey-soft); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.otab.on { color: var(--accent); border-bottom-color: var(--accent); }
+@media (max-width: 760px) { .office-switch { height: 34px; font-size: 13px; padding: 0 24px 0 10px; max-width: 120px; } }

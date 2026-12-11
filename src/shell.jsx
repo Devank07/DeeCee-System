@@ -1,5 +1,7 @@
 // The frame around every office page: grouped side menu, top bar (search, + New, notifications)
 // and "My day" — the one list of things waiting for this person, shared by the bell and the home page.
+import { setOfficeList, initOfficeView, setOfficeView, useOfficeView } from './office';
+import { officesOf } from './proposal';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCol, go, useSettings, Modal, Field, Select, useDoc } from './ui';
@@ -210,10 +212,31 @@ export function TopBar({ user, title, onMenu }) {
       <GlobalSearch user={user} open={searchOpen} setOpen={setSearchOpen} />
       <div className="tb-actions">
         <button className="icon-btn tb-search-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Icon k="search" size={20} /></button>
+        <OfficeSwitch />
         <NewMenu user={user} />
         <Bell />
       </div>
     </div>
+  );
+}
+
+/* ---------- offices: which office's work the lists show ---------- */
+export function OfficeBoot({ user }) {
+  const company = useSettings();
+  const staff = useDoc('staff', user.staffId || null);
+  const names = officesOf(company).map((o) => o.name);
+  useEffect(() => { setOfficeList(names); }, [names.join('|')]);
+  useEffect(() => { if (names.length) initOfficeView(user.id, staff?.office, isAdminU(user)); }, [names.join('|'), staff?.office, user.id]);
+  return null;
+}
+function OfficeSwitch() {
+  const { view, names, multi } = useOfficeView();
+  if (!multi) return null;
+  return (
+    <select className={'office-switch' + (view !== 'all' ? ' on' : '')} value={view} onChange={(e) => setOfficeView(e.target.value)} aria-label="Office" title="Show the work of one office, or all">
+      <option value="all">All offices</option>
+      {names.map((n) => <option key={n} value={n}>{n}</option>)}
+    </select>
   );
 }
 

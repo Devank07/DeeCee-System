@@ -20,9 +20,9 @@ const live = (i) => i.status !== 'Cancelled';
 
 export default function Billing({ user, params }) {
   const tab = ['payments', 'receivables', 'orders', 'ca', 'check', 'cashflow'].includes(params[0]) ? params[0] : 'invoices';
-  const invoices = useCol('invoices');
-  const payments = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'] });
-  const payList = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { orderBy: ['date', 'desc'], withReversed: true });
+  const invoices = useCol('invoices', [], true, { office: true });
+  const payments = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { office: true, orderBy: ['date', 'desc'] });
+  const payList = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { office: true, orderBy: ['date', 'desc'], withReversed: true });
   const [revPay, setRevPay] = useState(null);
   const [newInv, setNewInv] = useState(false);
   const openId = params[0] === 'invoices' && params[1];
@@ -94,7 +94,7 @@ export default function Billing({ user, params }) {
 }
 
 function OrderBalances() {
-  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]], true, { office: true });
   const pays = useCol('payments');
   const rows = projects.map((p) => {
     const got = sum(pays.filter((x) => x.projectId === p.id), 'amount');
@@ -218,9 +218,9 @@ function CancelInvoice({ inv, onClose }) {
    order payment stages not billed yet (by the order's target date), and AMC bills coming up */
 const BUCKETS = [['late', 'Overdue'], ['d30', 'Next 30 days'], ['d60', '31–60 days'], ['d90', '61–90 days'], ['nodate', 'Not billed, no date yet']];
 function CashFlow({ invoices }) {
-  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const projects = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]], true, { office: true });
   const pays = useCol('payments');
-  const amcs = useCol('amcs', [['status', '==', 'Active']]);
+  const amcs = useCol('amcs', [['status', '==', 'Active']], true, { office: true });
   const [show, setShow] = useState('');
   const t0 = today();
   const bucket = (d) => (!d ? 'nodate' : d < t0 ? 'late' : d <= addDays(t0, 30) ? 'd30' : d <= addDays(t0, 60) ? 'd60' : d <= addDays(t0, 90) ? 'd90' : null);

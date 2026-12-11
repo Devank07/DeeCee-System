@@ -27,9 +27,9 @@ export default function Reports({ user }) {
   const fy = fys.find((f) => f.key === fyKey) || fys[0];
   const inFy = (d) => d && d >= fy.from && d <= fy.to;
 
-  const projects = useCol('projects');
-  const payments = useCol('payments', [['date', '>=', fy.from], ['date', '<=', fy.to]]);
-  const invoices = useCol('invoices', [['status', '==', 'Active']]);
+  const projects = useCol('projects', [], true, { office: true });
+  const payments = useCol('payments', [['date', '>=', fy.from], ['date', '<=', fy.to]], true, { office: true });
+  const invoices = useCol('invoices', [['status', '==', 'Active']], true, { office: true });
   const costings = useCol('costings', [], hasAny(user, 'sales', 'accounts'));
   const orderCosts = useCol('orderCosts', [], hasAny(user, 'sales', 'accounts', 'stores'));
   const pos = useCol('purchaseOrders', [], admin);

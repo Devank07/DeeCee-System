@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { currentOfficeView } from '../office';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
 import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, stateOfCity, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
@@ -90,6 +91,9 @@ function DoorPicker({ x, setX }) {
 function defaultOffice(company) {
   const list = officesOf(company);
   let stored = null; try { stored = localStorage.getItem('dc_quote_office'); } catch { /* ignore */ }
+  // the office chosen at the top of the screen (Agra / Jaipur) wins
+  const view = currentOfficeView();
+  if (view !== 'all' && list.find((y) => y.name === view)) stored = view;
   const o = stored === '' ? null : list.find((y) => y.name === stored) || list[0]; // '' = last time "don't print"
   return o ? { officeName: o.name, officeAddress: o.address } : { officeName: '', officeAddress: '' };
 }
@@ -107,10 +111,17 @@ async function checkRefFree(refNo, selfId) {
   if (used.length) throw new Error(`Quotation no. ${refNo} is already used for ${used[0].clientName}`);
 }
 // keep the automatic numbering ahead of any number typed by hand
-async function bumpSerial(serial) {
+async function bumpSerial(serial, key = 'QREF') {
   if (!serial) return;
-  const cur = (await getOne('counters', 'QREF').catch(() => null))?.n || 0;
-  if (serial > cur) await setQuiet('counters', 'QREF', { n: serial }).catch(() => {});
+  const cur = (await getOne('counters', key).catch(() => null))?.n || 0;
+  if (serial > cur) await setQuiet('counters', key, { n: serial }).catch(() => {});
+}
+// each office has its own quotation number series: the first office keeps QREF, others QREF_<office>
+export const officeSlug = (name) => String(name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+export function serialFor(company, office) {
+  const list = officesOf(company);
+  if (!office || !list.length || list[0].name === office) return { key: 'QREF', start: company.quoteNextSerial };
+  return { key: 'QREF_' + officeSlug(office), start: company['quoteNext_' + officeSlug(office)] || 1 };
 }
 
 const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms'];
@@ -186,7 +197,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             const rev = Number(p.quote?.rev) || 0;
             quote = { ...quote, refNo: t.refNo, number: t.refNo, baseRef: rev > 0 && /[A-Z]$/.test(t.refNo) ? t.refNo.slice(0, -1) : t.refNo, ...(t.serial ? { serial: t.serial } : {}) };
             extra.quoteNo = t.refNo;
-            await bumpSerial(t.serial);
+            await bumpSerial(t.serial, serialFor(company, p.office || x.officeName).key);
           }
           if (revise) {
             // Keep the old version exactly as it was sent, then issue the new one as …A, …B
@@ -204,7 +215,7 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
           const sales = staff.find((s) => s.id === f.salesBy);
           await updateDoc('projects', p.id, {
             proposal: x, quote, liftSpec: spec, lifts: num(x.lifts) || 1, title: titleFromProposal(x),
-            siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, enquiry,
+            siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState, enquiry, ...(x.officeName ? { office: x.officeName } : {}),
             contactPerson: f.contactPerson, contactPhone: f.contactPhone, salesBy: f.salesBy || '', salesName: sales?.name || (f.salesBy ? p.salesName : '') || p.salesName || '', ...extra,
           }, extra.quoteNo || p.quoteNo);
           if (t) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation no. changed from ${oldRef} to ${t.refNo}.`, visibleToClient: false, kind: 'quote' });
@@ -214,15 +225,17 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
         }
         // Quotation no.: typed by hand (checked before anything is saved), or the next automatic number
         const typed = typedRef(f.manualRef, { prefix: company.quotePrefix, state: f.siteState, code: x.cityCode, date: f.date });
-        if (typed) { await checkRefFree(typed.refNo); await bumpSerial(typed.serial); }
+        const office = x.officeName || officesOf(company)[0]?.name || '';
+        const ser = serialFor(company, office);
+        if (typed) { await checkRefFree(typed.refNo); await bumpSerial(typed.serial, ser.key); }
         let cid = existing?.id;
         const c = existing || { name: f.name.trim(), contactPerson: f.contactPerson || f.name.trim(), phone: f.phone.trim(), email: f.email, address: f.siteAddress.replace(/\n/g, ', '), city: f.siteCity, state: f.siteState || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase() };
-        if (!cid) cid = await addDoc('clients', c, c.name);
-        const serial = typed ? typed.serial : await nextSerial('QREF', company.quoteNextSerial);
+        if (!cid) cid = await addDoc('clients', { ...c, ...(office ? { office } : {}) }, c.name);
+        const serial = typed ? typed.serial : await nextSerial(ser.key, ser.start);
         const refNo = typed ? typed.refNo : buildRef(company.quotePrefix, f.siteState, x.cityCode, serial, f.date);
         const sales = staff.find((s) => s.id === f.salesBy);
         const pid = await addDoc('projects', {
-          quoteNo: refNo, clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
+          quoteNo: refNo, ...(office ? { office } : {}), clientId: cid, clientName: c.name, contactPerson: c.contactPerson || '', contactPhone: c.phone || '',
           siteAddress: f.siteAddress, siteCity: f.siteCity, siteState: f.siteState,
           title: titleFromProposal(x), lifts: num(x.lifts) || 1, liftSpec: spec, proposal: x, status: 'Enquiry',
           enquiry: { status: total > 0 ? 'Quoted' : 'New', source: f.source, ...(REF_SOURCES.includes(f.source) && refName(f) ? { referredBy: refName(f), referredPhone: f.referredPhone.trim() } : {}), followUpDate: f.followUpDate, notes: f.notes },
@@ -287,7 +300,10 @@ export default function ProposalForm({ p, clientId, revise, onClose }) {
             <Field label={f.source === 'Referral' ? "Referrer's phone (optional)" : "Architect's phone (optional)"}><input {...b('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>
           </>}
           {(!editing || p.status === 'Enquiry') && <Field label="Next follow-up"><input type="date" {...b('followUpDate')} /></Field>}
-          <Field label="Quotation sent from office" hint="Its address prints under the sign-off"><Select options={officesOf(company).map((o) => o.name)} placeholder="— Don't print an office address —" value={f.x.officeName ?? ''} onChange={(e) => { const o = officesOf(company).find((y) => y.name === e.target.value); setX('officeName', o?.name || ''); setX('officeAddress', o?.address || ''); try { localStorage.setItem('dc_quote_office', o?.name || ''); } catch { /* ignore */ } }} /></Field>
+          <Field label={officesOf(company).length > 1 ? 'Office *' : 'Quotation sent from office'} hint={officesOf(company).length > 1 ? (editing ? 'Which office this enquiry belongs to' : 'Which office this enquiry belongs to — its own quotation number series') : 'Its address prints under the sign-off'}>
+            <Select options={officesOf(company).map((o) => o.name)} placeholder={officesOf(company).length > 1 ? false : "— Don't print an office address —"} value={f.x.officeName || (officesOf(company).length > 1 ? officesOf(company)[0].name : '')} onChange={(e) => { const o = officesOf(company).find((y) => y.name === e.target.value); setX('officeName', o?.name || ''); setX('officeAddress', f.x.noOfficeAddress ? '' : o?.address || ''); try { localStorage.setItem('dc_quote_office', o?.name || ''); } catch { /* ignore */ } }} />
+            {officesOf(company).length > 1 && <label className="check small"><input type="checkbox" checked={!f.x.noOfficeAddress} onChange={(e) => { const o = officesOf(company).find((y) => y.name === (f.x.officeName || officesOf(company)[0].name)); setX('noOfficeAddress', !e.target.checked); setX('officeAddress', e.target.checked ? o?.address || '' : ''); }} /> Print its address under the sign-off</label>}
+          </Field>
           <Field label="Sales person (signs page 1)"><Select options={staff.filter((s) => s.active !== false).map((s) => ({ value: s.id, label: s.name }))} {...b('salesBy')} /></Field>
           <Field label="Notes" span={2}><input {...b('notes')} placeholder="Anything the client asked for or mentioned (not printed)" /></Field>
         </>

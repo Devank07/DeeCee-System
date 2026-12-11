@@ -2,18 +2,20 @@ import { ClientNo, Phone } from '../clientRef';
 import PortalInvite from './PortalInvite';
 import { TaskForm } from './Team';
 import React, { useState } from 'react';
-import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline } from '../ui';
+import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Stat, ActivityFeed, Empty, MiniPipeline, useSettings } from '../ui';
 import { addDoc, updateDoc, deleteDoc, backend, queryOnce } from '../data';
 import { inr, sum, num, fmtDate, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine } from '../utils';
 import { STATE_NAMES, stateFromGstin, stateOfCity } from '../constants';
 import { nextText } from '../workflow';
+import { officesOf } from '../proposal';
 import { hasAny, isAdminU } from '../roles';
 
 export function ClientForm({ client, onClose, onSaved }) {
+  const company = useSettings();
   const { f, bind, setF } = useForm(client || { name: '', contactPerson: '', phone: '', email: '', address: '', city: '', state: '', gstin: '' });
   const save = async () => {
     if (!f.name.trim()) return act(async () => { throw new Error('Client name is required'); });
-    const data = { name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '' };
+    const data = { name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', ...(f.office ? { office: f.office } : {}) };
     const id = client?.id
       ? (await act(() => updateDoc('clients', client.id, data, data.name), 'Client updated'), client.id)
       : await act(() => addDoc('clients', data, data.name), 'Client added');
@@ -40,6 +42,7 @@ export function ClientForm({ client, onClose, onSaved }) {
         <Field label="Phone"><input {...bind('phone')} inputMode="tel" /></Field>
         <Field label="Email"><input {...bind('email')} type="email" /></Field>
         <Field label="City"><input value={f.city ?? ''} onChange={(e) => { const city = e.target.value; const st = stateOfCity(city); setF((s) => ({ ...s, city, ...(st && (!s.state || s.stateAuto) ? { state: st, stateAuto: true } : !st && s.stateAuto ? { state: '', stateAuto: false } : {}) })); }} /></Field>
+        {officesOf(company).length > 1 && <Field label="Office"><Select options={officesOf(company).map((x) => x.name)} placeholder={`— ${officesOf(company)[0].name} —`} {...bind('office')} /></Field>}
         <Field label="Address" span={2}><textarea rows={2} {...bind('address')} /></Field>
         <Field label="State" hint={f.stateAuto && f.state ? 'From the city — change if needed' : ''}><Select options={STATE_NAMES} value={f.state ?? ''} onChange={(e) => setF((s) => ({ ...s, state: e.target.value, stateAuto: false }))} /></Field>
         <Field label="GSTIN"><input {...bind('gstin')} /></Field>
