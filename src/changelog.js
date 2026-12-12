@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.4', date: '2026-12-12', title: 'Everyone in Settings → Logins & access',
+    items: [
+      'Settings → Logins & access now lists every active staff member, not only those with a login — people without a login show “No login yet” with a Give login button (their name is already picked)',
+      'The list has a search box',
+    ],
+  },
+  {
     version: '2.21.3', date: '2026-12-11', title: 'Car size on the quotation',
     items: [
       'Quotation form → Car & finish: Car width and Car depth now sit with Car height and the door sizes, right under the elevator height choice',

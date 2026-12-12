@@ -103,28 +103,31 @@ function Users() {
   const clients = useCol('clients');
   const [create, setCreate] = useState(false);
   const [edit, setEdit] = useState(null);
+  // everyone: logins, plus staff who don't have a login yet (so nobody added in Staff & Teams is missing here)
+  const noLogin = staff.filter((x) => x.active !== false && !users.some((u) => u.staffId === x.id)).map((x) => ({ id: 'staff_' + x.id, _staff: x, name: x.name, email: '', staffId: x.id, noLogin: true }));
+  const rows = [...users, ...noLogin];
   return (
     <>
       <div className="chips"><p className="muted small">Tip: the easiest way to add a person is <b>Staff &amp; Teams → Staff directory → + Add staff</b>, which creates their staff record and login together.</p><span className="spacer" /><button className="btn" onClick={() => setCreate(true)}>+ Create login</button></div>
       <Card pad={false}>
-        <DataTable csvName="users" rows={users} onRow={setEdit} initialSort={{ key: 'name' }}
+        <DataTable csvName="users" rows={rows} onRow={(r) => (r.noLogin ? setCreate({ staffId: r.staffId }) : setEdit(r))} initialSort={{ key: 'name' }} searchable
           columns={[
             { key: 'name', label: 'Name' },
-            { key: 'email', label: 'Login email' },
-            { key: 'role', label: 'Access', render: (r) => <span className="role-chips">{rolesOf(r).map((x) => <Badge key={x} tone={x === 'admin' ? 'amber' : x === 'client' ? 'green' : 'blue'}>{ROLES[x] || x}</Badge>)}</span>, csv: (r) => roleLabel(r) },
+            { key: 'email', label: 'Login email', render: (r) => (r.noLogin ? <span className="muted">No login yet</span> : r.email), csv: (r) => r.email || '' },
+            { key: 'role', label: 'Access', render: (r) => r.noLogin ? <button className="btn ghost sm" onClick={(e) => { e.stopPropagation(); setCreate({ staffId: r.staffId }); }}>Give login</button> : <span className="role-chips">{rolesOf(r).map((x) => <Badge key={x} tone={x === 'admin' ? 'amber' : x === 'client' ? 'green' : 'blue'}>{ROLES[x] || x}</Badge>)}</span>, csv: (r) => roleLabel(r) },
             { key: 'link', label: 'Linked to', value: (r) => (r.staffId ? staff.find((s) => s.id === r.staffId)?.name : r.clientId ? clients.find((c) => c.id === r.clientId)?.name : '—') || '—' },
-            { key: 'active', label: 'Status', render: (r) => <Badge>{r.active === false ? 'Disabled' : 'Active'}</Badge>, csv: (r) => (r.active === false ? 'Disabled' : 'Active') },
+            { key: 'active', label: 'Status', render: (r) => (r.noLogin ? <Badge tone="grey">Staff only</Badge> : <Badge>{r.active === false ? 'Disabled' : 'Active'}</Badge>), csv: (r) => (r.noLogin ? 'No login' : r.active === false ? 'Disabled' : 'Active') },
           ]} />
       </Card>
-      {create && <CreateUser staff={staff} clients={clients} users={users} onClose={() => setCreate(false)} />}
+      {create && <CreateUser staff={staff} clients={clients} users={users} initialStaffId={create.staffId} onClose={() => setCreate(false)} />}
       {edit && <EditUser u={edit} staff={staff} clients={clients} onClose={() => setEdit(null)} />}
     </>
   );
 }
 
-function CreateUser({ staff, clients, users, onClose }) {
+function CreateUser({ staff, clients, users, initialStaffId, onClose }) {
   const [kind, setKind] = useState('staff');
-  const { f, setF, bind } = useForm({ email: '', password: '', staffId: '', clientId: '' });
+  const { f, setF, bind } = useForm({ email: staff.find((x) => x.id === initialStaffId)?.email || '', password: '', staffId: initialStaffId || '', clientId: '' });
   const [roles, setRoles] = useState([]);
   const free = staff.filter((s) => !users.some((u) => u.staffId === s.id));
   const save = async () => {
