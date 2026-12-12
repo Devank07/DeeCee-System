@@ -1,7 +1,7 @@
 import { DeletePersonModal } from './DeleteUser';
 import React, { useState } from 'react';
 import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, Badge, Tabs, useSettings, Note } from '../ui';
-import { setDoc, updateDoc, backend, DEMO, me, wipeData, logAudit, setQuiet } from '../data';
+import { setDoc, updateDoc, backend, DEMO, me, wipeData, logAudit, setQuiet, queryOnce, audit } from '../data';
 import { ROLES, STATE_NAMES } from '../constants';
 import { downloadFile, fmtDate, compressImage } from '../utils';
 import { buildRef, officesOf } from '../proposal';
@@ -105,7 +105,7 @@ function Users() {
   const [edit, setEdit] = useState(null);
   // everyone: logins, plus staff who don't have a login yet (so nobody added in Staff & Teams is missing here)
   const noLogin = staff.filter((x) => x.active !== false && !users.some((u) => u.staffId === x.id)).map((x) => ({ id: 'staff_' + x.id, _staff: x, name: x.name, email: '', staffId: x.id, noLogin: true }));
-  const rows = [...users, ...noLogin];
+  const rows = [...users.filter((x) => !x.movedTo), ...noLogin];
   return (
     <>
       <div className="chips"><p className="muted small">Tip: the easiest way to add a person is <b>Staff &amp; Teams → Staff directory → + Add staff</b>, which creates their staff record and login together.</p><span className="spacer" /><button className="btn" onClick={() => setCreate(true)}>+ Create login</button></div>
@@ -156,6 +156,40 @@ function CreateUser({ staff, clients, users, initialStaffId, onClose }) {
   );
 }
 
+/* New email for a login: a new login takes over (same name, access, staff record), tickets move to it, the old one is switched off */
+function ChangeEmail({ u, self, onClose, onDone }) {
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState('');
+  const save = () => act(async () => {
+    const e = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Type a valid email address');
+    if (e === (u.email || '').toLowerCase()) throw new Error('That is the same email');
+    if (pw.length < 6) throw new Error('Password must be at least 6 characters');
+    setBusy('Making the new login…');
+    const nid = await backend().changeLoginEmail(u.id, e, pw);
+    // what pointed at the old login now points at the new one
+    setBusy('Moving their tickets…');
+    for (const [col, field] of [['tasks', 'byUid'], ['tasks', 'assigneeUid'], ['taskRepeats', 'byUid']]) {
+      const rows = await queryOnce(col, [[field, '==', u.id]]).catch(() => []);
+      for (const r of rows) await setQuiet(col, r.id, { [field]: nid });
+    }
+    await audit('Login email changed', 'users', nid, `${u.email} → ${e}`);
+    setBusy('');
+    if (self) setTimeout(() => backend().logout?.(), 1500);
+  }, self ? 'Email changed — sign in again with the new email' : `Done — ${u.name || 'they'} now sign in with ${email.trim()}`).then(onDone).catch(() => setBusy(''));
+  return (
+    <Modal title={'Change login email — ' + (u.name || u.email)} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose} disabled={!!busy}>Cancel</button><button className="btn" onClick={save} disabled={!!busy}>{busy || 'Change email'}</button></>}>
+      <p className="small">Now: <b>{u.email}</b></p>
+      <div className="form-grid">
+        <Field label="New email *"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoFocus /></Field>
+        <Field label="Password for the new email *" hint="At least 6 characters — tell them, they can change it later"><input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" /></Field>
+      </div>
+      <p className="muted small">They keep their name, access, staff record, tickets and diary. The old email stops working at once.{!DEMO ? ' To remove the old email completely, delete it in the Firebase console → Authentication.' : ''}{self ? ' You will be signed out and must sign in with the new email.' : ''}</p>
+    </Modal>
+  );
+}
+
 function EditUser({ u, staff, clients, onClose }) {
   const [roles, setRoles] = useState(rolesOf(u));
   const [name, setName] = useState(u.name || '');
@@ -163,6 +197,7 @@ function EditUser({ u, staff, clients, onClose }) {
   const self = u.id === me()?.id;
   const client = rolesOf(u).includes('client');
   const [del, setDel] = useState(false);
+  const [move, setMove] = useState(false);
   const save = async (patch = {}) => {
     if (!client && !roles.length) return act(async () => { throw new Error('Tick at least one access area'); });
     const r = client ? ['client'] : roles.includes('admin') ? ['admin', ...roles.filter((x) => x !== 'admin')] : roles;
@@ -174,6 +209,7 @@ function EditUser({ u, staff, clients, onClose }) {
       {!self && <button className="btn ghost danger" onClick={() => save({ active: !(u.active !== false) })}>{u.active === false ? 'Re-enable login' : 'Disable login'}</button>}
       {!self && <button className="btn ghost danger" onClick={() => setDel(true)}>Delete</button>}
       <span className="spacer" />
+      <button className="btn ghost" onClick={() => setMove(true)}>Change email</button>
       {!DEMO && <button className="btn ghost" onClick={() => act(() => backend().resetPassword(u.email), 'Password reset email sent')}>Send password reset</button>}
       <button className="btn" onClick={() => save()}>Save</button>
     </>}>
@@ -185,6 +221,7 @@ function EditUser({ u, staff, clients, onClose }) {
       {!client && <><h4 className="section-title">Access</h4><RoleChecks value={roles} onChange={setRoles} lockAdmin={self} /></>}
       {self && <p className="muted small">You can't remove your own Admin access or disable yourself.</p>}
       {u.createdAt && <p className="muted small">Created {fmtDate(u.createdAt)}</p>}
+      {move && <ChangeEmail u={u} self={self} onClose={() => setMove(false)} onDone={onClose} />}
       {del && <DeletePersonModal login={u} staff={staff.find((s) => s.id === u.staffId) || null} onClose={() => setDel(false)} onDone={onClose} />}
     </Modal>
   );

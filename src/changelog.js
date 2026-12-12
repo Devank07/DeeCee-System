@@ -2,6 +2,14 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.21.5', date: '2026-12-12', title: 'Change a login’s email',
+    items: [
+      'Settings → Logins & access → open a login → Change email: type the new email and a password — they keep their name, access and staff record, and their tickets move with them',
+      'The old email stops working straight away (it can be deleted completely in the Firebase console → Authentication)',
+      'The personal diary now belongs to the staff record, so it stays with the person when their login changes',
+    ],
+  },
+  {
     version: '2.21.4', date: '2026-12-12', title: 'Everyone in Settings → Logins & access',
     items: [
       'Settings → Logins & access now lists every active staff member, not only those with a login — people without a login show “No login yet” with a Give login button (their name is already picked)',

@@ -113,6 +113,15 @@ function demoBackend() {
       return id;
     },
     async resetPassword() { throw new Error('Password reset emails work after Firebase is connected. In demo, all passwords are demo123.'); },
+    async changeLoginEmail(oldId, email, password) {
+      if (Object.values(mem.users || {}).some((u) => u.email?.toLowerCase() === email.toLowerCase())) throw new Error('Email already in use');
+      const old = mem.users[oldId]; if (!old) throw new Error('Login not found');
+      const id = makeId();
+      mem.users[id] = { ...old, email, demoPassword: password, active: true, movedFrom: oldId, createdAt: Date.now() };
+      mem.users[oldId] = { ...old, active: false, movedTo: id };
+      persist('users');
+      return id;
+    },
     async bootstrapAdmin() {},
     resetDemo() { try { localStorage.removeItem(KEY); localStorage.removeItem(UKEY); } catch { /* ignore */ } location.reload(); },
     async exportAll() { const out = { ...mem }; Object.keys(out).filter((k) => k.includes('/chunks')).forEach((k) => delete out[k]); return out; },
@@ -199,6 +208,26 @@ async function firebaseBackend() {
         const cred = await fa.createUserWithEmailAndPassword(sAuth, email.trim(), password);
         await fa.signOut(sAuth);
         await fs.setDoc(fs.doc(db, 'users', cred.user.uid), clean({ ...profile, email: email.trim(), active: true, createdAt: Date.now() }));
+        return cred.user.uid;
+      } finally {
+        deleteApp(sec).catch(() => {});
+      }
+    },
+    // A new email for a login: Firebase does not let one person change another's email, so a new login is made
+    // with the same name, access and staff link, and the old one is switched off (it can be deleted in the Firebase console)
+    async changeLoginEmail(oldId, email, password) {
+      const oldSnap = await fs.getDoc(fs.doc(db, 'users', oldId));
+      if (!oldSnap.exists()) throw new Error('Login not found');
+      const { createdAt, updatedAt, updatedBy, movedTo, ...profile } = oldSnap.data();
+      const sec = initializeApp(firebaseConfig, 'secondary-' + Date.now());
+      try {
+        const sAuth = fa.getAuth(sec);
+        const cred = await fa.createUserWithEmailAndPassword(sAuth, email.trim(), password).catch((e) => {
+          throw new Error(e.code === 'auth/email-already-in-use' ? 'That email already has a login' : e.code === 'auth/invalid-email' ? 'That email address is not valid' : e.code === 'auth/weak-password' ? 'Password must be at least 6 characters' : e.message);
+        });
+        await fa.signOut(sAuth);
+        await fs.setDoc(fs.doc(db, 'users', cred.user.uid), clean({ ...profile, email: email.trim(), active: true, movedFrom: oldId, createdAt: Date.now() }));
+        await fs.updateDoc(fs.doc(db, 'users', oldId), { active: false, movedTo: cred.user.uid, updatedAt: Date.now() });
         return cred.user.uid;
       } finally {
         deleteApp(sec).catch(() => {});

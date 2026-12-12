@@ -115,15 +115,17 @@ function MyDayCal({ user, staffAll, myTeam }) {
   const [planT, setPlanT] = useState(null);
   const [form, setForm] = useState(null);
   // personal diary: my own entries (private), or the ones a team member shared with me
-  const ownRows = useCol('planner', [['uid', '==', user.id], ['date', '>=', days[0]], ['date', '<=', days[6]]], mine);
+  // own diary: by staff record when linked (survives a change of login email), else by login
+  const ownKey = user.staffId ? ['staffId', '==', user.staffId] : ['uid', '==', user.id];
+  const ownRows = useCol('planner', [ownKey, ['date', '>=', days[0]], ['date', '<=', days[6]]], mine);
   const sharedRows = useCol('planner', [['staffId', '==', sid || '_'], ['shared', '==', true], ['date', '>=', days[0]], ['date', '<=', days[6]]], !mine && !!sid);
-  const pending = useCol('planner', [['uid', '==', user.id], ['done', '==', false]], mine).filter((x) => x.date < today());
+  const pending = useCol('planner', [ownKey, ['done', '==', false]], mine).filter((x) => x.date < today());
   const [ownForm, setOwnForm] = useState(null);
   const ownItem = (x) => ({ k: 'o' + x.id, kind: 'own', date: x.date, time: x.time || '', hours: num(x.hours) || 0, title: x.title, typ: x.type, client: x.client, address: x.address, phone: x.phone, note: x.note, done: !!x.done, shared: !!x.shared, raw: x, go: 'calendar' });
   const own = (d) => (mine ? ownRows : sharedRows).filter((x) => x.date === d).map(ownItem);
   const extra = (d) => [...(mine && hasAny(user, 'accounts') ? plan.items.filter((x) => x.kind === 'pay' && x.date === d) : []), ...own(d)];
   const list = sid ? plan.clash(plan.sortDay([...plan.forPerson(sid, day), ...extra(day)])) : [];
-  const setOwn = (x, patch, msg) => act(() => setQuiet('planner', x.id, { ...patch, updatedAt: Date.now() }), msg);
+  const setOwn = (x, patch, msg) => act(() => setQuiet('planner', x.id, { ...patch, uid: user.id, updatedAt: Date.now() }), msg);
   const leave = sid && plan.onLeave(sid, day);
   const hol = plan.hol[day];
   const unplanned = plan.unplanned.filter((x) => x.assigneeStaffId === sid);
@@ -183,7 +185,7 @@ function MyDayCal({ user, staffAll, myTeam }) {
         ))}</ul>
       </Card>
     )}
-    {mine && <DayNote uid={user.id} day={day} />}
+    {mine && <DayNote uid={user.id} staffId={user.staffId} day={day} />}
     {unplanned.length > 0 && (
       <Card title={<>Not planned <Badge tone="amber">{unplanned.length}</Badge></>} className="md-unplanned">
         <ul className="list">{unplanned.map((x) => (
@@ -236,8 +238,8 @@ function OwnForm({ initial, user, person, onClose }) {
 }
 
 /* End-of-day notes: what happened today, ideas, anything for tomorrow (private) */
-function DayNote({ uid, day }) {
-  const id = `${uid}_${day}`;
+function DayNote({ uid, staffId, day }) {
+  const id = `${staffId || uid}_${day}`;
   const doc = useDoc('dayNotes', id);
   const [text, setText] = useState(null);
   const [saved, setSaved] = useState('');
@@ -245,7 +247,7 @@ function DayNote({ uid, day }) {
   const v = text ?? doc?.text ?? '';
   const save = () => {
     if (text === null || text === (doc?.text ?? '')) return;
-    setQuiet('dayNotes', id, { uid, date: day, text, updatedAt: Date.now() }).then(() => setSaved('Saved')).catch(() => setSaved('Could not save — check the internet'));
+    setQuiet('dayNotes', id, { uid, staffId: staffId || '', date: day, text, updatedAt: Date.now() }).then(() => setSaved('Saved')).catch(() => setSaved('Could not save — check the internet'));
   };
   return (
     <Card title={<>Notes for {day === today() ? 'today' : fmtDate(day)} <span className="muted small">· private</span></>} className="md-note">
