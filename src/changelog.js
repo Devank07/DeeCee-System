@@ -2,6 +2,18 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.23.0', date: '2026-12-12', title: 'Tighter access and easier to read',
+    items: [
+      'Amounts are now locked at the database: invoices and payments can only be read by Sales, Accounts, Material and Service (and Admin) — the Drawing team and Installation no longer receive them at all',
+      'Order value, price, quotation, payment stages and order status can only be changed by Sales, Accounts and Admin. Other teams can still do their own part: Material confirms the advance, Service links invoices, Installation completes the handover',
+      'Sales can open Billing & Payments to check what a client has paid (view only — no new invoices, payments or CA export)',
+      'Installation manager can open Clients to look up phone numbers and addresses (view only, no amounts)',
+      'Text size: Normal / Large / Extra large under your name (and the AA button in the technician app and client portal) — remembered on that phone or computer',
+      'Easier to read: grey and green text made darker so it passes the standard contrast check',
+      'Keyboard and screen readers: a visible ring shows where you are, list rows open with Enter, pop-up windows take the focus and give it back when closed, Escape closes only the top window, messages are read aloud, and Hindi pages are marked as Hindi',
+    ],
+  },
+  {
     version: '2.22.0', date: '2026-12-12', title: 'Drawings page for the drawing team',
     items: [
       'New Drawings page in the menu (Drawing team, Sales, Installation manager, Admin): every confirmed order with its drawing status — To do, With the client, Approved',

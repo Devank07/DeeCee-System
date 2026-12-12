@@ -1,4 +1,5 @@
 import { LiftPublic } from './pages/Lifts';
+import { TextSizeSwitch } from './textSize';
 import { OfficeSync } from './clientRef';
 import ErrorBoundary from './ErrorBoundary';
 import Tasks, { useTaskBadge, LeaveButton, RepeatRunner, TicketNumberSync } from './pages/Team';
@@ -95,6 +96,7 @@ function Shell({ user }) {
   return (
     <MyDayProvider user={user}>
     <div className={'shell' + (tech ? ' tech-shell' : '')}>
+      <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()}>Skip to content</button>
       {!tech && (
         <aside className={'sidebar' + (menu ? ' open' : '')}>
           <div className="brand"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
@@ -111,7 +113,7 @@ function Shell({ user }) {
         </aside>
       )}
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
-      <main className="main">
+      <main className="main" id="main-content" tabIndex={-1}>
         {!tech && <TopBar user={user} title={allowed.find((n) => n.key === current)?.label} onMenu={() => setMenu(true)} />}
         {DEMO && <div className="demo-banner">Demo mode — sample data saved only in this browser.</div>}
         {hasAny(user, 'service') && <ComplaintAlerts />}
@@ -180,6 +182,7 @@ function DrawerUser({ user, onClose }) {
         <div className="du-text"><b>{user.name || user.email}</b><span>{roleLabel(user)}</span><span className="du-mail">{loginLabel(user.email)}</span></div>
         <button className="icon-btn du-x" onClick={onClose} aria-label="Close menu">✕</button>
       </div>
+      <TextSizeSwitch label="Text size" />
       <div className="du-btns">
         <LeaveButton user={user} className="btn ghost" />
         <InstallButton className="btn ghost" />
@@ -197,6 +200,7 @@ export function UserBox({ user, compact }) {
       <div className="ub-text"><b>{user.name || user.email}</b><span>{roleLabel(user)} · <VersionTag /></span></div>
       <div className="row gap ub-btns"><LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>Sign out</button></div>
       {!compact && <InstallButton className="btn ghost sm ub-install" />}
+      {!compact && <TextSizeSwitch label="Text size" />}
     </div>
   );
 }
@@ -240,7 +244,7 @@ function Login() {
     setBusy(false);
   };
   return (
-    <div className="login">
+    <main className="login">
       <div className="login-card">
         <div className="brand big"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>{client ? 'Client portal' : 'Company OS'}</span></div></div>
         {DEMO && (
@@ -254,7 +258,7 @@ function Login() {
             <div className="divider"><span>or sign in</span></div>
           </div>
         )}
-        <h2 className="login-h">{mode === 'reset' ? 'Reset your password' : client ? 'Client login' : 'Staff sign in'}</h2>
+        <h1 className="login-h">{mode === 'reset' ? 'Reset your password' : client ? 'Client login' : 'Staff sign in'}</h1>
         {client && mode === 'login' && <p className="muted small login-sub">Track your lift — progress, drawings, invoices and payments. Use the mobile number and password we sent you on WhatsApp.</p>}
 
         {client && mode === 'reset' ? (
@@ -296,7 +300,7 @@ function Login() {
         </div>
         <div className="login-ver"><VersionTag /></div>
       </div>
-    </div>
+    </main>
   );
 }
 

@@ -2,6 +2,7 @@ import { DiaryForm } from './Calendar';
 import { Icon } from '../icons';
 import { SurveyForm, SurveyView } from './Survey';
 import { markDelivered, requestMaterial } from './material';
+import { TextSizeButton } from '../textSize';
 import { t, getLang, setLang } from '../i18n';
 import React, { useState } from 'react';
 import { Modal, useCol, useDoc, act, go, Badge, Empty, PhotoUploader, PhotoGrid, SignaturePad, Select, FileList, ActivityFeed, Scope, toast, Note, ProgressBar } from '../ui';
@@ -44,7 +45,7 @@ export default function FieldApp({ user, params }) {
             </div>
             <div className="tech-head-r">
               {isTech && user.staffId && <CheckIn staffId={user.staffId} name={meStaff?.name} />}
-              <div className="row gap"><InstallButton /><button className="btn ghost sm lang-btn" onClick={toggleLang}>{getLang() === 'hi' ? 'EN' : 'हिंदी'}</button></div>
+              <div className="row gap"><InstallButton /><TextSizeButton /><button className="btn ghost sm lang-btn" onClick={toggleLang}>{getLang() === 'hi' ? 'EN' : 'हिंदी'}</button></div>
             </div>
           </header>
         )}

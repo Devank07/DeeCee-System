@@ -1,7 +1,7 @@
 // Hindi for the client portal and the technician app. English text is the key; missing keys stay in English.
 let LANG = (() => { try { return localStorage.getItem('deecee_lang') || 'en'; } catch { return 'en'; } })();
 export const getLang = () => LANG;
-export function setLang(l) { LANG = l; try { localStorage.setItem('deecee_lang', l); } catch { /* ignore */ } }
+export function setLang(l) { LANG = l; document.documentElement.lang = l === 'hi' ? 'hi' : 'en'; try { localStorage.setItem('deecee_lang', l); } catch { /* ignore */ } }
 export const t = (s) => (LANG === 'hi' && HI[s]) || s;
 
 const HI = {

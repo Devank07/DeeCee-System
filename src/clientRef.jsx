@@ -14,7 +14,7 @@ export function Phone({ phone, msg = '', className = '' }) {
   return (
     <span className={'phone-links ' + className} onClick={(e) => e.stopPropagation()}>
       <a href={'tel:' + phone} title={'Call ' + phone}><Icon k="phone" size={14} /> {phone}</a>
-      <a className="wa" href={waLink(phone, msg)} target="_blank" rel="noreferrer" title="WhatsApp"><WaIcon /></a>
+      <a className="wa" href={waLink(phone, msg)} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={'WhatsApp ' + phone}><WaIcon /></a>
     </span>
   );
 }

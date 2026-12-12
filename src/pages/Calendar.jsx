@@ -134,7 +134,7 @@ function MyDayCal({ user, staffAll, myTeam }) {
   if (!sid) return <Card><Empty icon="calendar" title="Your login is not linked to a staff record">Ask the Admin to link your login to your name in Staff & Teams, so your tickets and jobs show here.</Empty></Card>;
   return (<>
     <div className="md-top">
-      {people.length > 1 && <select className="md-person" value={sid} onChange={(e) => setSid(e.target.value)}>{people.map((x) => <option key={x.id} value={x.id}>{x.id === user.staffId ? 'Me — ' + x.name : x.name}</option>)}</select>}
+      {people.length > 1 && <select className="md-person" aria-label="Whose day" value={sid} onChange={(e) => setSid(e.target.value)}>{people.map((x) => <option key={x.id} value={x.id}>{x.id === user.staffId ? 'Me — ' + x.name : x.name}</option>)}</select>}
       <div className="cal-days md-days">
         <button className="md-nav" onClick={() => { setStart(addDays(start, -7)); setDay(addDays(start, -7)); }} aria-label="Previous week">‹</button>
         {days.map((d) => <button key={d} className={(d === day ? 'on ' : '') + (d === today() ? 'today ' : '') + (plan.hol[d] ? 'hol' : '')} onClick={() => setDay(d)}><span>{new Date(d).toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{new Date(d).getDate()}</b>{count(d) > 0 && <i>{count(d)}</i>}</button>)}

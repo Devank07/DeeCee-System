@@ -59,7 +59,9 @@ export default function Clients({ user, params }) {
   const refsOf = (cid) => projects.filter((p) => p.clientId === cid).map((p) => p.quote?.refNo || p.quoteNo).filter(Boolean).sort((a, b) => refSortKey(a).localeCompare(refSortKey(b)));
   const firstRef = (cid) => refsOf(cid)[0] || '';
   const qnos = (cid) => refsOf(cid).map(shortRef).join(', ');
-  const invoices = useCol('invoices', [['status', '==', 'Active']]);
+  const money = hasAny(user, 'sales', 'accounts', 'stores', 'service');
+  const edit = hasAny(user, 'sales', 'accounts', 'service');
+  const invoices = useCol('invoices', [['status', '==', 'Active']], money);
   const amcs = useCol('amcs');
   const [form, setForm] = useState(null);
   const id = params[0];
@@ -70,7 +72,7 @@ export default function Clients({ user, params }) {
   const bal = (cid) => sum(invoices.filter((i) => i.clientId === cid), (i) => num(i.total) - num(i.paid));
   return (
     <div className="page">
-      <PageHeader title="Clients" sub="Every customer with their projects, AMCs, dues and complaints in one place" actions={<button className="btn" onClick={() => setForm({})}>+ New client</button>} />
+      <PageHeader title="Clients" sub="Every customer with their projects, AMCs, dues and complaints in one place" actions={edit && <button className="btn" onClick={() => setForm({})}>+ New client</button>} />
       <Card pad={false}>
         <DataTable
           csvName="clients"
@@ -86,7 +88,7 @@ export default function Clients({ user, params }) {
             { key: 'city', label: 'City' },
             { mobile: 'hide', key: 'projects', label: 'Projects', align: 'r', value: (r) => projects.filter((p) => p.clientId === r.id).length },
             { key: 'amc', label: 'AMC', render: (r) => { const a = amcs.find((x) => x.clientId === r.id && x.status === 'Active'); return a ? <Badge tone={daysUntil(a.end) < 0 ? 'red' : daysUntil(a.end) <= 30 ? 'amber' : 'green'}>{daysUntil(a.end) < 0 ? 'Expired' : 'Till ' + fmtDate(a.end)}</Badge> : <span className="muted">—</span>; }, csv: (r) => amcs.find((x) => x.clientId === r.id)?.end || '' },
-            { key: 'due', label: 'Outstanding', align: 'r', value: (r) => { const b = bal(r.id); return b > 0 ? inr(b) : '—'; }, sortValue: (r) => bal(r.id), csv: (r) => bal(r.id) },
+            ...(money ? [{ key: 'due', label: 'Outstanding', align: 'r', value: (r) => { const b = bal(r.id); return b > 0 ? inr(b) : '—'; }, sortValue: (r) => bal(r.id), csv: (r) => bal(r.id) }] : []),
           ]}
         />
       </Card>
@@ -97,8 +99,9 @@ export default function Clients({ user, params }) {
 
 function ClientDetail({ c, user, onEdit, form, setForm }) {
   const projects = useCol('projects', [['clientId', '==', c.id]]);
-  const invoices = useCol('invoices', [['clientId', '==', c.id]]);
-  const payments = useCol('payments', [['clientId', '==', c.id]]);
+  const money = hasAny(user, 'sales', 'accounts', 'stores', 'service');
+  const invoices = useCol('invoices', [['clientId', '==', c.id]], money);
+  const payments = useCol('payments', [['clientId', '==', c.id]], money);
   const amcs = useCol('amcs', [['clientId', '==', c.id]]);
   const complaints = useCol('complaints', [['clientId', '==', c.id]]);
   const activity = useCol('activity', [['clientId', '==', c.id]]);
@@ -120,16 +123,18 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
           <button className="btn ghost" onClick={() => go('clients')}>← All clients</button>
           {c.phone && <a className="btn ghost" href={'tel:' + c.phone}>Call</a>}
           {c.phone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(c.phone, `Hello ${c.contactPerson || ''}, `)}>WhatsApp</a>}
-          <button className="btn ghost" onClick={onEdit}>Edit</button>
+          {hasAny(user, 'sales', 'accounts', 'service') && <button className="btn ghost" onClick={onEdit}>Edit</button>}
           <button className="btn ghost" onClick={() => setTicket(true)}>+ Ticket</button>
           {hasAny(user, 'sales', 'accounts', 'service') && <button className="btn" onClick={() => setPortal(true)}>{c.portal ? 'Client portal ✓' : 'Invite to client portal'}</button>}
         </>}
       />
       <div className="stats">
         <Stat label="Orders" value={orders.length} sub={`${projects.length - orders.length} enquiries`} />
-        <Stat label="Order value" value={inr(orderValue)} />
-        <Stat label="Received" value={inr(received)} tone="green" />
-        <Stat label="Invoices due" value={inr(invDue)} tone={invDue > 0 ? 'amber' : ''} />
+        {money && <>
+          <Stat label="Order value" value={inr(orderValue)} />
+          <Stat label="Received" value={inr(received)} tone="green" />
+          <Stat label="Invoices due" value={inr(invDue)} tone={invDue > 0 ? 'amber' : ''} />
+        </>}
       </div>
       <div className="grid-2">
         <Card title="Details">
@@ -150,14 +155,14 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
             ))}</ul>
           )}
         </Card>
-        <Card title="Invoices & payments">
+        {money && <Card title="Invoices & payments">
           {live.length === 0 ? <Empty /> : (
             <ul className="list">{live.map((i) => (
               <li key={i.id} className="clickable" onClick={() => go('billing/invoices/' + i.id)}><div><b>{i.number}</b><div className="muted small">{fmtDate(i.date)} · {inr(i.total)}</div></div><Badge>{num(i.paid) >= num(i.total) ? 'Paid' : num(i.paid) > 0 ? 'Partly Paid' : 'Unpaid'}</Badge></li>
             ))}</ul>
           )}
           {payments.length > 0 && (() => { const last = [...payments].sort((a, b) => (b.date > a.date ? 1 : -1))[0]; return <p className="muted small">Last payment: {inr(last.amount)} on {fmtDate(last.date)}</p>; })()}
-        </Card>
+        </Card>}
         <Card title="AMC & complaints">
           {amcs.map((a) => <div key={a.id} className="list-line clickable" onClick={() => go('service/amc/' + a.id)}><b>{a.number}</b> {a.type} · {fmtDate(a.start)} → {fmtDate(a.end)} <Badge tone={daysUntil(a.end) < 0 ? 'red' : 'green'}>{daysUntil(a.end) < 0 ? 'Expired' : 'Active'}</Badge></div>)}
           {complaints.slice(0, 6).map((x) => <div key={x.id} className="list-line clickable" onClick={() => go('service/complaints/' + x.id)}><Badge>{x.status}</Badge> {x.issue}</div>)}

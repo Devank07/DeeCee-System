@@ -339,7 +339,7 @@ export function NewMenu({ user }) {
   const close = () => setForm(null);
   return (
     <div className="newmenu">
-      <button className="btn tb-new" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu"><span aria-hidden="true">+</span><span className="tb-new-l"> New</span></button>
+      <button className="btn tb-new" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="New"><span aria-hidden="true">+</span><span className="tb-new-l"> New</span></button>
       {open && <>
         <div className="pop-scrim" onClick={() => setOpen(false)} />
         <ul className="pop-menu" role="menu">

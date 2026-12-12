@@ -109,7 +109,7 @@ export function Toaster() {
   const [t, setT] = useState(null);
   useEffect(() => { toastFn = (msg, tone) => { setT({ msg, tone, k: Date.now() }); }; }, []);
   useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), 3400); return () => clearTimeout(h); }, [t]);
-  return t ? <div className={'toast ' + t.tone} key={t.k}>{t.msg}</div> : null;
+  return <div className="toast-live" role="status" aria-live="polite">{t ? <div className={'toast ' + t.tone} key={t.k}>{t.msg}</div> : null}</div>;
 }
 export async function act(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { console.error(e); toast(friendlyError(e), 'err'); throw e; }
@@ -154,7 +154,7 @@ export const PageHeader = ({ title, sub, actions }) => (
 );
 export const Card = ({ title, actions, children, className = '', pad = true, id }) => (
   <section className={'card ' + className} id={id}>
-    {(title || actions) && <div className="card-head"><h3>{title}</h3><div className="row gap wrap">{actions}</div></div>}
+    {(title || actions) && <div className="card-head"><h2 className="card-title">{title}</h2><div className="row gap wrap">{actions}</div></div>}
     <div className={pad ? 'card-body' : ''}>{children}</div>
   </section>
 );
@@ -200,17 +200,33 @@ export function Badge({ children, tone }) {
 }
 
 /* ---------- modal ---------- */
+let modalSeq = 0;
 export function Modal({ title, onClose, children, footer, wide }) {
+  const box = useRef(null);
+  const [hid] = useState(() => 'mh' + ++modalSeq);
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const [before] = useState(() => document.activeElement); // where the user was before this window opened
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose();
+    // Escape closes only the top-most window (a form opened over another one)
+    const k = (e) => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('.modal'); if (all[all.length - 1] === box.current) closeRef.current(); };
     addEventListener('keydown', k);
     document.body.classList.add('noscroll');
-    return () => { removeEventListener('keydown', k); document.body.classList.remove('noscroll'); };
-  }, [onClose]);
+    // keyboard and screen-reader users land inside the window, and go back where they were after
+    const el = box.current;
+    if (el && !el.contains(document.activeElement)) {
+      const first = el.querySelector('.modal-body input:not([type=hidden]):not([disabled]), .modal-body select, .modal-body textarea');
+      (first && matchMedia('(hover: hover)').matches ? first : el).focus({ preventScroll: true });
+    }
+    return () => {
+      removeEventListener('keydown', k);
+      if (!document.querySelector('.modal')) document.body.classList.remove('noscroll');
+      if (before && before.focus && document.contains(before)) before.focus({ preventScroll: true });
+    };
+  }, []);
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title}>
-        <div className="modal-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-labelledby={hid} tabIndex={-1} ref={box}>
+        <div className="modal-head"><h2 id={hid}>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close">✕</button></div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
@@ -261,7 +277,7 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
               </th>))}</tr></thead>
             <tbody>
               {filtered.map((row) => (
-                <tr key={row.id} onClick={onRow ? () => onRow(row) : undefined} className={onRow ? 'clickable' : ''}>
+                <tr key={row.id} onClick={onRow ? () => onRow(row) : undefined} className={onRow ? 'clickable' : ''} tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(row); } : undefined}>
                   {columns.map((c) => <td key={c.key || c.label} className={(c.align || '') + mClass(c)} data-label={c.label}>{c.render ? c.render(row) : c.value ? c.value(row) : row[c.key] ?? '—'}</td>)}
                   {phoneOf && phoneOf(row) ? (
                     <td className="m-only m-actions" data-label="" onClick={(e) => e.stopPropagation()}>

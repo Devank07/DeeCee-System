@@ -19,6 +19,8 @@ service cloud.firestore {
     function isTech() { return active() && myRoles().hasAny(['technician']) && !isOffice(); }
     function isClient() { return active() && myRoles().hasAny(['client']) && !isOffice(); }
     function isStaff() { return isOffice() || isTech(); }
+    // who may see amounts: invoices, payments (Drawing team and Installation do not)
+    function isMoney() { return hasRole(['sales', 'accounts', 'stores', 'service']); }
     function myTeam() { return get(/databases/$(database)/documents/staff/$(profile().staffId)).data.teamId; }
     function teamDoc() { return isTech() && resource.data.teamId != null && resource.data.teamId == myTeam(); }
     function ownsDoc() { return isClient() && resource.data.clientId == profile().clientId; }
@@ -105,7 +107,17 @@ service cloud.firestore {
     match /projects/{id} {
       allow read: if isOffice() || teamDoc() || ownsDoc();
       allow create: if hasRole(['sales']);
-      allow update: if isOffice()
+      // money, price and order terms: only Sales / Accounts / Admin; other teams change their own parts
+      // (Stores confirms the advance, Service links invoices to stages, Installation completes the handover)
+      function touches(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys); }
+      function moneySafe() {
+        return hasRole(['sales', 'accounts'])
+          || (!touches(['contractValue', 'orderBase', 'orderGstAmt', 'orderGst', 'quote', 'proposal', 'clientId', 'orderRef', 'orderChanges', 'costing', 'enquiry'])
+              && (!touches(['advance']) || hasRole(['stores']))
+              && (!touches(['milestones']) || hasRole(['service']))
+              && (!touches(['status']) || (hasRole(['projects']) && request.resource.data.status == 'Completed')));
+      }
+      allow update: if (isOffice() && moneySafe())
         || (teamDoc() && onlyChanges(['site', 'install', 'material', 'diary', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin();
     }
@@ -257,14 +269,14 @@ service cloud.firestore {
 
     // ---- Money ----
     match /invoices/{id} {
-      allow read: if isOffice() || ownsDoc();
+      allow read: if isMoney() || ownsDoc();
       allow create: if hasRole(['accounts', 'service']);
       allow update: if hasRole(['accounts', 'service'])
         || (hasRole(['stores']) && onlyChanges(['paid', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin(); // Admin only, for test/duplicate invoices — real ones should be cancelled
     }
     match /payments/{id} {
-      allow read: if isOffice() || ownsDoc();
+      allow read: if isMoney() || ownsDoc();
       allow create: if hasRole(['accounts', 'stores']);
       // Accounts can revoke (reverse) a payment; only Admin can change or delete it otherwise
       allow update: if isAdmin()

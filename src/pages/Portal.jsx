@@ -1,6 +1,7 @@
 import { Icon } from '../icons';
 import { VersionTag } from '../version';
 import { ApproveChangeOrder, coTotal } from './OrderMoney';
+import { TextSizeButton } from '../textSize';
 import { t, getLang, setLang } from '../i18n';
 import { InstallButton } from '../pwa';
 // Client portal — phone-first. Home · Progress · Documents · Payments · Service
@@ -101,8 +102,9 @@ export default function Portal({ user }) {
         </nav>
         <div className="row gap portal-head-r">
           <InstallButton />
+          <TextSizeButton />
           <button className="btn ghost sm lang-btn" onClick={toggleLang}>{getLang() === 'hi' ? 'EN' : 'हिंदी'}</button>
-          {officePhone && <a className="btn ghost sm" href={'tel:' + officePhone}><Ico n="phone" size={15} /> <span className="hide-sm">{t("Call us")}</span></a>}
+          {officePhone && <a className="btn ghost sm" href={'tel:' + officePhone} aria-label={t('Call us')}><Ico n="phone" size={15} /> <span className="hide-sm">{t("Call us")}</span></a>}
           <button className="btn ghost sm" onClick={() => backend().logout()}>{t("Sign out")}</button>
         </div>
       </header>
