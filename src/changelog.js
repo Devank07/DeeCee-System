@@ -2,6 +2,16 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.22.0', date: '2026-12-12', title: 'Drawings page for the drawing team',
+    items: [
+      'New Drawings page in the menu (Drawing team, Sales, Installation manager, Admin): every confirmed order with its drawing status — To do, With the client, Approved',
+      'To do lists orders whose advance is received and still need a drawing, where the client asked for changes, or where the order sizes changed after the last revision',
+      'Open an order to see what to draw (lift, floors, shaft, pit, overhead, car and door sizes, site survey), give it to a draughtsman with a due date, start it, upload the next revision, mark approved or note the client’s changes',
+      'Each drawing keeps a short history — who started it, revisions issued, changes asked, approvals',
+      'Overdue drawings are shown in red; tick Only mine to see just your own work. The Drawing team’s phone menu now opens on Drawings',
+    ],
+  },
+  {
     version: '2.21.5', date: '2026-12-12', title: 'Change a login’s email',
     items: [
       'Settings → Logins & access → open a login → Change email: type the new email and a password — they keep their name, access and staff record, and their tickets move with them',

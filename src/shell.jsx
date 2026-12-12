@@ -177,7 +177,7 @@ const PHONE_TABS = {
   service: ['dashboard', 'service', 'calendar', 'tech'],
   accounts: ['dashboard', 'billing', 'orders', 'tasks'],
   stores: ['dashboard', 'orders', 'inventory', 'tasks'],
-  drawing: ['dashboard', 'orders', 'tasks'],
+  drawing: ['drawings', 'orders', 'tasks'],
 };
 const SHORT = { dashboard: 'My day', enquiries: 'Enquiries', orders: 'Orders', clients: 'Clients', billing: 'Billing', calendar: 'Calendar', tech: 'Field app', service: 'Service', tasks: 'Tasks', inventory: 'Material', staff: 'Staff', reports: 'Reports', gallery: 'Gallery' };
 export function phoneTabsFor(user, allowed) {

@@ -32,7 +32,7 @@ Locked steps show *why* they're locked (e.g. "Waiting for site ready"). Only the
 |---|---|
 | Admin / Owner | Everything (incl. Client gallery settings) |
 | Sales | Dashboard, Enquiries & Quotes, Orders, Clients, Client gallery |
-| Drawing team | Dashboard, Orders (uploads drawings) |
+| Drawing team | Drawings (their queue), Orders, Tasks |
 | Material & Dispatch | Dashboard, Orders (advance, dispatch), Material & Stock |
 | Installation manager | Dashboard, Orders (site, team, installation, handover), Service, Staff & Teams, Field App |
 | Service & AMC | Dashboard, Clients, Orders, Service & AMC, Staff & Teams, Field App |
@@ -41,6 +41,9 @@ Locked steps show *why* they're locked (e.g. "Waiting for site ready"). Only the
 | Client | Their own portal (phone-first): see the **Client portal** section below |
 
 This is enforced by the database rules (`firestore.rules`), not just hidden in the menu. A technician's phone cannot load another team's site even if they know the link.
+
+## Drawings (v2.22)
+Menu → **Drawings** is the drawing team's desk. Tabs: **To do** (advance received and no drawing yet, client asked for changes, or order sizes changed after the last revision), **With client** (issued, waiting for approval), **Approved**, **All orders**. Open an order to see the sizes to draw from (quotation + site survey), give it to a draughtsman with a due date, *Start drawing*, *Upload Rev n*, *Approved by client* or *Client asked changes*. Each order keeps a short drawing history. Client change requests from the portal show on the order and close when the next revision is uploaded.
 
 ## Client portal
 Clients log in at the same address with the login you create (**Clients → open client → Client portal login**). On a phone it has a bottom tab bar:

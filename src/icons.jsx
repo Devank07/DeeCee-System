@@ -10,6 +10,7 @@ const P = {
   clients: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3 3 0 0 1 0 6M18 14c1.9.7 3 2.6 3 6" /></>,
   gallery: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="m21 16-5-5-9 9" /></>,
   orders: <><rect x="5" y="3.5" width="14" height="17.5" rx="2" /><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h5" /></>,
+  drawings: <><path d="M4 20h16" /><path d="M6 20V5l3-1.5L12 5v15" /><path d="M15 20v-8h5v8M8 9h2M8 13h2" /></>,
   inventory: <><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></>,
   service: <><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></>,
   tech: <><path d="M4 15a8 8 0 0 1 16 0" /><path d="M2.5 15h19v2.5h-19zM10 7.2V5h4v2.2" /></>,

@@ -354,7 +354,7 @@ export function ClientTab({ id, user }) {
         initial={{ clientId: p.clientId, projectId: p.id, milestone: modal.i, paid: sum(payments.filter((x) => x.milestone === modal.i && !x.invoiceId), 'amount'), placeOfSupply: p.siteState || '', items: [{ desc: `${modal.m.name} (${modal.m.percent}%) — ${p.title}`, hsn: company.hsnSupply || '', qty: 1, rate: Math.round((num(modal.m.amount) / (1 + orderGstOf(p) / 100)) * 100) / 100 }], gstRate: +orderGstOf(p).toFixed(6) }}
         onSaved={(iid) => updateDoc('projects', p.id, { milestones: p.milestones.map((x, j) => (j === modal.i ? { ...x, invoiceId: iid } : x)) }, p.code)} />}
       {modal?.t === 'drawing' && <FileUpload project={p} kind="Drawing" nextRev={nextRev} onClose={close} onDone={async ({ rev, visibleToClient, shareWithTeam }) => {
-        await updateDoc('projects', p.id, { drawing: { status: 'Issued', rev, at: Date.now(), by: me()?.name || '' } }, p.code);
+        await updateDoc('projects', p.id, { drawing: { ...(p.drawing || {}), status: 'Issued', rev, at: Date.now(), by: me()?.name || '', changeNote: '', log: [...(p.drawing?.log || []), { at: Date.now(), by: me()?.name || '', text: `Rev ${rev} issued${visibleToClient ? ' and shared with the client' : ''}` }] } }, p.code);
         await postActivity({ projectId: p.id, clientId: p.clientId, text: `Drawing Rev ${rev} issued${visibleToClient ? ' — please review and approve' : ''}.`, visibleToClient, teamId: shareWithTeam ? p.teamId || null : null, kind: 'drawing' });
       }} />}
       {modal?.t === 'doc' && <FileUpload project={p} kind="Document" onClose={close} />}
