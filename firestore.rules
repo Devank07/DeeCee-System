@@ -272,12 +272,12 @@ service cloud.firestore {
       allow read: if isMoney() || ownsDoc();
       allow create: if hasRole(['accounts', 'service']);
       allow update: if hasRole(['accounts', 'service'])
-        || (hasRole(['stores']) && onlyChanges(['paid', 'updatedAt', 'updatedBy']));
+        || (hasRole(['stores', 'sales']) && onlyChanges(['paid', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin(); // Admin only, for test/duplicate invoices — real ones should be cancelled
     }
     match /payments/{id} {
       allow read: if isMoney() || ownsDoc();
-      allow create: if hasRole(['accounts', 'stores']);
+      allow create: if hasRole(['accounts', 'stores', 'sales']);
       // Accounts can revoke (reverse) a payment; only Admin can change or delete it otherwise
       allow update: if isAdmin()
         || (hasRole(['accounts']) && request.resource.data.status == 'Reversed'

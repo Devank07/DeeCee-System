@@ -34,7 +34,7 @@ export default function Billing({ user, params }) {
   const month = today().slice(0, 7);
   return (
     <div className="page">
-      <PageHeader title="Billing & Payments" sub={canWrite || admin ? 'GST invoices, payments received and who owes what' : 'View only — invoices, payments received and who owes what'} actions={canWrite && <button className="btn" onClick={() => setNewInv(true)}>+ New invoice</button>} />
+      <PageHeader title="Billing & Payments" sub={canWrite || admin ? 'GST invoices, payments received and who owes what' : 'Invoices, payments received and who owes what — open an invoice to record a payment'} actions={canWrite && <button className="btn" onClick={() => setNewInv(true)}>+ New invoice</button>} />
       <div className="stats">
         <Stat label="Invoices outstanding" value={inr(sum(due, (i) => num(i.total) - num(i.paid)))} sub={`${due.length} invoices`} tone="amber" />
         <Stat label="Overdue" value={inr(sum(due.filter((i) => invStatus(i) === 'Overdue'), (i) => num(i.total) - num(i.paid)))} tone="red" />
@@ -86,7 +86,7 @@ export default function Billing({ user, params }) {
       {tab === 'ca' && (canWrite || admin) && <CaExport />}
       {tab === 'check' && (canWrite || admin) && <PaymentCheck canWrite={canWrite} admin={admin} />}
       {newInv && <InvoiceForm onClose={() => setNewInv(false)} onSaved={(id) => go('billing/invoices/' + id)} />}
-      {openId && <InvoiceView id={openId} canWrite={canWrite} admin={admin} onClose={() => go('billing/invoices')} />}
+      {openId && <InvoiceView id={openId} canWrite={canWrite} canPay={hasAny(user, 'accounts', 'sales')} admin={admin} onClose={() => go('billing/invoices')} />}
       {delPay && <DeletePayment payment={delPay} onClose={() => setDelPay(null)} />}
       {revPay && <RevokePayment payment={revPay} onClose={() => setRevPay(null)} />}
     </div>
@@ -141,7 +141,7 @@ function Receivables({ invoices }) {
   );
 }
 
-function InvoiceView({ id, canWrite, admin, onClose }) {
+function InvoiceView({ id, canWrite, canPay, admin, onClose }) {
   const inv = useDoc('invoices', id);
   const payments = useCol('payments', [['invoiceId', '==', id]], true, { withReversed: true });
   const livePays = payments.filter((p) => p.status !== 'Reversed');
@@ -163,7 +163,7 @@ function InvoiceView({ id, canWrite, admin, onClose }) {
           {canWrite && !livePays.length && !cancelled && <button className="btn ghost" onClick={() => setModal('edit')}>Edit</button>}
           {bal > 0.5 && !cancelled && inv.phone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(inv.phone, reminder)}>WhatsApp reminder</a>}
           <button className="btn ghost" onClick={() => setModal('print')}>Print / PDF</button>
-          {canWrite && bal > 0.5 && !cancelled && <button className="btn" onClick={() => setModal('pay')}>Record payment</button>}
+          {canPay && bal > 0.5 && !cancelled && <button className="btn" onClick={() => setModal('pay')}>Record payment</button>}
         </>}>
         {cancelled && <Note tone="red">This invoice was cancelled{inv.cancelReason ? ': ' + inv.cancelReason : ''}. It is kept for your records and excluded from all totals.</Note>}
         <dl className="dl">

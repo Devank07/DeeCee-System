@@ -323,7 +323,7 @@ export function NewMenu({ user }) {
   const options = [
     has('sales') && { k: 'enquiry', icon: 'enquiries', label: 'New enquiry / quotation', run: () => go('enquiries/new') },
     has('sales', 'service', 'accounts') && { k: 'client', icon: 'clients', label: 'New client' },
-    has('accounts') && { k: 'payment', icon: 'billing', label: 'Record a payment' },
+    has('accounts', 'sales', 'stores') && { k: 'payment', icon: 'billing', label: 'Record a payment' },
     has('accounts') && { k: 'invoice', icon: 'receipt', label: 'New invoice' },
     has('service') && { k: 'complaint', icon: 'alert', label: 'Log a complaint' },
     has('projects') && { k: 'diary', icon: 'diary', label: 'Site diary for an order' },

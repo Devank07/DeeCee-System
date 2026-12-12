@@ -17,7 +17,7 @@ Built with **React + Firebase** (Authentication + Firestore). Live at **https://
 |---|---|---|---|
 | **Quotation** | Sales | *Enquiries → + New client enquiry*: a 4-step form (client & site → lift & shaft → car & finish → price & terms) with DeeCee's usual values pre-filled. It creates the client tab and the quotation in the DeeCee 4-page proposal format (letter, technical specifications, cost summary + AMC + commercial terms, scope + T&C + bank) with Ref No. like DCEPL/UP/AG/26/10/2830. *Print / PDF* saves it as a PDF named after the client. | — |
 | **Order Confirmed** | Sales | *Order confirmed →*: final value, client PO no., payment milestones (40/40/15/5 by default), target date, installation team. The tab now appears in **Orders** for every team. | Quotation has a price |
-| **Advance Received** | Material / Accounts | *Confirm advance received*: records the payment and releases the order to Drawing and Material. | Order confirmed |
+| **Advance Received** | Sales / Material / Accounts | *Confirm advance received*: records the payment and releases the order to Drawing and Material. | Order confirmed |
 | **Drawing Issued** | Drawing team | *+ Upload drawing* (PDF/image, Rev 0, Rev 1…). Everyone — office, the site team and the client — can open and download it. *Approved by client* when signed off. | Advance received |
 | **Site Ready** | Installation (manager or site team on phone) | Site readiness checklist (shaft, pit, hook, openings, power, scaffolding, storage) → *Site is ready* / *Not ready* with notes. Client sees the update. | Order confirmed |
 | **Material Dispatched** | Material | *Procuring → Ready to dispatch → Dispatch to site* (delivery challan, stock reduced, client & site team informed) → *Mark delivered*. | Advance received **and** site ready |
@@ -31,7 +31,7 @@ Locked steps show *why* they're locked (e.g. "Waiting for site ready"). Only the
 | Role | Sees |
 |---|---|
 | Admin / Owner | Everything (incl. Client gallery settings) |
-| Sales | Dashboard, Enquiries & Quotes, Orders, Clients, Client gallery, Billing (view only) |
+| Sales | Dashboard, Enquiries & Quotes, Orders, Clients, Client gallery, Billing (view + record payments) |
 | Drawing team | Drawings (their queue), Orders, Tasks |
 | Material & Dispatch | Dashboard, Orders (advance, dispatch), Material & Stock |
 | Installation manager | Dashboard, Orders (site, team, installation, handover), Clients (view only, no amounts), Service, Staff & Teams, Field App |

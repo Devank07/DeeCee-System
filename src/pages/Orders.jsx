@@ -207,11 +207,11 @@ export function ClientTab({ id, user }) {
         <div className="grid-2">
           {/* PAYMENTS & ADVANCE */}
           {moneyRoles && (
-            <Card title="Payments" actions={can(user, 'stores', 'accounts') && <button className="btn ghost sm" onClick={() => setModal({ t: 'pay' })}>Record payment</button>}>
+            <Card title="Payments" actions={can(user, 'stores', 'accounts', 'sales') && <button className="btn ghost sm" onClick={() => setModal({ t: 'pay' })}>Record payment</button>}>
               {!adv && (
                 <div className="gate">
                   <b>Advance not received yet.</b> Drawing and material dispatch unlock once the advance is confirmed.
-                  {can(user, 'stores', 'accounts') && <div><button className="btn sm" onClick={() => setModal({ t: 'pay', milestone: 0, confirmAdvance: true })}>Confirm advance received</button></div>}
+                  {can(user, 'stores', 'accounts', 'sales') && <div><button className="btn sm" onClick={() => setModal({ t: 'pay', milestone: 0, confirmAdvance: true })}>Confirm advance received</button></div>}
                 </div>
               )}
               <div className="pay-sum">

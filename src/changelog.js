@@ -2,6 +2,13 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.23.1', date: '2026-12-12', title: 'Sales can record payments',
+    items: [
+      'Sales can record a payment and confirm the advance on the client tab, from + New → Record a payment, on a client’s “I have made a payment” message, and on an invoice in Billing',
+      'Cancelling or editing invoices, revoking payments and the CA export stay with Accounts',
+    ],
+  },
+  {
     version: '2.23.0', date: '2026-12-12', title: 'Tighter access and easier to read',
     items: [
       'Amounts are now locked at the database: invoices and payments can only be read by Sales, Accounts, Material and Service (and Admin) — the Drawing team and Installation no longer receive them at all',

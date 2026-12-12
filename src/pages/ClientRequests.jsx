@@ -89,7 +89,7 @@ export function ProjectRequests({ p, user, onRecordPayment, onApproveDrawing, on
       <ul className="req-list">{list.slice(0, 12).map((r) => (
         <RequestRow key={r.id} r={r} user={user} extra={
           r.type === 'quote' && p.status === 'Enquiry' && hasAny(user, 'sales') ? <button className="btn sm" onClick={() => onConfirmOrder(r)}>Confirm order →</button>
-            : r.type === 'payment' && hasAny(user, 'accounts', 'stores') ? <button className="btn sm" onClick={() => onRecordPayment(r)}>Record this payment →</button>
+            : r.type === 'payment' && hasAny(user, 'accounts', 'stores', 'sales') ? <button className="btn sm" onClick={() => onRecordPayment(r)}>Record this payment →</button>
             : r.type === 'drawing' && r.decision === 'Approved' && p.drawing?.status !== 'Approved' && hasAny(user, 'drawing', 'sales', 'projects') ? <button className="btn sm" onClick={() => onApproveDrawing(r)}>Mark drawing approved →</button>
               : r.type === 'site' && p.site?.status !== 'Ready' && hasAny(user, 'projects') ? <button className="btn sm" onClick={() => onSiteReady(r)}>Verified — mark site ready →</button>
                 : null
