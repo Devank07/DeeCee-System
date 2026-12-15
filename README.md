@@ -44,6 +44,9 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 
 **Accessibility**: *Text size* (Normal / Large / Extra large) under your name in the menu, or the **AA** button in the technician app and client portal — remembered per device. Works with the keyboard (Tab, Enter on list rows, Escape closes the top window) and screen readers; text colours meet the standard contrast level. A technician's phone cannot load another team's site even if they know the link.
 
+## Orders list
+Columns include **Order date** (date + month-year). The **Order date** filter above the list picks this month, last month, a month, a year, a financial year (Apr–Mar) or a date range; a line then shows the number of orders, their value and money received. The choice is remembered per device until *Clear*.
+
 ## Drawings (v2.22)
 Menu → **Drawings** is the drawing team's desk. Tabs: **To do** (advance received and no drawing yet, client asked for changes, or order sizes changed after the last revision), **With client** (issued, waiting for approval), **Approved**, **All orders**. Open an order to see the sizes to draw from (quotation + site survey), give it to a draughtsman with a due date, *Start drawing*, *Upload Rev n*, *Approved by client* or *Client asked changes*. Each order keeps a short drawing history. Client change requests from the portal show on the order and close when the next revision is uploaded.
 

@@ -1506,3 +1506,8 @@ html[data-text='xl'] body { zoom: 1.25; }
 .ts-switch button:nth-child(2) { font-size: 12px; } .ts-switch button:nth-child(3) { font-size: 14px; } .ts-switch button:nth-child(4) { font-size: 16px; }
 .main:focus { outline: none; }
 @media (max-width: 600px) { html[data-text] .portal-head .brand > div { display: none; } html[data-text='xl'] .portal-head-r { gap: 4px; } html[data-text='xl'] .portal-head-r .btn { padding: 5px 7px; } }
+
+/* Orders: order-date filter */
+.ord-period { margin: 4px 0 10px; align-items: center; }
+.ord-period select, .ord-period input[type=date] { width: auto; min-width: 0; }
+.ord-sum { margin: -4px 0 10px; }

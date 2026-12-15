@@ -33,12 +33,70 @@ export default function Orders({ user, params }) {
   return <OrderList user={user} />;
 }
 
+/* ---- Order date filter: month, year, financial year or a date range ---- */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const orderAt = (p) => p.orderConfirmedAt || p.createdAt || 0;
+const ymOf = (ts) => { const d = new Date(ts); return d.getFullYear() * 100 + d.getMonth(); };
+const fyOfTs = (ts) => { const d = new Date(ts); return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; };
+const fyLabel = (y) => `FY ${y}-${String(y + 1).slice(2)}`;
+const PERIOD_KEY = 'dc_orders_period';
+function periodTest(v, from, to) {
+  if (!v) return () => true;
+  const [k, x] = v.split(':');
+  if (k === 'm') return (p) => orderAt(p) && ymOf(orderAt(p)) === +x;
+  if (k === 'y') return (p) => orderAt(p) && new Date(orderAt(p)).getFullYear() === +x;
+  if (k === 'fy') return (p) => orderAt(p) && fyOfTs(orderAt(p)) === +x;
+  if (k === 'range') {
+    const a = from ? new Date(from + 'T00:00:00').getTime() : -Infinity;
+    const b = to ? new Date(to + 'T23:59:59').getTime() : Infinity;
+    return (p) => orderAt(p) >= a && orderAt(p) <= b;
+  }
+  return () => true;
+}
+function PeriodFilter({ rows, value, onChange, from, to, onRange }) {
+  // only months / years that actually have orders, newest first
+  const months = [...new Set(rows.map(orderAt).filter(Boolean).map(ymOf))].sort((a, b) => b - a);
+  const years = [...new Set(months.map((m) => Math.floor(m / 100)))];
+  const fys = [...new Set(rows.map(orderAt).filter(Boolean).map(fyOfTs))].sort((a, b) => b - a);
+  const now = new Date(); const thisM = ymOf(now.getTime()); const lastM = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime());
+  const mLabel = (m) => MON[m % 100] + ' ' + Math.floor(m / 100);
+  return (
+    <div className="row gap wrap ord-period">
+      <label className="muted small" htmlFor="ord-period">Order date</label>
+      <select id="ord-period" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">All time</option>
+        <option value={'m:' + thisM}>This month ({mLabel(thisM)})</option>
+        <option value={'m:' + lastM}>Last month ({mLabel(lastM)})</option>
+        <option value="range">Pick dates…</option>
+        {fys.length > 0 && <optgroup label="Financial year">{fys.map((y) => <option key={y} value={'fy:' + y}>{fyLabel(y)}</option>)}</optgroup>}
+        {years.length > 0 && <optgroup label="Year">{years.map((y) => <option key={y} value={'y:' + y}>{y}</option>)}</optgroup>}
+        {months.length > 0 && <optgroup label="Month">{months.map((m) => <option key={m} value={'m:' + m}>{mLabel(m)}</option>)}</optgroup>}
+      </select>
+      {value === 'range' && <>
+        <input type="date" aria-label="From" value={from} onChange={(e) => onRange(e.target.value, to)} />
+        <span className="muted small">to</span>
+        <input type="date" aria-label="To" value={to} onChange={(e) => onRange(from, e.target.value)} />
+      </>}
+      {value && <button className="btn ghost sm" onClick={() => onChange('')}>Clear</button>}
+    </div>
+  );
+}
+
 function OrderList({ user }) {
   const everything = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
   const ov = useOfficeView();
-  const projects = ov.multi && ov.view !== 'all' ? everything.filter(inOfficeView) : everything;
+  const projects0 = ov.multi && ov.view !== 'all' ? everything.filter(inOfficeView) : everything;
   const cnos = useClientNos(isOfficeU(user));
   const payments = useCol('payments', [], hasAny(user, 'accounts', 'stores', 'sales'));
+  // order date filter — remembered on this device
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(PERIOD_KEY)) || {}; } catch { return {}; } })();
+  const [period, setPeriod0] = useState(saved.v || '');
+  const [range, setRange0] = useState({ from: saved.from || '', to: saved.to || '' });
+  const keep = (v, r) => { try { localStorage.setItem(PERIOD_KEY, JSON.stringify({ v, ...r })); } catch { /* ignore */ } };
+  const setPeriod = (v) => { setPeriod0(v); keep(v, range); };
+  const setRange = (from, to) => { setRange0({ from, to }); keep(period, { from, to }); };
+  const inPeriod = periodTest(period, range.from, range.to);
+  const projects = projects0.filter(inPeriod);
   const mine = projects.filter((p) => p.status === 'Order' && openTasks(p, rolesOf(user)).length);
   const [tab, setTab] = useState(isAdminU(user) ? 'Active' : 'mine');
   const groups = {
@@ -55,6 +113,8 @@ function OrderList({ user }) {
       <ContactSync projects={projects} />
       <PageHeader title="Orders" sub="Every confirmed order from advance to handover. Each team sees what is waiting for them." />
       <OfficeTabs rows={everything.filter((p) => ['Order', 'On Hold'].includes(p.status))} />
+      <PeriodFilter rows={projects0} value={period} onChange={setPeriod} from={range.from} to={range.to} onRange={setRange} />
+      {period && <p className="muted small ord-sum">{groups[tab].length} order{groups[tab].length === 1 ? '' : 's'} confirmed in this period{showMoney ? ' · order value ' + inr(sum(groups[tab], 'contractValue')) + ' · received ' + inr(groups[tab].reduce((a, p) => a + received(p.id), 0)) : ''}</p>}
       <div className="chips">
         {Object.entries(groups).map(([k, v]) => (
           <button key={k} className={'chip' + (tab === k ? ' on' : '') + (k === 'mine' && v.length ? ' attn' : '')} onClick={() => setTab(k)}>
@@ -71,6 +131,7 @@ function OrderList({ user }) {
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
             { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div><div className="muted small">{r.title}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
+            { key: 'orderAt', label: 'Order date', sortValue: orderAt, render: (r) => orderAt(r) ? <><span>{fmtDate(orderAt(r))}</span><div className="muted small">{MON[new Date(orderAt(r)).getMonth()]} {new Date(orderAt(r)).getFullYear()}</div></> : <span className="muted">—</span>, csv: (r) => (orderAt(r) ? fmtDate(orderAt(r)) : '') },
             { mobile: 'hide', key: 'progress', label: 'Progress', render: (r) => <div className="stage-cell"><MiniPipeline p={r} /><span className="muted small">{progressPct(r)}%</span></div>, sortValue: progressPct, csv: progressPct },
             { key: 'next', label: 'Next step', render: (r) => <span className="small">{nextText(r)}</span>, csv: nextText },
             { key: 'teamName', label: 'Site team', value: (r) => r.teamName || '—' },

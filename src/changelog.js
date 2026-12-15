@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.24.0', date: '2026-12-15', title: 'Orders: order date column and filter',
+    items: [
+      'New Order date column on Orders (date and month-year), sortable and in the CSV export',
+      'Order date filter above the list: this month, last month, any month, year or financial year that has orders, or pick dates',
+      'With a period chosen, a line shows how many orders, their total value and the money received so far',
+      'The chosen period is remembered on that phone or computer until you press Clear',
+    ],
+  },
+  {
     version: '2.23.1', date: '2026-12-12', title: 'Sales can record payments',
     items: [
       'Sales can record a payment and confirm the advance on the client tab, from + New → Record a payment, on a client’s “I have made a payment” message, and on an invoice in Billing',
