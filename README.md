@@ -44,6 +44,9 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 
 **Accessibility**: *Text size* (Normal / Large / Extra large) under your name in the menu, or the **AA** button in the technician app and client portal — remembered per device. Works with the keyboard (Tab, Enter on list rows, Escape closes the top window) and screen readers; text colours meet the standard contrast level. A technician's phone cannot load another team's site even if they know the link.
 
+## Lift presets
+Ready lift set-ups for quotations. In the quotation form, step **Lift & shaft**, tap a preset under *Start from a preset*: make, type, drive, persons, speed, machine, pit/overhead, car and door sizes, door, finishes, LOP/COP, features, scope and terms fill in (plus price lines and GST if the preset was saved with them). Floors, stops, travel, shaft size and site details are never changed. *Save this as a preset* saves the lift on screen (same name = replace). **Enquiries → Lift presets** lists them; Sales / Admin rename or delete.
+
 ## Orders list
 Columns include **Order date** (date + month-year). The **Order date** filter above the list picks this month, last month, a month, a year, a financial year (Apr–Mar) or a date range; a line then shows the number of orders, their value and money received. The choice is remembered per device until *Clear*.
 

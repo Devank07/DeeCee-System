@@ -51,6 +51,8 @@ service cloud.firestore {
     }
 
     match /settings/{id} { allow read: if active(); allow write: if isAdmin(); }
+    // lift presets for quotations: Sales (and Admin) keep them, the office reads them
+    match /liftPresets/{id} { allow read: if isOffice(); allow write: if hasRole(['sales']); }
     match /counters/{id} { allow read, write: if active(); }
     match /audit/{id} { allow read: if isAdmin(); allow create: if isStaff(); allow update: if false; allow delete: if isAdmin(); }
     match /payroll/{id} { allow read, write: if hasRole(['accounts']); }

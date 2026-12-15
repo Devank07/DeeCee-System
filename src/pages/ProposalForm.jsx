@@ -5,6 +5,8 @@ import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, set
 import { STATE_NAMES, LEAD_SOURCES, stateFromGstin, stateOfCity, LIFT_HEIGHTS, DOOR_WIDTHS, heightClassOf, DOOR_OPS, DOOR_DIRS, DOOR_PANELS, doorText, doorParts } from '../constants';
 import { num, today, addDays, inr, calcTotals, sum, TITLES } from '../utils';
 import { quoteTotal } from '../workflow';
+import { PresetBar, SavePreset, presetOf, canEditPresets } from './LiftPresets';
+import { toast } from '../ui';
 import {
   defaultProposal, defaultItems, nextRevRef, baseRefOf, specFromProposal, titleFromProposal, buildRef, cityCode, kgForPersons,
   ORIGINS, LIFT_KINDS, DRIVE_KINDS, OPERATIONS, DOORS, COLORS, PANELS, CEILINGS, FLOORINGS, LOPCOP, BUILDING_TYPES, KEY_FEATURES, CLIENT_SCOPE,
@@ -161,6 +163,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   const locked = !!p?.orderConfirmedAt && !orderEdit;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [savePreset, setSavePreset] = useState(false);
   const [f, setF] = useState(() => {
     const base = defaultProposal(company);
     if (p) {
@@ -184,6 +187,11 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const b = (k) => ({ value: f[k] ?? '', onChange: (e) => set(k, e.target.value) });
   const setX = (k, v) => setF((s) => ({ ...s, x: { ...s.x, [k]: v } }));
+  // a preset fills the lift set-up (and its prices, if saved with them); the site details stay as typed
+  const applyPreset = (ps) => {
+    setF((s) => ({ ...s, x: { ...s.x, ...presetOf(ps.x) }, ...(ps.items?.length ? { items: ps.items.map((i) => ({ ...i })), gstRate: ps.gstRate ?? s.gstRate } : {}) }));
+    toast(`“${ps.name}” applied${ps.items?.some((i) => Number(i.rate) > 0) ? ' with its prices' : ''} — now enter floors and shaft size`);
+  };
   const bx = (k) => ({ value: f.x[k] ?? '', onChange: (e) => setX(k, e.target.value) });
   const payTotal = sum(f.x.payTerms || [], (t) => num(t.percent));
   const sub = calcTotals(f.items, 0, f.discount).taxable;
@@ -351,6 +359,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     </>,
     /* 2 — lift & shaft */
     <>
+      <PresetBar locked={locked || orderEdit} onApply={applyPreset} onSave={canEditPresets(me()) ? () => setSavePreset(true) : null} />
       <div className="form-grid four">
         <Field label="Make"><Select options={ORIGINS} placeholder={false} {...bx('origin')} /></Field>
         <Field label="Lift type"><Select options={LIFT_KINDS} placeholder={false} {...bx('liftKind')} /></Field>
@@ -457,6 +466,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         {step < STEPS.length - 1 && <button className={'btn' + (editing ? ' ghost' : '')} onClick={() => setStep(step + 1)}>Next →</button>}
         {!locked && (editing || step === STEPS.length - 1) && <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : orderEdit ? 'Save order changes' : revise ? `Save as ${nextRevRef(p)}` : editing ? 'Save changes (same ref)' : 'Create client tab & quotation'}</button>}
       </>}>
+      {savePreset && <SavePreset x={f.x} items={f.items} gstRate={f.gstRate} onClose={() => setSavePreset(false)} />}
       <div className="wizard-steps">
         {STEPS.map((s, i) => <button key={s} className={i === step ? 'on' : i < step ? 'done' : ''} onClick={() => setStep(i)}><span>{i + 1}</span>{s}</button>)}
       </div>

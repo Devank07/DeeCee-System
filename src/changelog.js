@@ -2,6 +2,17 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.25.0', date: '2026-12-15', title: 'Lift presets',
+    items: [
+      'Lift presets for quotations: on step 2 (Lift & shaft) pick a preset and the lift set-up fills in — make, type, drive, persons, speed, machine, control, pit, overhead, car and door sizes, door, cabin finish, LOP/COP, features, scope and terms',
+      'A preset can also carry its price lines and GST, so the price is ready too',
+      'Floors, stops, travel, shaft size, architect and site details are never touched by a preset',
+      'Make one from any quotation with “Save this as a preset”; saving with an existing name replaces it',
+      'Enquiries → Lift presets lists them; Sales and Admin can rename or delete. Quotations already made are not changed',
+      'Full backup now also includes tickets, leave, salary slips, site diary, client messages, costings, lift register, change orders, order costs and presets',
+    ],
+  },
+  {
     version: '2.24.0', date: '2026-12-15', title: 'Orders: order date column and filter',
     items: [
       'New Order date column on Orders (date and month-year), sortable and in the CSV export',

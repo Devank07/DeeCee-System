@@ -142,7 +142,9 @@ async function firebaseBackend() {
     db = fs.getFirestore(app);
   }
   let profileUnsub = null;
-  const ALL = ['clients', 'projects', 'activity', 'invoices', 'payments', 'amcs', 'complaints', 'visits', 'items', 'stockMoves', 'vendors', 'purchaseOrders', 'dispatches', 'staff', 'teams', 'attendance', 'settings', 'users', 'audit', 'payroll', 'counters', 'files', 'gallery', 'gallerySets', 'galleryConfig'];
+  const ALL = ['clients', 'projects', 'activity', 'invoices', 'payments', 'amcs', 'complaints', 'visits', 'items', 'stockMoves', 'vendors', 'purchaseOrders', 'dispatches', 'staff', 'teams', 'attendance', 'settings', 'users', 'audit', 'payroll', 'counters', 'files', 'gallery', 'gallerySets', 'galleryConfig',
+    // added later — keep the backup complete (photos, gallery full-size images and private diaries are left out)
+    'tasks', 'taskRepeats', 'leaves', 'payslips', 'diary', 'clientRequests', 'costings', 'lifts', 'liftTags', 'liftReports', 'changeOrders', 'orderCosts', 'liftPresets'];
   const conv = (data) => {
     const out = {};
     for (const [k, v] of Object.entries(data)) out[k] = isInc(v) ? fs.increment(v.__inc) : v;
@@ -246,8 +248,10 @@ async function firebaseBackend() {
     async exportAll() {
       const out = {};
       for (const c of ALL) {
-        const s = await fs.getDocs(fs.collection(db, c));
-        out[c] = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+        try {
+          const s = await fs.getDocs(fs.collection(db, c));
+          out[c] = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+        } catch (e) { (out._notIncluded = out._notIncluded || []).push(c); } // one locked list must not stop the whole backup
       }
       return out;
     },
