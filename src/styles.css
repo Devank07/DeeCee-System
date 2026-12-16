@@ -1522,3 +1522,6 @@ html[data-text='xl'] body { zoom: 1.25; }
 .preset-list { display: flex; flex-direction: column; gap: 8px; }
 .preset-row { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 @media (max-width: 600px) { .preset-row { flex-direction: column; } }
+/* scrolling inside a pop-up window should not drag the page behind it (phones) */
+.modal-back { overscroll-behavior: contain; }
+.modal-body { overscroll-behavior: contain; }

@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.25.1', date: '2026-12-16', title: 'Scrolling fixes',
+    items: [
+      'A page now always opens at the top — before, it could open half-way down or at the bottom, keeping the scroll of the previous page',
+      'Going back from a client tab to the list returns you to the same place in the list',
+      'Opening or closing a pop-up window no longer moves the page behind it, and the page can no longer stay stuck without scrolling after a window closes',
+      'On phones, scrolling inside a pop-up window no longer drags the page behind it',
+    ],
+  },
+  {
     version: '2.25.0', date: '2026-12-15', title: 'Lift presets',
     items: [
       'Lift presets for quotations: on step 2 (Lift & shaft) pick a preset and the lift set-up fills in — make, type, drive, persons, speed, machine, control, pit, overhead, car and door sizes, door, cabin finish, LOP/COP, features, scope and terms',
