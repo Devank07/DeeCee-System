@@ -2,6 +2,12 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.25.2', date: '2026-12-16', title: 'Client scope list',
+    items: [
+      'Removed “Landing swing doors and frame (all opening)” and “Welding machine (if required)” from the client scope on new quotations. Quotations made before keep them as they were',
+    ],
+  },
+  {
     version: '2.25.1', date: '2026-12-16', title: 'Scrolling fixes',
     items: [
       'A page now always opens at the top — before, it could open half-way down or at the bottom, keeping the scroll of the previous page',

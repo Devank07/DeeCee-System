@@ -168,8 +168,6 @@ export function seedData() {
   // An enquiry in the full DeeCee proposal format (fictional client)
   const px = { ...defaultProposal(COMPANY_DEFAULTS), persons: 6, capacityKg: 408, travel: '9.3', floors: 'G+1+2', stops: 3, shaftW: 1550, shaftD: 1550, carW: 1000, carD: 1100, architect: 'MR. S. KAUSHAL', buildingType: 'HOUSE', cityCode: 'AG' };
   px.features['Overwait Protector'] = false;
-  px.clientScope['LANDING SWING DOORS AND FRAME (ALL OPENING)'] = false;
-  px.clientScope['WELDING MACHINE (IF REQUIRED)'] = false;
   clients.c_gupta = C('MR. RAJESH GUPTA', 'Mr. Rajesh Gupta', '9822200009', '14B Green Park, Kamla Nagar', 'Agra', 'Uttar Pradesh');
   projects.p9 = base('c_gupta', {
     quoteNo: 'DCEPL/UP/AG/26/10/2830', siteAddress: '14B GREEN PARK KAMLA NAGAR', siteCity: 'AGRA', siteState: 'Uttar Pradesh', status: 'Enquiry',
