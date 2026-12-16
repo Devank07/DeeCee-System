@@ -353,6 +353,8 @@ input.mini { width: 110px; padding: 5px 8px; }
 
 @media print {
   .pf-fit { zoom: 1 !important; }
+  /* the screen text size must never change printed documents (it made a 4-page quotation print as 8) */
+  html[data-text] body { zoom: 1 !important; }
   @page { size: A4; margin: 0; }
   html, body { background: #fff !important; }
   #root { display: none !important; }
@@ -1525,3 +1527,14 @@ html[data-text='xl'] body { zoom: 1.25; }
 /* scrolling inside a pop-up window should not drag the page behind it (phones) */
 .modal-back { overscroll-behavior: contain; }
 .modal-body { overscroll-behavior: contain; }
+/* Large / Extra large text zooms the page, which also stretches screen-height sizes —
+   divide them back so pop-up windows and the side menu still fit the screen */
+html[data-text='l'] { --z: 1.12; }
+html[data-text='xl'] { --z: 1.25; }
+html[data-text] .modal { max-height: calc((100vh - 40px) / var(--z)); }
+html[data-text] .sidebar { height: calc(100vh / var(--z)); }
+html[data-text] .shell, html[data-text] .center-screen, html[data-text] .login { min-height: calc(100vh / var(--z)); }
+@media (max-width: 640px) {
+  html[data-text] .modal, html[data-text] .modal.wide { max-height: calc(100dvh / var(--z)); }
+  html[data-text] .modal.wide { height: calc(100dvh / var(--z)); }
+}
