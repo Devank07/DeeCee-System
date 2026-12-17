@@ -7,10 +7,10 @@ export const getTextSize = () => { try { return localStorage.getItem(KEY) || '';
 export function applyTextSize(v = getTextSize()) {
   if (v) document.documentElement.dataset.text = v; else delete document.documentElement.dataset.text;
 }
-export function setTextSize(v) {
+export function setTextSize(v, fromPrefs = false) {
   try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* ignore */ }
   applyTextSize(v);
-  dispatchEvent(new Event('dc-text-size'));
+  dispatchEvent(new CustomEvent('dc-text-size', { detail: { fromPrefs } }));
 }
 // every switch on screen shows the same choice
 function useTextSize() {

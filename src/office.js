@@ -16,8 +16,9 @@ export function setOfficeList(names) {
   emit();
 }
 // starting view for this login: what they chose last time, else their own office (owner: all)
-export function initOfficeView(uid, own, admin) {
+export function initOfficeView(uid, own, admin, preferred) {
   let saved = null; try { saved = localStorage.getItem(key(uid)); } catch { /* ignore */ }
+  if (!saved && preferred) saved = preferred; // chosen in My settings on another device
   const v = saved && (saved === 'all' || state.names.includes(saved)) ? saved : !admin && own && state.names.includes(own) ? own : 'all';
   if (v !== state.view) { state.view = v; emit(); }
   state.uid = uid;

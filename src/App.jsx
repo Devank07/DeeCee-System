@@ -33,8 +33,10 @@ import { REQ_TYPES } from './pages/ClientRequests';
 import Audit from './pages/Audit';
 import Settings from './pages/Settings';
 import Gallery from './pages/Gallery';
+import MySettings from './pages/MySettings';
+import { loadPrefs, pref } from './prefs';
 
-const PAGES = { dashboard: Dashboard, reports: Reports, calendar: Calendar, tasks: Tasks, clients: Clients, enquiries: Enquiries, orders: Orders, drawings: Drawings, billing: Billing, service: Service, inventory: Inventory, staff: Staff, tech: FieldApp, audit: Audit, settings: Settings, gallery: Gallery };
+const PAGES = { dashboard: Dashboard, reports: Reports, calendar: Calendar, tasks: Tasks, clients: Clients, enquiries: Enquiries, orders: Orders, drawings: Drawings, billing: Billing, service: Service, inventory: Inventory, staff: Staff, tech: FieldApp, audit: Audit, settings: Settings, gallery: Gallery, me: MySettings };
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -43,7 +45,7 @@ export default function App() {
   useEffect(() => {
     let unsub;
     initBackend()
-      .then((b) => { setReady(true); let last; unsub = b.onAuth((u) => { if ((u?.id || null) !== last) { dropLiveCache(); last = u?.id || null; } setMe(u); setUser(u); }); })
+      .then((b) => { setReady(true); let last; unsub = b.onAuth((u) => { if ((u?.id || null) !== last) { dropLiveCache(); last = u?.id || null; } setMe(u); loadPrefs(u); setUser(u); }); })
       .catch((e) => setErr(e.message));
     return () => unsub?.();
   }, []);
@@ -86,7 +88,8 @@ function Shell({ user }) {
   const company = useSettings();
   const [menu, setMenu] = useState(false);
   const allowed = NAV.filter((n) => n.roles.some((r) => rolesOf(user).includes(r)) && (n.key !== 'inventory' || company.useStock));
-  const home = techOnly(user) ? 'tech' : 'dashboard';
+  const start = user.prefs?.startPage;
+  const home = techOnly(user) ? 'tech' : start && allowed.some((n) => n.key === start) ? start : 'dashboard';
   const current = allowed.find((n) => n.key === page) ? page : home;
   useEffect(() => { if (page !== current) go(current); }, [page, current]);
   useEffect(() => { setMenu(false); }, [page, rest[0]]);
@@ -139,14 +142,14 @@ function ComplaintAlerts() {
     if (prev.current !== null) {
       const brandNew = fresh.filter((c) => !prev.current.includes(c.id));
       if (brandNew.length) {
-        beep(brandNew.some((c) => c.priority?.startsWith('Critical')));
+        if (pref('alertSound', true)) beep(brandNew.some((c) => c.priority?.startsWith('Critical')));
         if (perm === 'granted') brandNew.forEach((c) => { try { new Notification('New lift complaint — ' + c.clientName, { body: `${c.priority}: ${c.issue}` }); } catch { /* ignore */ } });
       }
     }
     prev.current = fresh.map((c) => c.id);
   }, [ids]);
   const dismiss = (id) => { const s = [...seen, id]; setSeen(s); try { localStorage.setItem('dc_seen_cmp', JSON.stringify(s.slice(-300))); } catch { /* ignore */ } };
-  if (!fresh.length) return null;
+  if (!fresh.length || pref('alertBar', true) === false) return null;
   const c = fresh[0];
   return (
     <div className={'alert-bar' + (c.priority?.startsWith('Critical') ? ' critical' : '')} role="alert">
@@ -198,7 +201,7 @@ export function UserBox({ user, compact }) {
     <div className={'userbox' + (compact ? ' compact' : '')}>
       <div className="avatar">{(user.name || user.email || '?').slice(0, 1).toUpperCase()}</div>
       <div className="ub-text"><b>{user.name || user.email}</b><span>{roleLabel(user)} · <VersionTag /></span></div>
-      <div className="row gap ub-btns"><LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>Sign out</button></div>
+      <div className="row gap ub-btns">{isOfficeU(user) && <button className="btn ghost sm" onClick={() => go('me')}>My settings</button>}<LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>Sign out</button></div>
       {!compact && <InstallButton className="btn ghost sm ub-install" />}
       {!compact && <TextSizeSwitch label="Text size" />}
     </div>

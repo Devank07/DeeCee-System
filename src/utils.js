@@ -1,3 +1,4 @@
+import { withSign } from './prefs';
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -107,7 +108,7 @@ export const cleanPhone = (p) => {
   const d = first.replace(/^0+/, '');
   return d.length === 10 ? '91' + d : d;
 };
-export const waLink = (phone, text) => `https://wa.me/${cleanPhone(phone)}?text=${encodeURIComponent(text)}`;
+export const waLink = (phone, text) => `https://wa.me/${cleanPhone(phone)}?text=${encodeURIComponent(withSign(text))}`;
 export const mapsLink = (addr) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr || '')}`;
 
 export const sum = (arr, f) => arr.reduce((s, x) => s + num(typeof f === 'function' ? f(x) : x[f]), 0);

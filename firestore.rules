@@ -46,6 +46,8 @@ service cloud.firestore {
       // Admin can edit anyone, but cannot remove their own admin role or disable themselves
       allow update: if isAdmin() && !(uid == request.auth.uid
         && (!request.resource.data.get('roles', [request.resource.data.role]).hasAny(['admin']) || request.resource.data.active == false));
+      // everyone may change their own settings (text size, start page, WhatsApp sign-off…) and nothing else
+      allow update: if active() && request.auth.uid == uid && onlyChanges(['prefs']);
       // Admin may delete any login except their own
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
@@ -80,7 +82,9 @@ service cloud.firestore {
       allow create: if hasRole(['accounts']);
       // Installation & service managers may only move people between teams
       allow update: if hasRole(['accounts'])
-        || (hasRole(['projects', 'service']) && onlyChanges(['teamId', 'updatedAt', 'updatedBy']));
+        || (hasRole(['projects', 'service']) && onlyChanges(['teamId', 'updatedAt', 'updatedBy']))
+        // each person may correct their own mobile number and quotation sign-off
+        || (active() && profile().get('staffId', '') == staffId && onlyChanges(['phone', 'quoteSignature', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin();
     }
     match /teams/{id} { allow read: if isStaff(); allow write: if hasRole(['projects', 'service', 'accounts']); }

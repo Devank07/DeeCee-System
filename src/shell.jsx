@@ -226,7 +226,7 @@ export function OfficeBoot({ user }) {
   const staff = useDoc('staff', user.staffId || null);
   const names = officesOf(company).map((o) => o.name);
   useEffect(() => { setOfficeList(names); }, [names.join('|')]);
-  useEffect(() => { if (names.length) initOfficeView(user.id, staff?.office, isAdminU(user)); }, [names.join('|'), staff?.office, user.id]);
+  useEffect(() => { if (names.length) initOfficeView(user.id, staff?.office, isAdminU(user), user.prefs?.officeView); }, [names.join('|'), staff?.office, user.id]);
   return null;
 }
 function OfficeSwitch() {

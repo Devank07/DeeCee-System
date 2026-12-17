@@ -2,6 +2,19 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.26.0', date: '2026-12-17', title: 'My settings — each person’s own settings',
+    items: [
+      'New My settings page (button under your name, and in the menu) for every office login. Settings are saved on the login, so they follow you to every phone and computer',
+      'Text size (normal / large / extra large) now follows your login too',
+      'Choose which page opens after signing in (e.g. Enquiries for Sales, Billing for Accounts)',
+      'Choose which office’s lists open first (Agra / Jaipur / all)',
+      'WhatsApp sign-off: a line like “Regards, Rahul — Dee Cee Elevators” added at the end of every WhatsApp message you send from the system',
+      'Correct your own mobile number, and (Sales) your quotation sign-off — no need to ask Accounts',
+      'Service & Admin: turn the new-complaint banner and its sound on or off for yourself, and turn on desktop alerts',
+      'Change your own password',
+    ],
+  },
+  {
     version: '2.25.4', date: '2026-12-17', title: 'Client scope: removed lines gone everywhere',
     items: [
       '“Landing swing doors and frame (all opening)” and “Welding machine (if required)” are now removed from every quotation — old quotations, revisions and presets too, on screen and when printed or sent',

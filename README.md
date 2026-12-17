@@ -44,6 +44,9 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 
 **Accessibility**: *Text size* (Normal / Large / Extra large) under your name in the menu, or the **AA** button in the technician app and client portal — remembered per device. Works with the keyboard (Tab, Enter on list rows, Escape closes the top window) and screen readers; text colours meet the standard contrast level. A technician's phone cannot load another team's site even if they know the link.
 
+## My settings
+Every office login has **My settings** (button under your name, or Settings → My settings in the menu). Saved on the login, so they follow the person to any device: text size, page to open after signing in, office shown first, a **WhatsApp sign-off** added to every WhatsApp message they send from the system, their own mobile number and (Sales) quotation sign-off, complaint banner / sound (Service, Admin), desktop alerts, and **change password**.
+
 ## Lift presets
 Ready lift set-ups for quotations. In the quotation form, step **Lift & shaft**, tap a preset under *Start from a preset*: make, type, drive, persons, speed, machine, pit/overhead, car and door sizes, door, finishes, LOP/COP, features, scope and terms fill in (plus price lines and GST if the preset was saved with them). Floors, stops, travel, shaft size and site details are never changed. *Save this as a preset* saves the lift on screen (same name = replace). **Enquiries → Lift presets** lists them; Sales / Admin rename or delete.
 

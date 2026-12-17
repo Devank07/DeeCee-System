@@ -104,6 +104,7 @@ function demoBackend() {
       try { localStorage.setItem(UKEY, sessionUid); } catch { /* ignore */ }
       emitAuth();
     },
+    async changePassword() { /* demo: nothing to change */ },
     async logout() { sessionUid = null; try { localStorage.removeItem(UKEY); } catch { /* ignore */ } emitAuth(); },
     async createAccount({ email, password, ...profile }) {
       if (Object.values(mem.users || {}).some((u) => u.email?.toLowerCase() === email.toLowerCase())) throw new Error('Email already in use');
@@ -201,6 +202,14 @@ async function firebaseBackend() {
     },
     async login(email, password) { await fa.signInWithEmailAndPassword(auth, email.trim(), password); },
     async logout() { await fa.signOut(auth); },
+    // the signed-in person changes their own password (Firebase asks for the current one first)
+    async changePassword(current, next) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('Please sign in again');
+      try { await fa.reauthenticateWithCredential(u, fa.EmailAuthProvider.credential(u.email, current)); }
+      catch { throw new Error('Current password is not correct'); }
+      await fa.updatePassword(u, next);
+    },
     async resetPassword(email) { await fa.sendPasswordResetEmail(auth, email.trim()); },
     // Creates a login for staff/client without signing the admin out (uses a secondary Firebase app)
     async createAccount({ email, password, ...profile }) {

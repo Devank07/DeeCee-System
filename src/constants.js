@@ -21,7 +21,7 @@ export const NAV_GROUPS = [
   { key: 'projects', label: 'Projects & site' },
   { key: 'money', label: 'Money' },
   { key: 'team', label: 'Team' },
-  { key: 'admin', label: 'Admin' },
+  { key: 'admin', label: 'Settings' },
 ];
 export const NAV = [
   { key: 'dashboard', label: 'My day', roles: OFFICE_ROLES, group: 'home' },
@@ -40,6 +40,7 @@ export const NAV = [
   { key: 'calendar', label: 'Calendar', roles: ['admin', 'projects', 'service', 'sales', 'accounts', 'drawing', 'stores'], group: 'team' },
   { key: 'audit', label: 'Audit Log', roles: ['admin'], group: 'admin' },
   { key: 'settings', label: 'Settings & Users', roles: ['admin'], group: 'admin' },
+  { key: 'me', label: 'My settings', roles: OFFICE_ROLES, group: 'admin' },
 ];
 
 export const PROJECT_STATUSES = ['Enquiry', 'Order', 'On Hold', 'Completed', 'Lost', 'Cancelled'];

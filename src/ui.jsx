@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { withSign } from './prefs';
 import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
 import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
@@ -800,7 +801,7 @@ const isPhoneDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent
 // Phones: wa.me opens the WhatsApp app straight on the chat. Computers: WhatsApp Web opens the chat directly (wa.me shows WhatsApp's own landing page there).
 const waUrl = (phone, text, app) => {
   const n = waNumber(phone) || '';
-  const t = encodeURIComponent(text || '');
+  const t = encodeURIComponent(withSign(text || ''));
   if (app) return `whatsapp://send?phone=${n}&text=${t}`;
   return isPhoneDevice() ? `https://wa.me/${n}?text=${t}` : `https://web.whatsapp.com/send?phone=${n}&text=${t}`;
 };
