@@ -68,6 +68,11 @@ export const OUR_SCOPE = [
   'Installation, testing, and commissioning',
   'Final handover after successful operation',
 ];
+// lines taken out of the client scope for good — hidden on every quotation, old ones and presets included
+export const REMOVED_SCOPE = ['LANDING SWING DOORS AND FRAME (ALL OPENING)', 'WELDING MACHINE (IF REQUIRED)'];
+const norm = (t) => String(t || '').trim().toUpperCase().replace(/\s+/g, ' ');
+export const isRemovedScope = (t) => REMOVED_SCOPE.includes(norm(t));
+export const cleanScope = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !isRemovedScope(k)));
 export const CLIENT_SCOPE = [
   'WHITE / DARK WASH IN SHAFT AND MACHINE ROOM',
   '3PHASE POWER CONNECTION IN MACHINE ROOM WITH 4POLE MCB SWITCH',

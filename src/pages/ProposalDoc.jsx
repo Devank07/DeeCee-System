@@ -1,4 +1,5 @@
 import { orderGstOf, orderValueEx } from '../workflow';
+import { cleanScope } from '../proposal';
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
 import { num, inr, titled, pct } from '../utils';
@@ -82,7 +83,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const prev = Number(q.rev) > 0 ? prevList.slice(-1)[0]?.refNo : null;
   const fileName = `${up(cName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
   const features = included(KEY_FEATURES, x.features);
-  const clientScope = included(CLIENT_SCOPE, x.clientScope);
+  const clientScope = included(CLIENT_SCOPE, cleanScope(x.clientScope));
   const T = 4;
   const row = (label, value) => (value ? <tr><th>{label}</th><td>{value}</td></tr> : null);
   const sheet = (n, body) => <Sheet company={company} page={n} total={T} refNo={refNo}>{body}</Sheet>;

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { cleanScope } from '../proposal';
 import { addDoc, updateDoc, deleteDoc, me } from '../data';
 import { useCol, Modal, Field, act, Badge, Note } from '../ui';
 import { inr, calcTotals } from '../utils';
@@ -12,7 +13,7 @@ import { hasAny } from '../roles';
 // these belong to one site / one client, so a preset never carries or overwrites them
 const SITE_KEYS = ['floors', 'stops', 'openingsN', 'travel', 'shaftW', 'shaftD', 'architect', 'architectTitle', 'siteSupervisor', 'siteVisit',
   'buildingType', 'officeName', 'officeAddress', 'cityCode', 'stopsAuto', 'openingsAuto', 'travelAuto', 'stateAuto'];
-export const presetOf = (x) => Object.fromEntries(Object.entries(x || {}).filter(([k]) => !SITE_KEYS.includes(k) && !k.startsWith('_')));
+export const presetOf = (x) => { const o = Object.fromEntries(Object.entries(x || {}).filter(([k]) => !SITE_KEYS.includes(k) && !k.startsWith('_'))); if (o.clientScope) o.clientScope = cleanScope(o.clientScope); return o; };
 const KIND = { PASSENGER: 'Passenger', HOME: 'Home', 'HOSPITAL / STRETCHER': 'Stretcher', GOODS: 'Goods', CAR: 'Car', DUMBWAITER: 'Dumbwaiter', CAPSULE: 'Capsule' };
 export const presetLine = (x = {}) => [KIND[x.liftKind] || x.liftKind, x.drive, x.persons ? `${x.persons} persons` : '', x.speed ? `${x.speed} m/s` : '',
   (x.door || '').replace(/^Automatic /, '').split('—')[0].trim(), x.color].filter(Boolean).join(' · ');

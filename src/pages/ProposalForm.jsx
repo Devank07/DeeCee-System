@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { cleanScope } from '../proposal';
 import { currentOfficeView } from '../office';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, nextSerial, postActivity, me, queryOnce, getOne, setQuiet } from '../data';
@@ -448,7 +449,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
       </tbody></table>
       <button className="btn ghost sm" onClick={() => setX('payTerms', [...(f.x.payTerms || []), { percent: 0, label: '' }])}>+ Add payment stage</button>
       <h4 className="section-title">Client scope — untick anything DeeCee will do instead (it won't be printed)</h4>
-      <Checks list={CLIENT_SCOPE} value={f.x.clientScope} onChange={(v) => setX('clientScope', v)} />
+      <Checks list={CLIENT_SCOPE} value={cleanScope(f.x.clientScope)} onChange={(v) => setX('clientScope', cleanScope(v))} />
       <div className="form-grid">
         <Field label="Warranty & maintenance (one per line)"><textarea rows={2} placeholder="Each warranty point on its own line" value={(f.x.warranty || []).join('\n')} onChange={(e) => setX('warranty', e.target.value.split('\n'))} /></Field>
         <Field label="Our scope (one per line)"><textarea rows={3} placeholder="What DeeCee will do, one point per line" value={(f.x.ourScope || []).join('\n')} onChange={(e) => setX('ourScope', e.target.value.split('\n'))} /></Field>

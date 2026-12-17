@@ -2,6 +2,12 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.25.4', date: '2026-12-17', title: 'Client scope: removed lines gone everywhere',
+    items: [
+      '“Landing swing doors and frame (all opening)” and “Welding machine (if required)” are now removed from every quotation — old quotations, revisions and presets too, on screen and when printed or sent',
+    ],
+  },
+  {
     version: '2.25.3', date: '2026-12-16', title: 'Printing with large text',
     items: [
       'Printing a quotation (or any document) with Large / Extra large text switched on made the pages bigger than A4 — a 4-page quotation printed as 7–8 pages with blank pages and shifted content. Printing now always uses the normal size',
