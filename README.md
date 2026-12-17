@@ -45,7 +45,14 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 **Accessibility**: *Text size* (Normal / Large / Extra large) under your name in the menu, or the **AA** button in the technician app and client portal — remembered per device. Works with the keyboard (Tab, Enter on list rows, Escape closes the top window) and screen readers; text colours meet the standard contrast level. A technician's phone cannot load another team's site even if they know the link.
 
 ## My settings
-Every office login has **My settings** (button under your name, or Settings → My settings in the menu). Saved on the login, so they follow the person to any device: text size, page to open after signing in, office shown first, a **WhatsApp sign-off** added to every WhatsApp message they send from the system, their own mobile number and (Sales) quotation sign-off, complaint banner / sound (Service, Admin), desktop alerts, and **change password**.
+Every office login has **My settings** (button under your name, or Settings → My settings). Saved on the login, so it follows the person to any device:
+- **My details**: name, mobile, email, address, emergency contact, profile photo (shown to clients in the portal), quotation sign-off (Sales). **Change** next to *Signs in with* moves the login to a new email or mobile number (password needed; access, tickets and diary move with it; signed out to sign in again).
+- **Screen**: text size, page to open after signing in, office shown first.
+- **My day**: sections to show, *Remind me* alert time, which tab Orders opens on.
+- **WhatsApp**: sign-off line, and own wording for quotation / follow-up / payment-reminder messages ({client} {ref} {amount} {lift} {invoice} {due} {me} {company}).
+- **Complaint alerts** (Service, Admin), **password** change (and reset link for email logins), **Signed in on** with *Sign out of all other devices*.
+
+**Admin, per person** (Settings → Logins & access → open a login → *Limits*): lock to one office; highest discount % on quotations; *cannot change prices* (rates come from presets / standard lines). These limits work on screen.
 
 ## Lift presets
 Ready lift set-ups for quotations. In the quotation form, step **Lift & shaft**, tap a preset under *Start from a preset*: make, type, drive, persons, speed, machine, pit/overhead, car and door sizes, door, finishes, LOP/COP, features, scope and terms fill in (plus price lines and GST if the preset was saved with them). Floors, stops, travel, shaft size and site details are never changed. *Save this as a preset* saves the lift on screen (same name = replace). **Enquiries → Lift presets** lists them; Sales / Admin rename or delete.

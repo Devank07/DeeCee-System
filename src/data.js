@@ -105,6 +105,15 @@ function demoBackend() {
       emitAuth();
     },
     async changePassword() { /* demo: nothing to change */ },
+    async moveOwnLogin(newId) {
+      if (Object.values(mem.users || {}).some((u) => u.email?.toLowerCase() === newId.toLowerCase())) throw new Error('That email / mobile already has a login');
+      const old = mem.users[sessionUid];
+      const id = makeId();
+      mem.users[id] = { ...old, email: newId, active: true, movedFrom: sessionUid, createdAt: Date.now() };
+      persist('users');
+      return id;
+    },
+    async finishOwnMove(nid) { mem.users[sessionUid] = { ...mem.users[sessionUid], active: false, movedTo: nid }; persist('users'); },
     async logout() { sessionUid = null; try { localStorage.removeItem(UKEY); } catch { /* ignore */ } emitAuth(); },
     async createAccount({ email, password, ...profile }) {
       if (Object.values(mem.users || {}).some((u) => u.email?.toLowerCase() === email.toLowerCase())) throw new Error('Email already in use');
@@ -202,6 +211,30 @@ async function firebaseBackend() {
     },
     async login(email, password) { await fa.signInWithEmailAndPassword(auth, email.trim(), password); },
     async logout() { await fa.signOut(auth); },
+    // the signed-in person moves their own login to a new email or mobile number (keeps their password)
+    async moveOwnLogin(newId, password) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('Please sign in again');
+      try { await fa.reauthenticateWithCredential(u, fa.EmailAuthProvider.credential(u.email, password)); }
+      catch { throw new Error('Password is not correct'); }
+      const meRef = fs.doc(db, 'users', u.uid);
+      const snap = await fs.getDoc(meRef);
+      const { createdAt, updatedAt, updatedBy, movedTo, moveTo, devices, signOutBefore, ...profile } = snap.data() || {};
+      await fs.setDoc(meRef, { moveTo: newId }, { merge: true }); // the new login may only copy this one while this is set
+      const sec = initializeApp(firebaseConfig, 'move-' + Date.now());
+      let nid;
+      try {
+        const sAuth = fa.getAuth(sec);
+        const cred = await fa.createUserWithEmailAndPassword(sAuth, newId, password).catch((e) => {
+          throw new Error(e.code === 'auth/email-already-in-use' ? 'That email / mobile already has a login' : e.code === 'auth/invalid-email' ? 'That email address is not valid' : e.message);
+        });
+        nid = cred.user.uid;
+        await fs.setDoc(fs.doc(fs.getFirestore(sec), 'users', nid), clean({ ...profile, email: newId, active: true, movedFrom: u.uid, createdAt: Date.now() }));
+        await fa.signOut(sAuth);
+      } finally { deleteApp(sec).catch(() => {}); }
+      return nid;
+    },
+    async finishOwnMove(nid) { await fs.updateDoc(fs.doc(db, 'users', auth.currentUser.uid), { active: false, movedTo: nid, updatedAt: Date.now() }); },
     // the signed-in person changes their own password (Firebase asks for the current one first)
     async changePassword(current, next) {
       const u = auth.currentUser;

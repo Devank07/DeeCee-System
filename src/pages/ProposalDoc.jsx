@@ -1,4 +1,5 @@
 import { orderGstOf, orderValueEx } from '../workflow';
+import { waText } from '../prefs';
 import { cleanScope } from '../proposal';
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
@@ -90,7 +91,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
 
   return (
     <PrintFrame title={'Quotation ' + refNo} fileName={fileName} onClose={onClose}
-      whatsapp={{ phone: p.contactPhone, text: `Dear ${p.contactPerson || cName}, thank you for your enquiry. Please find attached our proposal ${refNo} for ${p.title || 'the elevator'}${subtotal ? ` — ${money(subtotal)} + GST` : ''}. Happy to answer any questions. — ${sales?.name || p.salesName || company.letterName || 'Dee Cee Elevators'}${sales?.phone ? ', ' + sales.phone : ''}` }}>
+      whatsapp={{ phone: p.contactPhone, text: waText('quote', { client: p.contactPerson || cName, ref: refNo, lift: p.title || 'the elevator', amount: subtotal ? money(subtotal) + ' + GST' : '', me: sales?.name || p.salesName || '', company: company.letterName || 'Dee Cee Elevators' }, `Dear ${p.contactPerson || cName}, thank you for your enquiry. Please find attached our proposal ${refNo} for ${p.title || 'the elevator'}${subtotal ? ` — ${money(subtotal)} + GST` : ''}. Happy to answer any questions. — ${sales?.name || p.salesName || company.letterName || 'Dee Cee Elevators'}${sales?.phone ? ', ' + sales.phone : ''}`) }}>
       <div className="sheets">
         {/* PAGE 1 — covering letter */}
         {sheet(1, <>

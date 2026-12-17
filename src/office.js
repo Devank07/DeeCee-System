@@ -16,7 +16,9 @@ export function setOfficeList(names) {
   emit();
 }
 // starting view for this login: what they chose last time, else their own office (owner: all)
-export function initOfficeView(uid, own, admin, preferred) {
+export function initOfficeView(uid, own, admin, preferred, lock) {
+  state.lock = lock && state.names.includes(lock) ? lock : null;
+  if (state.lock) { state.uid = uid; if (state.view !== state.lock) { state.view = state.lock; emit(); } return; }
   let saved = null; try { saved = localStorage.getItem(key(uid)); } catch { /* ignore */ }
   if (!saved && preferred) saved = preferred; // chosen in My settings on another device
   const v = saved && (saved === 'all' || state.names.includes(saved)) ? saved : !admin && own && state.names.includes(own) ? own : 'all';
@@ -24,6 +26,7 @@ export function initOfficeView(uid, own, admin, preferred) {
   state.uid = uid;
 }
 export function setOfficeView(v) {
+  if (state.lock) return; // this person is limited to one office
   state.view = v;
   try { localStorage.setItem(key(state.uid), v); } catch { /* ignore */ }
   emit();
@@ -32,7 +35,7 @@ const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
 const snap = () => state.view + '|' + state.names.join(',');
 export function useOfficeView() {
   useSyncExternalStore(subscribe, snap);
-  return { view: state.view, names: state.names, first: state.first, multi: state.names.length > 1 };
+  return { view: state.view, names: state.names, first: state.first, multi: state.names.length > 1, locked: !!state.lock };
 }
 export const officeOf = (r) => (r && r.office) || state.first;
 export const inOfficeView = (r) => state.view === 'all' || state.names.length < 2 || officeOf(r) === state.view;

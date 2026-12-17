@@ -36,3 +36,15 @@ export function withSign(text) {
   if (!s || !t || t.trimEnd().endsWith(s)) return t;
   return t.trimEnd() + '\n\n' + s;
 }
+
+/* Each person's own wording for WhatsApp messages. {client} {ref} {amount} {lift} {invoice} {due} {me} {company} are filled in. */
+export const WA_TEMPLATES = [
+  { k: 'quote', label: 'Sending a quotation', vars: '{client} {ref} {lift} {amount} {me} {company}' },
+  { k: 'followup', label: 'Quotation follow-up', vars: '{client} {ref} {lift} {me} {company}' },
+  { k: 'payment', label: 'Payment reminder', vars: '{client} {invoice} {amount} {due} {me} {company}' },
+];
+export function waText(kind, vars, fallback) {
+  const tpl = String(prefs.waTpl?.[kind] || '').trim();
+  if (!tpl) return fallback;
+  return tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''));
+}

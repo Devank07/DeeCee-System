@@ -242,7 +242,7 @@ function Contact({ role, c, msg }) {
   const initials = (c.name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <div className="contact">
-      <span className="avatar">{initials}</span>
+      <span className="avatar">{c.photo ? <img src={c.photo} alt="" /> : initials}</span>
       <div className="grow"><div className="muted small">{role}</div><b>{c.name || '—'}</b>{c.designation && <div className="muted small">{c.designation}</div>}</div>
       {c.phone && <a className="icon-act" href={'tel:' + c.phone} aria-label={'Call ' + c.name}><Ico n="phone" size={18} /></a>}
       {c.phone && <a className="icon-act wa" href={waLink(c.phone, msg)} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + c.name}><WaIcon /></a>}

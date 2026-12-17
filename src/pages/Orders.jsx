@@ -1,4 +1,5 @@
 import { TaskForm, autoTicket } from './Team';
+import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
 import { ChangeOrders, OrderCosts } from './OrderMoney';
@@ -98,7 +99,7 @@ function OrderList({ user }) {
   const inPeriod = periodTest(period, range.from, range.to);
   const projects = projects0.filter(inPeriod);
   const mine = projects.filter((p) => p.status === 'Order' && openTasks(p, rolesOf(user)).length);
-  const [tab, setTab] = useState(isAdminU(user) ? 'Active' : 'mine');
+  const [tab, setTab] = useState(() => pref('ordersTab') || (isAdminU(user) ? 'Active' : 'mine'));
   const groups = {
     mine: mine,
     Active: projects.filter((p) => p.status === 'Order'),
@@ -471,7 +472,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
       )}
       {!p.orderConfirmedAt && p.status === 'Enquiry' && sales && (
         <div className="row gap mt wrap">
-          {p.contactPhone && qTotal > 0 && <a className="btn ghost sm" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, `Dear ${p.contactPerson || p.clientName}, thank you for your enquiry. Our proposal ${p.quote?.refNo || p.quoteNo} for ${p.title} is ready. I am sharing the PDF with you. — Dee Cee Elevators`)}>Send on WhatsApp</a>}
+          {p.contactPhone && qTotal > 0 && <a className="btn ghost sm" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, waText('quote', { client: p.contactPerson || p.clientName, ref: p.quote?.refNo || p.quoteNo, lift: p.title, amount: inr(qTotal), me: me()?.name || '', company: 'Dee Cee Elevators' }, `Dear ${p.contactPerson || p.clientName}, thank you for your enquiry. Our proposal ${p.quote?.refNo || p.quoteNo} for ${p.title} is ready. I am sharing the PDF with you. — Dee Cee Elevators`))}>Send on WhatsApp</a>}
           <button className="btn sm" disabled={qTotal <= 0} title={qTotal <= 0 ? 'Enter the price first' : ''} onClick={() => setModal({ t: 'confirm' })}>Order confirmed →</button>
         </div>
       )}

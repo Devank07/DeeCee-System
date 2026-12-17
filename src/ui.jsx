@@ -60,8 +60,8 @@ export const dropLiveCache = () => {
 };
 /* Agra / Jaipur tabs on a list page — the same choice as the office switch at the top */
 export function OfficeTabs({ rows }) {
-  const { view, names, multi } = useOfficeView();
-  if (!multi) return null;
+  const { view, names, multi, locked } = useOfficeView();
+  if (!multi || locked) return null;
   const n = (name) => rows.filter((r) => (r.office || names[0]) === name).length;
   return (
     <div className="office-tabs">
@@ -353,7 +353,7 @@ export function GstAmount({ taxable, gst, onRate }) {
     onFocus={() => setTyping(String(Math.round(gst || 0)))} onBlur={() => setTyping(null)}
     onChange={(e) => { setTyping(e.target.value); const a = Number(e.target.value); if (taxable > 0 && a >= 0) onRate(String(+((a / taxable) * 100).toFixed(6))); }} />;
 }
-export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscount, catalog, hsn = true, defaultHsn = '' }) {
+export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscount, catalog, hsn = true, defaultHsn = '', lockRates = false }) {
   const upd = (i, k, v) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
   const t = calcTotals(items, gstRate, discount);
   return (
@@ -373,7 +373,7 @@ export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscoun
                 </td>
                 {hsn && <td data-l="HSN/SAC"><input value={it.hsn || ''} onChange={(e) => upd(i, 'hsn', e.target.value)} placeholder="HSN / SAC code" /></td>}
                 <td data-l="Qty"><input type="number" inputMode="decimal" className="r" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
-                <td data-l="Rate (₹)"><input type="number" inputMode="decimal" className={'r' + (!num(it.rate) ? ' need' : '')} value={it.rate} onChange={(e) => upd(i, 'rate', e.target.value)} /></td>
+                <td data-l="Rate (₹)"><input type="number" inputMode="decimal" className={'r' + (!num(it.rate) && !lockRates ? ' need' : '')} value={it.rate} readOnly={lockRates} title={lockRates ? 'Prices are set by the owner' : undefined} onChange={(e) => upd(i, 'rate', e.target.value)} /></td>
                 <td className="r li-amt" data-l="Amount">{inr(num(it.qty) * num(it.rate))}</td>
                 <td className="li-x"><button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Remove line">✕</button></td>
               </tr>

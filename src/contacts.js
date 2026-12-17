@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useCol } from './ui';
 import { setQuiet } from './data';
 
-const card = (s, extra = {}) => (s ? { name: s.name || '', phone: s.phone || '', email: s.email || '', designation: s.designation || '', ...extra } : null);
+const card = (s, extra = {}) => (s ? { name: s.name || '', phone: s.phone || '', email: s.email || '', designation: s.designation || '', photo: s.photo || '', ...extra } : null);
 
 export function computeContacts(p, staffById, teamsById) {
   const s = staffById[p.salesBy];

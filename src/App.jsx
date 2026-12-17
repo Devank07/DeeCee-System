@@ -9,7 +9,8 @@ import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor, OfficeBoot } fr
 import { NavIcon, Icon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
 import React, { useEffect, useRef, useState } from 'react';
-import { initBackend, backend, DEMO, setMe, getOne } from './data';
+import { initBackend, backend, DEMO, setMe, getOne, setQuiet } from './data';
+import { DeviceWatch } from './devices';
 import { NAV, ROLES, OFFICE_ROLES } from './constants';
 import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl, dropLiveCache } from './ui';
 import { openTasks } from './workflow';
@@ -99,6 +100,7 @@ function Shell({ user }) {
   return (
     <MyDayProvider user={user}>
     <div className={'shell' + (tech ? ' tech-shell' : '')}>
+      <DeviceWatch user={user} save={(patch) => setQuiet('users', user.id, patch)} logout={() => { try { localStorage.removeItem('dc_signed_in_' + user.id); } catch { /* ignore */ } backend().logout(); }} />
       <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()}>Skip to content</button>
       {!tech && (
         <aside className={'sidebar' + (menu ? ' open' : '')}>
@@ -199,7 +201,7 @@ function DrawerUser({ user, onClose }) {
 export function UserBox({ user, compact }) {
   return (
     <div className={'userbox' + (compact ? ' compact' : '')}>
-      <div className="avatar">{(user.name || user.email || '?').slice(0, 1).toUpperCase()}</div>
+      <div className="avatar">{user.photo ? <img src={user.photo} alt="" /> : (user.name || user.email || '?').slice(0, 1).toUpperCase()}</div>
       <div className="ub-text"><b>{user.name || user.email}</b><span>{roleLabel(user)} · <VersionTag /></span></div>
       <div className="row gap ub-btns">{isOfficeU(user) && <button className="btn ghost sm" onClick={() => go('me')}>My settings</button>}<LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>Sign out</button></div>
       {!compact && <InstallButton className="btn ghost sm ub-install" />}

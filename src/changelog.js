@@ -2,6 +2,21 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.27.0', date: '2026-12-17', title: 'More in My settings',
+    items: [
+      'Change your own name, mobile, email, address and emergency contact (login and staff record together). Old quotations and history keep the name they were made with',
+      'Profile photo — shown on your avatar and to clients in their portal under “Your Dee Cee team”',
+      'Change how you sign in: move your login to a new email or mobile number yourself, with your password. Your access, tickets and diary come with you',
+      'My day: untick sections you don’t need (e.g. Money, Material)',
+      '“Remind me” alert time: 10 minutes to 2 hours before',
+      'Your own WhatsApp wording for sending a quotation, follow-ups and payment reminders, with {client}, {ref}, {amount} and more filled in',
+      'Choose which tab the Orders list opens on',
+      'Signed in on: see every phone and computer where you are signed in, and “Sign out of all other devices”',
+      'Email logins can send themselves a password reset link',
+      'Admin, per person (Settings → Logins & access): lock someone to one office, set the highest discount % a salesperson may give, and stop someone changing prices (they use presets and standard price lines)',
+    ],
+  },
+  {
     version: '2.26.0', date: '2026-12-17', title: 'My settings — each person’s own settings',
     items: [
       'New My settings page (button under your name, and in the menu) for every office login. Settings are saved on the login, so they follow you to every phone and computer',

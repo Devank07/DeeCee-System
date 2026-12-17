@@ -35,6 +35,16 @@ service cloud.firestore {
     }
 
     // ---- Logins ----
+    function oldLogin(d) { return get(/databases/$(database)/documents/users/$(d.movedFrom)).data; }
+    function newLoginMatches(d) {
+      return d.movedFrom is string && exists(/databases/$(database)/documents/users/$(d.movedFrom))
+        && oldLogin(d).get('moveTo', '') == request.auth.token.email && d.email == request.auth.token.email
+        && oldLogin(d).get('active', true) != false
+        && d.get('role', '') == oldLogin(d).get('role', '') && d.get('roles', []) == oldLogin(d).get('roles', [])
+        && d.get('staffId', '') == oldLogin(d).get('staffId', '') && d.get('clientId', '') == oldLogin(d).get('clientId', '')
+        && d.get('limits', {}) == oldLogin(d).get('limits', {}) && d.get('officeLock', '') == oldLogin(d).get('officeLock', '')
+        && d.get('active', true) == true;
+    }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if isAdmin()
@@ -42,12 +52,21 @@ service cloud.firestore {
         || (hasRole(['sales', 'accounts', 'service']) && request.resource.data.role == 'client'
             && request.resource.data.get('roles', ['client']) == ['client'] && request.resource.data.clientId is string)
         || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'admin'
-            && !setupDone() && existsAfter(/databases/$(database)/documents/meta/setup));
+            && !setupDone() && existsAfter(/databases/$(database)/documents/meta/setup))
+        // a person moving their own login to a new mobile number: the new login copies the old one exactly
+        || (signedIn() && request.auth.uid == uid && newLoginMatches(request.resource.data));
       // Admin can edit anyone, but cannot remove their own admin role or disable themselves
       allow update: if isAdmin() && !(uid == request.auth.uid
         && (!request.resource.data.get('roles', [request.resource.data.role]).hasAny(['admin']) || request.resource.data.active == false));
-      // everyone may change their own settings (text size, start page, WhatsApp sign-off…) and nothing else
-      allow update: if active() && request.auth.uid == uid && onlyChanges(['prefs']);
+      // everyone may change their own settings, name, photo and devices list — never their roles or access
+      allow update: if active() && request.auth.uid == uid && (
+        onlyChanges(['prefs', 'name', 'photo', 'devices', 'signOutBefore', 'moveTo', 'updatedAt', 'updatedBy'])
+        // after confirming a new login email by the link Firebase sends, the copy on file is brought up to date
+        || (onlyChanges(['email', 'updatedAt']) && request.resource.data.email == request.auth.token.email)
+        // moving to a new mobile login: the old login switches itself off once the new one exists and points back here
+        || (onlyChanges(['active', 'movedTo', 'updatedAt']) && request.resource.data.active == false
+            && exists(/databases/$(database)/documents/users/$(request.resource.data.movedTo))
+            && get(/databases/$(database)/documents/users/$(request.resource.data.movedTo)).data.movedFrom == uid));
       // Admin may delete any login except their own
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
@@ -84,7 +103,7 @@ service cloud.firestore {
       allow update: if hasRole(['accounts'])
         || (hasRole(['projects', 'service']) && onlyChanges(['teamId', 'updatedAt', 'updatedBy']))
         // each person may correct their own mobile number and quotation sign-off
-        || (active() && profile().get('staffId', '') == staffId && onlyChanges(['phone', 'quoteSignature', 'updatedAt', 'updatedBy']));
+        || (active() && profile().get('staffId', '') == staffId && onlyChanges(['phone', 'quoteSignature', 'name', 'photo', 'email', 'address', 'emergencyContact', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin();
     }
     match /teams/{id} { allow read: if isStaff(); allow write: if hasRole(['projects', 'service', 'accounts']); }

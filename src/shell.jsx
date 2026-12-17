@@ -1,5 +1,6 @@
 // The frame around every office page: grouped side menu, top bar (search, + New, notifications)
 // and "My day" — the one list of things waiting for this person, shared by the bell and the home page.
+import { getPrefs, onPrefs } from './prefs';
 import { setOfficeList, initOfficeView, setOfficeView, useOfficeView } from './office';
 import { officesOf } from './proposal';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -112,7 +113,11 @@ export function useMyDayData(user, company) {
 const MyDayCtx = createContext([]);
 export const MyDayProvider = ({ user, children }) => {
   const company = useSettings();
-  const items = useMyDayData(user, company);
+  const all = useMyDayData(user, company);
+  // sections the person switched off in My settings
+  const [hide, setHide] = useState(() => getPrefs().mydayHide || []);
+  useEffect(() => onPrefs((p) => setHide(p.mydayHide || [])), []);
+  const items = useMemo(() => (hide.length ? all.filter((i) => !hide.includes(i.area)) : all), [all, hide.join('|')]);
   return <MyDayCtx.Provider value={items}>{children}</MyDayCtx.Provider>;
 };
 export const useMyDay = () => useContext(MyDayCtx);
@@ -226,12 +231,13 @@ export function OfficeBoot({ user }) {
   const staff = useDoc('staff', user.staffId || null);
   const names = officesOf(company).map((o) => o.name);
   useEffect(() => { setOfficeList(names); }, [names.join('|')]);
-  useEffect(() => { if (names.length) initOfficeView(user.id, staff?.office, isAdminU(user), user.prefs?.officeView); }, [names.join('|'), staff?.office, user.id]);
+  useEffect(() => { if (names.length) initOfficeView(user.id, staff?.office, isAdminU(user), user.prefs?.officeView, user.officeLock); }, [names.join('|'), staff?.office, user.id, user.officeLock]);
   return null;
 }
 function OfficeSwitch() {
-  const { view, names, multi } = useOfficeView();
+  const { view, names, multi, locked } = useOfficeView();
   if (!multi) return null;
+  if (locked) return <span className="badge grey" title="You see this office only">{view}</span>;
   return (
     <select className={'office-switch' + (view !== 'all' ? ' on' : '')} value={view} onChange={(e) => setOfficeView(e.target.value)} aria-label="Office" title="Show the work of one office, or all">
       <option value="all">All offices</option>

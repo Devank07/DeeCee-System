@@ -198,10 +198,15 @@ function EditUser({ u, staff, clients, onClose }) {
   const client = rolesOf(u).includes('client');
   const [del, setDel] = useState(false);
   const [move, setMove] = useState(false);
+  const [officeLock, setOfficeLock] = useState(u.officeLock || '');
+  const [maxDisc, setMaxDisc] = useState(u.limits?.maxDiscount ?? '');
+  const [noPrice, setNoPrice] = useState(!!u.limits?.noPriceEdit);
+  const company = useSettings();
+  const offices = officesOf(company).map((o) => o.name);
   const save = async (patch = {}) => {
     if (!client && !roles.length) return act(async () => { throw new Error('Tick at least one access area'); });
     const r = client ? ['client'] : roles.includes('admin') ? ['admin', ...roles.filter((x) => x !== 'admin')] : roles;
-    await act(() => updateDoc('users', u.id, { name, roles: r, role: r[0], ...(client ? {} : { staffId: staffId || null }), ...patch }, u.email), 'Login updated');
+    await act(() => updateDoc('users', u.id, { name, roles: r, role: r[0], ...(client ? {} : { staffId: staffId || null, officeLock: officeLock || null, limits: { maxDiscount: maxDisc === '' ? null : Number(maxDisc), noPriceEdit: noPrice } }), ...patch }, u.email), 'Login updated');
     onClose();
   };
   return (
@@ -219,6 +224,14 @@ function EditUser({ u, staff, clients, onClose }) {
           : <Field label="Staff record"><Select options={staff.map((s) => ({ value: s.id, label: s.name }))} value={staffId} onChange={(e) => setStaffId(e.target.value)} /></Field>}
       </div>
       {!client && <><h4 className="section-title">Access</h4><RoleChecks value={roles} onChange={setRoles} lockAdmin={self} /></>}
+      {!client && !roles.includes('admin') && <>
+        <h4 className="section-title">Limits for this person</h4>
+        <div className="form-grid">
+          {offices.length > 1 && <Field label="Office" hint="Locked to one office: they only see that office's lists and cannot switch"><select value={officeLock} onChange={(e) => setOfficeLock(e.target.value)}><option value="">All offices (can switch)</option>{offices.map((o) => <option key={o} value={o}>Only {o}</option>)}</select></Field>}
+          {roles.includes('sales') && <Field label="Highest discount allowed (%)" hint="On a quotation; empty = no limit. Above this the owner must give the quotation"><input type="number" min="0" max="100" value={maxDisc} onChange={(e) => setMaxDisc(e.target.value)} placeholder="No limit" /></Field>}
+        </div>
+        {roles.includes('sales') && <label className="check"><input type="checkbox" checked={noPrice} onChange={(e) => setNoPrice(e.target.checked)} /> Cannot change prices on quotations (uses the prices from lift presets and standard price lines)</label>}
+      </>}
       {self && <p className="muted small">You can't remove your own Admin access or disable yourself.</p>}
       {u.createdAt && <p className="muted small">Created {fmtDate(u.createdAt)}</p>}
       {move && <ChangeEmail u={u} self={self} onClose={() => setMove(false)} onDone={onClose} />}

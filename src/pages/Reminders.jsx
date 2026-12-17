@@ -1,4 +1,5 @@
 // Reminders: follow-ups, invoices due, AMC renewals & bills, sites stuck, lift licences — each with a one-tap WhatsApp message.
+import { waText } from '../prefs';
 import React, { useState } from 'react';
 import { useCol, Card, Badge, act, go, useSettings, WaIcon, Modal, Field, Select, useForm, FileUpload, FileList } from '../ui';
 import { addDoc, updateDoc, nextNumber, postActivity } from '../data';
@@ -94,14 +95,14 @@ export function Reminders({ user }) {
 
   if (sales) enquiries.filter((p) => p.enquiry?.followUpDate && p.enquiry.followUpDate <= t).forEach((p) => items.push({
     id: 'fu' + p.id, tone: p.enquiry.followUpDate < t ? 'red' : 'amber', kind: 'Follow-up', text: `${p.clientName} — ${p.title || ''}`, sub: `Due ${fmtDate(p.enquiry.followUpDate)}${p.enquiry.notes ? ' · ' + p.enquiry.notes.slice(0, 60) : ''}`,
-    phone: p.contactPhone, msg: `Dear ${p.contactPerson || p.clientName}, this is ${user.name} from ${name}. Just following up on our proposal ${p.quote?.refNo || p.quoteNo || ''} for your lift. Is there anything I can clarify or help with?`, open: 'orders/' + p.id,
+    phone: p.contactPhone, msg: waText('followup', { client: p.contactPerson || p.clientName, ref: p.quote?.refNo || p.quoteNo || '', lift: p.title || 'your lift', me: user.name, company: name }, `Dear ${p.contactPerson || p.clientName}, this is ${user.name} from ${name}. Just following up on our proposal ${p.quote?.refNo || p.quoteNo || ''} for your lift. Is there anything I can clarify or help with?`), open: 'orders/' + p.id,
   }));
   if (acc) invoices.forEach((i) => {
     const bal = num(i.total) - num(i.paid);
     if (bal <= 0.5 || !i.dueDate || daysUntil(i.dueDate) > 3) return;
     const late = daysUntil(i.dueDate) < 0;
     items.push({ id: 'inv' + i.id, tone: late ? 'red' : 'amber', kind: late ? 'Overdue' : 'Payment due', text: `${i.clientName} — ${i.number} · ${inr(bal)}`, sub: late ? `${-daysUntil(i.dueDate)} days overdue` : `Due ${fmtDate(i.dueDate)}`,
-      phone: i.phone, msg: `Dear ${i.clientName}, a gentle reminder that ${inr(bal)} ${late ? 'is overdue' : 'is due on ' + fmtDate(i.dueDate)} against invoice ${i.number}. Kindly arrange the payment. Thank you — ${name}`, open: 'billing/invoices/' + i.id });
+      phone: i.phone, msg: waText('payment', { client: i.clientName, invoice: i.number, amount: inr(bal), due: fmtDate(i.dueDate), me: user.name, company: name }, `Dear ${i.clientName}, a gentle reminder that ${inr(bal)} ${late ? 'is overdue' : 'is due on ' + fmtDate(i.dueDate)} against invoice ${i.number}. Kindly arrange the payment. Thank you — ${name}`), open: 'billing/invoices/' + i.id });
   });
   if (svc) amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => {
     const c = clients.find((x) => x.id === a.clientId);

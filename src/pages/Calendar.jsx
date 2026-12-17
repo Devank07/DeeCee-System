@@ -1,4 +1,5 @@
 // Calendar: My day (one person, time order), People (week, drag to plan), Teams (week) — and the daily site diary.
+import { pref } from '../prefs';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../icons';
 import { useCol, useDoc, PageHeader, Card, Badge, Modal, Field, Select, act, go, Empty, Tabs, Note, useSettings, WaIcon } from '../ui';
@@ -92,7 +93,7 @@ function icsFile(list, name) {
     const start = m !== null ? `DTSTART:${d}T${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00` : `DTSTART;VALUE=DATE:${d}`;
     const dur = m !== null ? `DURATION:PT${Math.max(15, Math.round((x.hours || 1) * 60))}M` : 'DURATION:P1D';
     return ['BEGIN:VEVENT', `UID:${x.k}@deecee`, `DTSTAMP:${stamp}`, start, dur, `SUMMARY:${icsEsc((x.no ? x.no + ' ' : '') + x.title + (x.client ? ' — ' + x.client : ''))}`, x.address ? `LOCATION:${icsEsc(x.address)}` : '', `DESCRIPTION:${icsEsc([x.phone ? 'Phone: ' + x.phone : '', location.origin + location.pathname + '#/' + x.go].filter(Boolean).join('\n'))}`,
-      ...(m !== null ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:-PT30M', 'END:VALARM'] : []), 'END:VEVENT'].filter(Boolean).join('\r\n');
+      ...(m !== null ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:-PT' + pref('remindMins', 30) + 'M', 'END:VALARM'] : []), 'END:VEVENT'].filter(Boolean).join('\r\n');
   });
   const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dee Cee Elevators//Company OS//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');

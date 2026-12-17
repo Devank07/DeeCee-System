@@ -1,10 +1,11 @@
 import { ClientNo, Phone } from '../clientRef';
+import { waText } from '../prefs';
 import CaExport from './CaExport';
 import PaymentCheck, { usePaymentProblems } from './PaymentCheck';
 import { AmcBillsDue, amcPeriods } from './Reminders';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, act, go, Badge, Tabs, PrintDoc, useSettings, Stat, Note } from '../ui';
-import { updateDoc, getOne } from '../data';
+import { updateDoc, getOne, me } from '../data';
 import { inr, fmtDate, today, num, sum, waLink, daysUntil, addDays, pct } from '../utils';
 import { InvoiceForm, PaymentForm, DeletePayment, DeleteInvoice, RevokePayment } from './shared';
 import { hasAny, isAdminU } from '../roles';
@@ -152,7 +153,7 @@ function InvoiceView({ id, canWrite, canPay, admin, onClose }) {
   if (!inv) return null;
   const bal = num(inv.total) - num(inv.paid);
   const cancelled = inv.status === 'Cancelled';
-  const reminder = `Dear ${inv.clientName}, a gentle reminder that ${inr(bal)} is pending against invoice ${inv.number} dated ${fmtDate(inv.date)}${inv.dueDate ? ' (due ' + fmtDate(inv.dueDate) + ')' : ''}. Kindly arrange the payment. Thank you — ${company.name}`;
+  const reminder = waText('payment', { client: inv.clientName, invoice: inv.number, amount: inr(bal), due: inv.dueDate ? fmtDate(inv.dueDate) : '', me: me()?.name || '', company: company.name }, `Dear ${inv.clientName}, a gentle reminder that ${inr(bal)} is pending against invoice ${inv.number} dated ${fmtDate(inv.date)}${inv.dueDate ? ' (due ' + fmtDate(inv.dueDate) + ')' : ''}. Kindly arrange the payment. Thank you — ${company.name}`);
   return (
     <>
       <Modal title={'Invoice ' + inv.number} onClose={onClose}

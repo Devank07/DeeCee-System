@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { isAdminU } from '../roles';
 import { cleanScope } from '../proposal';
 import { currentOfficeView } from '../office';
 import { useCol, Modal, Field, Select, act, go, LineItems, useSettings, Note } from '../ui';
@@ -196,6 +197,8 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   const bx = (k) => ({ value: f.x[k] ?? '', onChange: (e) => setX(k, e.target.value) });
   const payTotal = sum(f.x.payTerms || [], (t) => num(t.percent));
   const sub = calcTotals(f.items, 0, f.discount).taxable;
+  const sub0 = calcTotals(f.items, 0, 0).taxable; // before discount
+  const limits = isAdminU(me()) ? {} : me()?.limits || {};
   const total = calcTotals(f.items, f.gstRate, f.discount).total;
   const refPreview = f.refNo || buildRef(company.quotePrefix, f.siteState || existing?.state, f.cityCode || cityCode(f.siteCity || existing?.city), '####', f.date);
 
@@ -215,6 +218,10 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   };
 
   const save = async () => {
+    if (limits.maxDiscount != null && sub0 > 0 && num(f.discount) > sub0 * limits.maxDiscount / 100 + 0.5) {
+      setStep(STEPS.length - 1);
+      return act(async () => { throw new Error(`Discount is above your limit of ${limits.maxDiscount}% (${inr(Math.floor(sub0 * limits.maxDiscount / 100))}). Ask the owner to give this quotation.`); });
+    }
     const err = validate();
     if (err) return act(async () => { throw new Error(err); });
     setBusy(true);
@@ -428,7 +435,9 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     /* 4 — price & terms */
     <>
       <h4 className="section-title">Project cost — amounts before GST</h4>
-      <LineItems items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={(v) => set('discount', v)} defaultHsn={company.hsnSupply || ''} />
+      {limits.noPriceEdit && <p className="muted small">Prices are set by the owner — pick a lift preset for the price, or ask the owner to change it.</p>}
+      {limits.maxDiscount != null && <p className="muted small">Your discount limit: {limits.maxDiscount}% of the price{sub0 > 0 ? ` (up to ${inr(Math.floor(sub0 * limits.maxDiscount / 100))})` : ''}.</p>}
+      <LineItems lockRates={!!limits.noPriceEdit} items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={(v) => set('discount', v)} defaultHsn={company.hsnSupply || ''} />
       <p className="muted small">Printed as: {inr(sub)} + GST {+num(f.gstRate).toFixed(2)}% extra · Total with GST {inr(total)} · You can type the GST % or the GST amount in rupees</p>
       <div className="form-grid">
         <Field label="Note after GST line" span={2}><input {...bx('freightNote')} placeholder="Printed under the price (freight, unloading…)" /></Field>
