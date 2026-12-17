@@ -332,17 +332,20 @@ export const ProgressBar = ({ value, tone }) => <div className="progress"><div c
 /* Order value = amount without GST + GST. Type the GST as % or ₹ (exact), or type the total and the amount is worked back */
 export function OrderAmount({ value, onChange }) {
   const { base, gst } = value; // base ₹ without GST, gst ₹
-  const [pctT, setPctT] = useState(null);
-  const [totT, setTotT] = useState(null);
-  const pctNow = base > 0 ? +((gst / base) * 100).toFixed(2) : 0;
+  // the GST % is kept as its own number while typing — never worked back from rounded amounts (that turned 6.3% into 3.09%)
+  const [rate, setRate] = useState(() => (base > 0 ? (gst / base) * 100 : 18));
+  const [rateT, setRateT] = useState(null);
   const set = (b, g) => onChange({ base: Math.max(0, Math.round(Number(b) || 0)), gst: Math.max(0, Math.round(Number(g) || 0)) });
+  const shownRate = +rate.toFixed(2);
   return (
     <div className="order-amount">
-      <Field label="Amount without GST (₹) *"><input type="number" value={base || ''} onChange={(e) => { const b = Number(e.target.value) || 0; set(b, pctT !== null || !base ? Math.round((b * (Number(pctT ?? pctNow) || 0)) / 100) : Math.round((b * pctNow) / 100)); }} placeholder="e.g. 760000" /></Field>
-      <Field label="GST %"><input type="number" step="any" value={pctT ?? pctNow} onFocus={() => setPctT(String(pctNow))} onBlur={() => setPctT(null)} onChange={(e) => { setPctT(e.target.value); set(base, Math.round((base * (Number(e.target.value) || 0)) / 100)); }} /></Field>
-      <Field label="GST (₹)" hint="Type the exact GST amount if you have it"><input type="number" value={gst || 0} onChange={(e) => set(base, e.target.value)} /></Field>
-      <Field label="Order value incl. GST (₹)" hint="Type the total to work the amount back"><input type="number" className="strong" value={totT ?? base + gst} onFocus={() => setTotT(String(base + gst))} onBlur={() => setTotT(null)}
-        onChange={(e) => { setTotT(e.target.value); const t = Number(e.target.value) || 0; const r = pctNow || 0; const b = Math.round(t / (1 + r / 100)); set(b, t - b); }} /></Field>
+      <Field label="Amount without GST (₹) *"><input type="number" inputMode="numeric" value={base || ''} placeholder="e.g. 1000000"
+        onChange={(e) => { const b = Number(e.target.value) || 0; set(b, (b * rate) / 100); }} /></Field>
+      <Field label="GST %"><input type="number" step="any" inputMode="decimal" value={rateT ?? shownRate} onFocus={() => setRateT(String(shownRate))} onBlur={() => setRateT(null)}
+        onChange={(e) => { setRateT(e.target.value); const r = Number(e.target.value) || 0; setRate(r); set(base, (base * r) / 100); }} /></Field>
+      <Field label="GST (₹)" hint="Type the exact GST amount if you have it"><input type="number" inputMode="numeric" value={gst || ''} placeholder="0"
+        onChange={(e) => { const g = Number(e.target.value) || 0; if (base > 0) setRate((g / base) * 100); set(base, g); }} /></Field>
+      <div className="oa-total"><span className="muted small">Order value incl. GST</span><b>{inr(base + gst)}</b></div>
     </div>
   );
 }

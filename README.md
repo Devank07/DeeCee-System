@@ -52,7 +52,7 @@ Every office login has **My settings** (button under your name, or Settings → 
 - **WhatsApp**: sign-off line, and own wording for quotation / follow-up / payment-reminder messages ({client} {ref} {amount} {lift} {invoice} {due} {me} {company}).
 - **Complaint alerts** (Service, Admin), **password** change (and reset link for email logins), **Signed in on** with *Sign out of all other devices*.
 
-**Admin, per person** (Settings → Logins & access → open a login → *Limits*): lock to one office; highest discount % on quotations; *cannot change prices* (rates come from presets / standard lines). These limits work on screen.
+**Admin, per person** (Settings → Logins & access → open a login → *Limits*): lock to one office; *cannot change prices* (rates come from presets / standard lines). These limits work on screen.
 
 ## Lift presets
 Ready lift set-ups for quotations. In the quotation form, step **Lift & shaft**, tap a preset under *Start from a preset*: make, type, drive, persons, speed, machine, pit/overhead, car and door sizes, door, finishes, LOP/COP, features, scope and terms fill in (plus price lines and GST if the preset was saved with them). Floors, stops, travel, shaft size and site details are never changed. *Save this as a preset* saves the lift on screen (same name = replace). **Enquiries → Lift presets** lists them; Sales / Admin rename or delete.

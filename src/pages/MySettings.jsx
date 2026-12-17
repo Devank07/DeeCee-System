@@ -46,7 +46,6 @@ export default function MySettings({ user }) {
             <dt>Role</dt><dd>{roleLabel(user)}</dd>
             <dt>Signs in with</dt><dd>{loginLabel(user.email)} <ChangeLoginButton user={user} /></dd>
             {(user.officeLock || staff?.office) && <><dt>Office</dt><dd>{user.officeLock ? 'Only ' + user.officeLock : staff.office}</dd></>}
-            {user.limits?.maxDiscount != null && <><dt>Discount limit</dt><dd>{user.limits.maxDiscount}%</dd></>}
           </dl>
         </div>
         <MyStaffDetails user={user} staff={staff} />

@@ -456,7 +456,6 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
         {/* after the order, the agreed order value counts — not the quoted price */}
         <div className="row between mt"><span className="muted">Order value incl. GST</span><b className="big-num">{inr(p.contractValue)}</b></div>
         <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {pct(orderGstOf(p))}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
-        {Math.round(num(p.contractValue)) !== Math.round(qTotal) && qTotal > 0 && <div className="row between small muted"><span>Quoted {p.quote?.refNo || ''}</span><span>{inr(qTotal)} · {num(p.contractValue) < qTotal ? 'less ' + inr(qTotal - num(p.contractValue)) : 'more ' + inr(num(p.contractValue) - qTotal)}</span></div>}
       </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
       {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
       {!p.orderConfirmedAt && p.status === 'Enquiry' && sales && qTotal > 0 && (
@@ -555,14 +554,14 @@ function OrderTerms({ p, onClose }) {
   const qt = quoteTotal(p);
   const [money, setMoney] = useState({ base: orderValueEx(p), gst: Math.round(num(p.contractValue) - orderValueEx(p)) });
   const [f, setF] = useState({ orderRef: p.orderRef || '', expectedHandover: p.expectedHandover || '', teamId: p.teamId || '', reason: '', milestones: (p.milestones || []).map((m) => ({ ...m })) });
-  const pct = sum(f.milestones, 'percent');
+  const stagePct = sum(f.milestones, 'percent'); // (named so it does not hide the pct() helper — that crashed saving)
   const paidOn = (i) => sum(pays.filter((x) => x.milestone === i), 'amount');
   const setM = (i, k, v) => setF((s) => ({ ...s, milestones: s.milestones.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const save = () => act(async () => {
     const om = orderMoneyFields(money.base, money.gst);
     const value = om.contractValue;
     if (om.orderBase <= 0) throw new Error('Enter the order amount');
-    if (f.milestones.length && Math.round(pct) !== 100) throw new Error('Payment stages must add up to 100%');
+    if (f.milestones.length && Math.round(stagePct) !== 100) throw new Error('Payment stages must add up to 100%');
     const milestones = f.milestones.map((m) => ({ ...m, percent: num(m.percent), amount: Math.round((value * num(m.percent)) / 100) }));
     const team = teams.find((t) => t.id === f.teamId);
     const changes = [];
@@ -588,7 +587,7 @@ function OrderTerms({ p, onClose }) {
         <Field label="Installation team"><Select options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="— Not yet —" value={f.teamId} onChange={(e) => setF((s) => ({ ...s, teamId: e.target.value }))} /></Field>
       </div>
       {f.milestones.length > 0 && (<>
-        <span className="field-label">Payment stages ({pct}%)</span>
+        <span className="field-label">Payment stages ({stagePct}%)</span>
         <table className="mini-table"><tbody>{f.milestones.map((m, i) => (
           <tr key={i}><td><input value={m.name} onChange={(e) => setM(i, 'name', e.target.value)} /></td>
             <td style={{ width: 90 }}><input type="number" value={m.percent} onChange={(e) => setM(i, 'percent', e.target.value)} /></td>

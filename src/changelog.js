@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.27.1', date: '2026-12-17', title: 'Order value fixes, no more discount lines',
+    items: [
+      'Order value box: the GST % no longer changes by itself while you type (typing the total digit by digit could turn 6.3% into 3.09%). Type the amount without GST and the GST ₹ (or %) — the total incl. GST is worked out and shown',
+      '“Order value & terms” could not be saved when the GST amount was changed — fixed',
+      'Discount removed: no discount box on new quotations, no “less ₹…” line on the quotation card, and no “discount agreed on order” row on the printed quotation. After an order, the printed quotation shows the lift lines and “Order price agreed (excluding GST)” as the total',
+      'Removed the “highest discount %” limit (there is no discount box any more); “cannot change prices” stays',
+    ],
+  },
+  {
     version: '2.27.0', date: '2026-12-17', title: 'More in My settings',
     items: [
       'Change your own name, mobile, email, address and emergency contact (login and staff record together). Old quotations and history keep the name they were made with',

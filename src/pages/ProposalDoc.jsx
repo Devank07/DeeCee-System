@@ -73,7 +73,8 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const ordered = !!p.orderConfirmedAt && num(p.contractValue) > 0;
   const gst = ordered ? orderGstOf(p) : num(q.gstRate ?? 18);
   const subtotal = ordered ? orderValueEx(p) : quoted;
-  const adjust = ordered ? quoted - subtotal : 0;
+  // after the order, when the agreed price differs from the quoted lines, print the lines without amounts and the agreed price as the total — no "discount" rows
+  const hideLines = ordered && Math.abs(quoted - subtotal) >= 1;
   const intra = company.state && p.siteState ? company.state === p.siteState : false;
   const gstText = intra ? `CGST ${pct(gst / 2)}% + SGST ${pct(gst / 2)}% extra` : `IGST ${pct(gst)}% extra`;
   const kind = (x.liftKind || 'PASSENGER').replace(' / STRETCHER', '');
@@ -182,14 +183,13 @@ export default function ProposalDoc({ p, onClose, clientView }) {
               {items.map((it, i) => (
                 <tr key={i}>
                   <td>{it.desc}{num(it.qty) > 1 && <span className="pp-note"> — {num(it.qty)} Nos × {inr(it.rate)}</span>}</td>
-                  <td className="r"><b>{money(num(it.qty) * num(it.rate))}</b></td>
+                  <td className="r">{hideLines ? null : <b>{money(num(it.qty) * num(it.rate))}</b>}</td>
                 </tr>
               ))}
-              {num(q.discount) > 0 && <tr><td>Less: special discount</td><td className="r"><b>− {money(q.discount)}</b></td></tr>}
-              {Math.abs(adjust) >= 1 && <tr><td>{adjust > 0 ? 'Less: discount agreed on order' : 'Add: changes agreed on order'}{p.orderRef ? <span className="pp-note"> — PO {p.orderRef}</span> : null}</td><td className="r"><b>{adjust > 0 ? '− ' : '+ '}{money(Math.abs(adjust))}</b></td></tr>}
+              {num(q.discount) > 0 && !ordered && <tr><td>Less: special discount</td><td className="r"><b>− {money(q.discount)}</b></td></tr>}
             </tbody>
             <tfoot>
-              <tr><td><b>Total (excluding GST)</b><div className="pp-words">Rupees {titleCase(wordsUpper(subtotal))}</div></td><td className="r"><b className="pp-big">{money(subtotal)}</b></td></tr>
+              <tr><td><b>{hideLines ? 'Order price agreed (excluding GST)' : 'Total (excluding GST)'}</b>{hideLines && p.orderRef ? <span className="pp-note"> — PO {p.orderRef}</span> : null}<div className="pp-words">Rupees {titleCase(wordsUpper(subtotal))}</div></td><td className="r"><b className="pp-big">{money(subtotal)}</b></td></tr>
               <tr className="pp-gst"><td colSpan={2}>+ <b>{gstText}</b>{x.freightNote ? ` · ${x.freightNote}` : ''}</td></tr>
               {ordered && <tr><td><b>Order value (including GST)</b><div className="pp-words">Rupees {titleCase(wordsUpper(num(p.contractValue)))}</div></td><td className="r"><b className="pp-big">{money(num(p.contractValue))}</b></td></tr>}
             </tfoot>

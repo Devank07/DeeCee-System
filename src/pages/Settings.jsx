@@ -228,7 +228,6 @@ function EditUser({ u, staff, clients, onClose }) {
         <h4 className="section-title">Limits for this person</h4>
         <div className="form-grid">
           {offices.length > 1 && <Field label="Office" hint="Locked to one office: they only see that office's lists and cannot switch"><select value={officeLock} onChange={(e) => setOfficeLock(e.target.value)}><option value="">All offices (can switch)</option>{offices.map((o) => <option key={o} value={o}>Only {o}</option>)}</select></Field>}
-          {roles.includes('sales') && <Field label="Highest discount allowed (%)" hint="On a quotation; empty = no limit. Above this the owner must give the quotation"><input type="number" min="0" max="100" value={maxDisc} onChange={(e) => setMaxDisc(e.target.value)} placeholder="No limit" /></Field>}
         </div>
         {roles.includes('sales') && <label className="check"><input type="checkbox" checked={noPrice} onChange={(e) => setNoPrice(e.target.checked)} /> Cannot change prices on quotations (uses the prices from lift presets and standard price lines)</label>}
       </>}
