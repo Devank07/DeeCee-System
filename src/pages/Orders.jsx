@@ -456,6 +456,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
         {/* after the order, the agreed order value counts — not the quoted price */}
         <div className="row between mt"><span className="muted">Order value incl. GST</span><b className="big-num">{inr(p.contractValue)}</b></div>
         <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {pct(orderGstOf(p))}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
+        {hasAny(user, 'sales', 'accounts') && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}><button className="btn sm" onClick={() => setModal({ t: 'terms' })}>Edit order value</button></div>}
       </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
       {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
       {!p.orderConfirmedAt && p.status === 'Enquiry' && sales && qTotal > 0 && (

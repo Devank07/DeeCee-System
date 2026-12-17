@@ -480,7 +480,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         {STEPS.map((s, i) => <button key={s} className={i === step ? 'on' : i < step ? 'done' : ''} onClick={() => setStep(i)}><span>{i + 1}</span>{s}</button>)}
       </div>
       {locked && <Note tone="blue">The order is confirmed, so this quotation is locked. You can still view and print it. To change what the client asked for, use “Change order details” on the client tab.</Note>}
-      {orderEdit && <Note tone="amber">Changing a confirmed order. Every change is recorded on the client tab, with the earlier details kept, and the teams are told. The order value and payment stages don't change here — use “Order value & terms” for that, or a change order for extra work.
+      {orderEdit && <Note tone="amber">Changing a confirmed order. Every change is recorded on the client tab, with the earlier details kept, and the teams are told. <b>The order value and GST don't change here</b> — close this and use “Edit order value” on the Quotation card (or “Order value & terms” at the top), or a change order for extra work.
         <Field label="Why is it changing?"><input value={f.changeReason || ''} onChange={(e) => setF((s) => ({ ...s, changeReason: e.target.value }))} placeholder="e.g. client wants glass door instead of SS" /></Field></Note>}
       {revise && <Note tone="blue">Change what the client asked for. Saving creates <b>{nextRevRef(p)}</b> dated today. The current version <b>{p.quote?.refNo || p.quoteNo}</b> stays saved and can still be printed.</Note>}
       <fieldset className="plain" disabled={locked}>{steps[step]}</fieldset>
