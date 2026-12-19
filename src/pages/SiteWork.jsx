@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { addDoc, updateDoc, postActivity, me } from '../data';
-import { useCol, Modal, Field, act, Badge, Note, go } from '../ui';
+import { addDoc, updateDoc, postActivity, me, getOne } from '../data';
+import { useCol, Modal, Field, act, Badge, Note, go, PhotoUploader, PhotoGrid, SignaturePad } from '../ui';
 import { Icon } from '../icons';
 import { t } from '../i18n';
 import { today, fmtDateTime, compressImage, mapsLink } from '../utils';
@@ -178,8 +178,8 @@ export function nextStep(p, diaryToday) {
     if (!diaryToday && new Date().getHours() >= 16) return { text: t('Fill today’s diary'), sub: t('Men, hours, work done and any delay'), action: 'diary' };
     return { text: `${t('Installation')}: ${t(next)}`, sub: `${t('Step')} ${INSTALL_STEPS.indexOf(next) + 1} ${t('of')} ${INSTALL_STEPS.length} · ${t('tick it when done')}`, action: 'install' };
   }
-  if (!diaryToday) return { text: t('Fill today’s diary'), sub: t('Men, hours, work done and any delay'), action: 'diary' };
-  return { text: t('Installation complete'), sub: t('The office will plan the handover'), done: true };
+  if (p.install?.handover) return { text: t('Handed over on site'), sub: t('Waiting for the office to confirm'), done: true };
+  return { text: t('Hand over to the client'), sub: t('Checks, photos, stickers and the client’s signature'), action: 'handover' };
 }
 
 export function NextStepCard({ step, onAction }) {
@@ -199,3 +199,106 @@ export function routeLink(addrs) {
   return stops.length ? 'https://www.google.com/maps/dir/' + stops.map((a) => encodeURIComponent(a)).join('/') : null;
 }
 export { go };
+
+/* ---- Handover from the phone ----
+   When every installation step is done, the site team hands over on the spot: checklist, photos, lift stickers
+   scanned, client's name and signature. Saved on the order (install.handover); the office confirms the handover. */
+export const HANDOVER_CHECKS = [
+  'Lift tested on every floor — levelling OK',
+  'Door locks and safety interlocks tested',
+  'ARD / emergency rescue tested',
+  'Alarm, intercom and emergency light work',
+  'Car, shaft and machine area cleaned',
+  'Client shown how to use the lift and the rescue procedure',
+  'Keys, manual and emergency key handed over',
+  'QR stickers fixed in every car',
+];
+
+export function PhoneHandover({ p, teamId, name, onClose }) {
+  const [checks, setChecks] = useState(p.install?.handover?.checks || {});
+  const [lifts, setLifts] = useState(p.install?.handover?.lifts || []);
+  const [code, setCode] = useState('');
+  const [client, setClient] = useState(p.install?.handover?.clientName || p.contactPerson || p.clientName || '');
+  const [sign, setSign] = useState(p.install?.handover?.signature || null);
+  const [signing, setSigning] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const allTicked = HANDOVER_CHECKS.every((c) => checks[c]);
+  const addLift = (c, tag) => { const k = String(c || '').trim().toUpperCase(); if (k && !lifts.some((x) => x.code === k)) setLifts([...lifts, { code: k, tag: tag || null }]); };
+  const fromScan = async (text) => {
+    setScanning(false);
+    const tag = /#\/lift\/([a-z0-9]{6,20})/i.exec(text || '')?.[1];
+    if (!tag) return act(async () => { throw new Error(t('This is not a Dee Cee lift sticker')); });
+    const info = await getOneSafe(tag);
+    addLift(info?.code || tag, tag);
+  };
+  const save = () => act(async () => {
+    if (!allTicked) throw new Error(t('Tick every check first'));
+    if (!client.trim()) throw new Error(t('Write the name of the person taking the handover'));
+    if (!sign) throw new Error(t('Take the client’s signature'));
+    setBusy(true);
+    const loc = await here();
+    await updateDoc('projects', p.id, { install: { ...(p.install || {}), handover: { checks, lifts, clientName: client.trim(), signature: sign, at: Date.now(), date: today(), by: name || '', ...(loc ? { loc } : {}) } } }, p.code);
+    await postActivity({ projectId: p.id, clientId: p.clientId, text: `Handed over on site to ${client.trim()} by ${name || 'the site team'} — waiting for the office to confirm.`, visibleToClient: false, teamId: p.teamId || teamId || null, kind: 'site' });
+    onClose();
+  }, t('Handover saved — the office will confirm it')).finally(() => setBusy(false));
+  return (
+    <Modal title={t('Hand over to the client')} wide onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn" disabled={busy} onClick={save}>{busy ? t('Saving…') : t('Save handover')}</button></>}>
+      <h4 className="section-title">{t('Checks')}</h4>
+      <ul className="tick-list">{HANDOVER_CHECKS.map((c) => <li key={c}><label><input type="checkbox" checked={!!checks[c]} onChange={(e) => setChecks({ ...checks, [c]: e.target.checked })} /> {t(c)}</label></li>)}</ul>
+      <h4 className="section-title">{t('Photos')}</h4>
+      <div className="row between"><span className="muted small">{t('Cabin inside, car operating panel and the landing doors — they go to the client too')}</span><PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || teamId} label={t('Add photo')} /></div>
+      <PhotoGrid refId={p.id} />
+      <h4 className="section-title">{t('Lift stickers')}</h4>
+      <div className="row gap wrap">
+        {'BarcodeDetector' in window && <button type="button" className="btn ghost sm" onClick={() => setScanning(true)}><Icon k="camera" /> {t('Scan sticker')}</button>}
+        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('or type the code, e.g. DCL-0012')} style={{ maxWidth: 220 }} />
+        <button type="button" className="btn ghost sm" onClick={() => { addLift(code); setCode(''); }}>{t('Add')}</button>
+      </div>
+      {lifts.length > 0 && <p className="small">{lifts.map((x) => <Badge key={x.code} tone="green">{x.code}</Badge>)}</p>}
+      {scanning && <QrScan onResult={fromScan} onClose={() => setScanning(false)} />}
+      <h4 className="section-title">{t('Client')}</h4>
+      <Field label={t('Name of the person taking the handover')}><input value={client} onChange={(e) => setClient(e.target.value)} /></Field>
+      {sign && !signing ? <div className="row gap"><img src={sign} alt="" className="sig-img" /><button className="btn ghost sm" onClick={() => setSigning(true)}>{t('Sign again')}</button></div>
+        : signing ? <SignaturePad onSave={(s) => { setSign(s); setSigning(false); }} onCancel={() => setSigning(false)} />
+          : <button className="btn ghost wide" onClick={() => setSigning(true)}>{t('Client signs here')}</button>}
+    </Modal>
+  );
+}
+
+async function getOneSafe(tag) { try { return await getOne('liftTags', tag); } catch { return null; } }
+
+// camera QR reader (phones with Chrome); the sticker holds the lift's link
+function QrScan({ onResult, onClose }) {
+  const vid = React.useRef(null);
+  React.useEffect(() => {
+    let stream, stop = false;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        vid.current.srcObject = stream; await vid.current.play();
+        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+        while (!stop) {
+          const codes = await det.detect(vid.current).catch(() => []);
+          if (codes.length) { stop = true; onResult(codes[0].rawValue); break; }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      } catch { onClose(); act(async () => { throw new Error(t('Camera not available — type the code instead')); }); }
+    })();
+    return () => { stop = true; stream?.getTracks().forEach((x) => x.stop()); };
+  }, []);
+  return <div className="qr-scan"><video ref={vid} playsInline muted /><button className="btn ghost sm" onClick={onClose}>{t('Cancel')}</button></div>;
+}
+
+// office: handover done on the phone, waiting to be confirmed
+export function PhoneHandoverNote({ p, canConfirm, onConfirm }) {
+  const h = p.install?.handover;
+  if (!h) return null;
+  return (
+    <div className="card"><div className="card-body">
+      <div className="row between wrap"><b>{p.handoverAt ? 'Handed over on site' : 'Handed over on site — please confirm'}</b>{!p.handoverAt && canConfirm && <button className="btn sm" onClick={onConfirm}>Confirm handover</button>}</div>
+      <div className="muted small">{fmtDateTime(h.at)} · by {h.by} · received by <b>{h.clientName}</b>{h.lifts?.length ? ' · lifts ' + h.lifts.map((x) => x.code).join(', ') : ''}</div>
+      <div className="row gap wrap" style={{ marginTop: 6 }}>{h.signature && <img src={h.signature} alt="Client signature" className="sig-img" />}<span className="small">{Object.keys(h.checks || {}).filter((k) => h.checks[k]).length}/{HANDOVER_CHECKS.length} checks done</span></div>
+    </div></div>
+  );
+}

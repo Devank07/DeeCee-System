@@ -2,6 +2,14 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.29.0', date: '2026-12-19', title: 'Phone handover, live board, AMC renewals',
+    items: [
+      'Handover from the phone: when every installation step is done, the site team’s Next step is “Hand over to the client” — 8 checks, photos, lift stickers scanned with the camera (or code typed), the client’s name and signature. The office gets “Handed over on site — confirm” in My day and on the client tab; Confirm handover fills in the details. The client’s signature prints on the Handover Certificate, and “Ask for a rating” is right there',
+      'Live board (Installation, Service, Admin): every team on one screen — who checked in, which site each person is on now and since when, today’s jobs, late jobs, open problems (reply and mark sorted right there) and site diaries still missing, with a WhatsApp reminder to the team leader after 5 pm',
+      'AMC renewals (Service & AMC → Renewals): contracts ending in the next 60 days or ended in the last 60, with the new price (last year + 5%, set in Settings → Company). “Send renewal offer” on WhatsApp books the next reminder; Renew opens the new contract with the new price; “Not renewing” keeps the reason. Reminders show in My day',
+    ],
+  },
+  {
     version: '2.28.0', date: '2026-12-19', title: 'Site team, follow-ups, money going out, client ratings',
     items: [
       'Site team — Next step: each site shows one big button for what to do now (report site status, material received, the next installation step, fill today’s diary)',

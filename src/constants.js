@@ -31,6 +31,7 @@ export const NAV = [
   { key: 'gallery', label: 'Client gallery', roles: ['admin', 'sales'], group: 'sales' },
   { key: 'orders', label: 'Orders', roles: OFFICE_ROLES, group: 'projects' },
   { key: 'drawings', label: 'Drawings', roles: ['admin', 'drawing', 'sales', 'projects'], group: 'projects' },
+  { key: 'live', label: 'Live board', roles: ['admin', 'projects', 'service'], group: 'projects' },
   { key: 'inventory', label: 'Material & Stock', roles: ['admin', 'stores', 'projects'], group: 'projects' },
   { key: 'service', label: 'Service & AMC', roles: ['admin', 'service', 'projects'], group: 'projects' },
   { key: 'tech', label: 'Field App', roles: ['admin', 'technician', 'projects', 'service'], group: 'projects' },

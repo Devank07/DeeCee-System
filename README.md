@@ -51,6 +51,14 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 - **Report a problem** (site and job screens): material short/damaged, site not ready, no power, client not available, need help, safety, other — note + photo. Shows in My day (Installation; material ones also to Material) and on the client tab under *Problems from site*; reply and **Sorted**, the team sees it.
 - **No signal**: changes are kept on the phone and uploaded later; a bar shows how many are waiting, and anything the server refuses shows in red.
 
+- **Handover from the phone**: after the last installation step, *Hand over to the client* — 8 checks, photos, lift stickers (camera scan or typed code), client name + signature. Office: *Handed over on site — confirm* (My day, client tab) → **Confirm handover** (pre-filled). The signature prints on the Handover Certificate.
+
+## Live board (Installation / Service managers)
+Menu → **Live board**: each team's people (checked in, on which site since when), today's jobs and late ones, open site problems (reply / Sorted), installation sites with today's diary status, and a WhatsApp nudge to the team leader for missing diaries after 5 pm.
+
+## AMC renewals
+**Service & AMC → Renewals**: AMCs ending within 60 days or ended up to 60 days ago. New price = last value + *AMC renewal increase %* (Settings → Company, default 5). *Send renewal offer* (WhatsApp) books the next reminder (5, then 7 days); **Renew** opens the new contract at the new price; *Not renewing* records why. Due offers show in My day for Service.
+
 ## Follow-ups (Sales)
 **Enquiries → Today's follow-ups**: quotations due for follow-up with the WhatsApp message ready (changes each time; own wording in My settings). *Send on WhatsApp* logs it and books the next one (3, 5, 7, 10, 15 days); *Call* lets you note what the client said; *Later…* moves it. History on the client tab. Admin can tick *Everyone's*.
 

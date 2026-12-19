@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings } from '../ui';
 import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne, me } from '../data';
 import { COMPLAINT_STATUSES, PRIORITIES, AMC_TYPES, AMC_CHECKLIST } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine, num } from '../utils';
 import { VisitForm, InvoiceForm, teamOptions } from './shared';
 import { hasAny, isAdminU } from '../roles';
 
@@ -16,28 +16,95 @@ const OPEN_C = ['Open', 'Assigned', 'In Progress'];
 
 export default function Service({ user, params }) {
   const [tab, id, extra] = params;
-  const t = ['amc', 'visits', 'licences', 'lifts'].includes(tab) ? tab : 'complaints';
+  const t = ['amc', 'renewals', 'visits', 'licences', 'lifts'].includes(tab) ? tab : 'complaints';
   const qrNew = useCol('liftReports', [['status', '==', 'New']]);
   const openC = useCol('complaints', [['status', 'in', OPEN_C]], true, { office: true });
   const amcs = useCol('amcs', [], true, { office: true });
   const todayJobs = useCol('visits', [['date', '==', today()]], true, { office: true });
   const activeAmc = amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) >= 0);
+  const renewDue = amcs.filter(renewalDue).length;
   return (
     <div className="page">
       <PageHeader title="Service & AMC" sub="Breakdowns, maintenance contracts and team visits" />
       <div className="stats">
         <Stat label="Open complaints" value={openC.length} sub={`${openC.filter((c) => c.priority?.startsWith('Critical')).length} critical · ${openC.filter((c) => c.status === 'Open').length} not assigned`} tone={openC.length ? 'amber' : ''} onClick={() => go('service/complaints')} />
         <Stat label="Active AMCs" value={activeAmc.length} sub={inr(sum(activeAmc, 'value')) + ' / yr'} onClick={() => go('service/amc')} />
-        <Stat label="Renewals due (30 d)" value={amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) <= 30).length} tone="amber" onClick={() => go('service/amc')} />
+        <Stat label="Renewals due (30 d)" value={amcs.filter((a) => a.status === 'Active' && daysUntil(a.end) <= 30).length} tone="amber" onClick={() => go('service/renewals')} />
         <Stat label="Jobs today" value={todayJobs.length} sub={`${todayJobs.filter((v) => v.status === 'Done').length} done`} onClick={() => go('service/visits')} />
       </div>
-      <Tabs value={t} onChange={(k) => go('service/' + k)} tabs={[{ key: 'complaints', label: 'Complaints' }, { key: 'amc', label: 'AMC contracts' }, { key: 'visits', label: 'Field jobs' }, { key: 'lifts', label: `Lift register${qrNew.length ? ' (' + qrNew.length + ' new)' : ''}` }, { key: 'licences', label: 'Lift licences' }]} />
+      <Tabs value={t} onChange={(k) => go('service/' + k)} tabs={[{ key: 'complaints', label: 'Complaints' }, { key: 'amc', label: 'AMC contracts' }, { key: 'renewals', label: `Renewals${renewDue ? ' (' + renewDue + ')' : ''}` }, { key: 'visits', label: 'Field jobs' }, { key: 'lifts', label: `Lift register${qrNew.length ? ' (' + qrNew.length + ' new)' : ''}` }, { key: 'licences', label: 'Lift licences' }]} />
       {t === 'complaints' && <Complaints openId={id} user={user} />}
       {t === 'amc' && <Amcs rows={amcs} openId={id} newFromProject={id === 'new' ? extra : null} user={user} />}
+      {t === 'renewals' && <Renewals amcs={amcs} user={user} />}
       {t === 'visits' && <Visits openId={id} user={user} />}
       {t === 'licences' && <LicenceList />}
       {t === 'lifts' && <LiftRegister user={user} openId={id} />}
     </div>
+  );
+}
+
+/* ---------------- AMC RENEWALS ----------------
+   Contracts ending in the next 60 days (or ended in the last 60 and not renewed): the renewal offer goes on WhatsApp
+   with the new price, the follow-up is booked by itself, and Renew opens the new contract filled in. */
+const renewalDue = (a) => a.status === 'Active' && daysUntil(a.end) <= 60 && daysUntil(a.end) >= -60 && !a.renewal?.lost;
+const roundUp = (v) => Math.ceil(v / 100) * 100;
+function Renewals({ amcs, user }) {
+  const company = useSettings();
+  const clients = useCol('clients');
+  const inc = Number(company.amcIncrease ?? 5);
+  const [renew, setRenew] = useState(null);
+  const [lostFor, setLostFor] = useState(null);
+  const [why, setWhy] = useState('');
+  const canWrite = hasAny(user, 'service', 'accounts', 'sales');
+  const rows = amcs.filter(renewalDue).sort((a, b) => a.end.localeCompare(b.end));
+  const lost = amcs.filter((a) => a.renewal?.lost && daysUntil(a.end) >= -120);
+  const newVal = (a) => a.renewal?.offer || roundUp(num(a.value) * (1 + inc / 100));
+  const msg = (a, c) => {
+    const n = (a.renewal?.offers || []).length;
+    const ended = daysUntil(a.end) < 0;
+    const who = c?.contactPerson || c?.name || a.clientName;
+    const base = `Dear ${who}, your lift maintenance contract (AMC ${a.number}, ${a.lifts} lift${a.lifts > 1 ? 's' : ''}) ${ended ? 'ended on' : 'ends on'} ${fmtDate(a.end)}.`;
+    const offer = ` To keep regular maintenance and priority breakdown support, the renewal for the next year is ${inr(newVal(a))} + GST (${a.type}).`;
+    const end = n === 0 ? ' Shall we renew it? Just reply YES and we will send the contract.' : ended ? ' Without AMC, breakdown visits are charged separately — please let us know so we can continue the service.' : ' Just a reminder — reply YES to renew.';
+    return base + offer + end + ` — ${me()?.name ? me().name.split(' ')[0] + ', ' : ''}${company.letterName || company.name || 'Dee Cee Elevators'}`;
+  };
+  const logOffer = (a) => act(() => updateDoc('amcs', a.id, { renewal: { ...(a.renewal || {}), offer: newVal(a), offers: [...(a.renewal?.offers || []), { at: Date.now(), by: me()?.name || '' }], nextDate: addDays(today(), (a.renewal?.offers || []).length ? 7 : 5) } }, a.number), 'Offer sent — next reminder booked');
+  return (
+    <>
+      <Card title={<>AMC renewals <Badge tone={rows.length ? 'amber' : 'green'}>{rows.length}</Badge></>} actions={<span className="muted small">New price = old + {inc}% (Settings → Company)</span>}>
+        {rows.length === 0 ? <p className="muted small">No contracts ending in the next 60 days.</p> : (
+          <div className="fu-list">{rows.map((a) => {
+            const c = clients.find((x) => x.id === a.clientId);
+            const d = daysUntil(a.end);
+            const offers = a.renewal?.offers || [];
+            const due = !a.renewal?.nextDate || a.renewal.nextDate <= today();
+            return (
+              <div key={a.id} className={'fu-row' + (d < 0 ? ' late' : '')}>
+                <div className="fu-main">
+                  <button className="link" onClick={() => go('service/amc/' + a.id)}><b>{a.clientName}</b></button> <span className="muted small">{a.number} · {a.type} · {a.lifts} lift{a.lifts > 1 ? 's' : ''}</span>
+                  <div className="small">{d < 0 ? <span className="danger-text">Ended {fmtDate(a.end)} ({-d} days ago)</span> : <>Ends {fmtDate(a.end)} <span className="muted">· in {d} days</span></>} · now {inr(a.value)} → <b>{inr(newVal(a))}</b></div>
+                  <div className="muted small">{offers.length ? `Offer sent ${offers.length}× · last ${fmtDate(offers[offers.length - 1].at)}${a.renewal?.nextDate ? ' · next reminder ' + fmtDate(a.renewal.nextDate) : ''}` : 'Offer not sent yet'}</div>
+                </div>
+                {canWrite && <div className="fu-acts">
+                  {c?.phone && <a className={'btn sm ' + (due ? 'wa-btn' : 'ghost')} href={waLink(c.phone, msg(a, c))} target="_blank" rel="noreferrer" onClick={() => logOffer(a)}>{offers.length ? 'Remind on WhatsApp' : 'Send renewal offer'}</a>}
+                  {!c?.phone && <span className="muted small">No phone on the client</span>}
+                  <button className="btn sm" onClick={() => setRenew(a)}>Renew</button>
+                  <button className="btn ghost sm" onClick={() => { setLostFor(a); setWhy(''); }}>Not renewing</button>
+                </div>}
+              </div>
+            );
+          })}</div>
+        )}
+      </Card>
+      {lost.length > 0 && <Card title="Not renewing (last 4 months)">
+        {lost.map((a) => <div key={a.id} className="row between small lb-job"><span><b>{a.clientName}</b> · {a.number} · ended {fmtDate(a.end)}</span><span className="muted">{a.renewal.lostReason || '—'} {canWrite && <button className="link small" onClick={() => act(() => updateDoc('amcs', a.id, { renewal: { ...a.renewal, lost: false } }, a.number), 'Back in renewals')}>Undo</button>}</span></div>)}
+      </Card>}
+      {renew && <AmcForm initial={{ clientId: renew.clientId, projectId: renew.projectId || null, siteAddress: renew.siteAddress, lifts: renew.lifts, liftIds: renew.liftIds || [], liftCodes: renew.liftCodes || [], type: renew.type, value: newVal(renew), visitsPerYear: renew.visitsPerYear, start: addDays(renew.end, 1), renewedFrom: renew.id }} onClose={() => setRenew(null)} />}
+      {lostFor && <Modal title={'Not renewing — ' + lostFor.clientName} onClose={() => setLostFor(null)} footer={<><button className="btn ghost" onClick={() => setLostFor(null)}>Cancel</button><button className="btn" onClick={() => act(() => updateDoc('amcs', lostFor.id, { renewal: { ...(lostFor.renewal || {}), lost: true, lostReason: why.trim(), lostAt: Date.now() } }, lostFor.number), 'Saved').then(() => setLostFor(null))}>Save</button></>}>
+        <Field label="Why?"><Select options={['Price too high', 'Went to another company', 'Building maintains it themselves', 'Lift not in use', 'No reply', 'Other']} placeholder="— choose —" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+        <p className="muted small">The contract stays as it is; it just leaves the renewals list. Undo any time.</p>
+      </Modal>}
+    </>
   );
 }
 

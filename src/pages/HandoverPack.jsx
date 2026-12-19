@@ -24,9 +24,9 @@ export function Letterhead({ company, title, no, date }) {
     </div>
   );
 }
-const Sign = ({ company, client }) => (
+const Sign = ({ company, client, ph }) => (
   <div className="pd-sign">
-    <div>{client ? <>Accepted by client<br /><br /><br />Name, signature & date</> : null}</div>
+    <div>{client ? (ph?.signature ? <>Accepted by client<br /><img src={ph.signature} alt="" className="pd-sigimg" /><br />{ph.clientName} · {ph.date ? ph.date.split('-').reverse().join('-') : ''}</> : <>Accepted by client<br /><br /><br />Name, signature & date</>) : null}</div>
     <div>For {company.name}<br />{company.signature ? <img src={company.signature} alt="" className="pd-sigimg" /> : <><br /><br /></>}<br />Authorised Signatory</div>
   </div>
 );
@@ -55,7 +55,7 @@ function Certificate({ p, d, company }) {
       <ul className="hp-list">{d.items.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => <li key={l}>☐ {l}</li>)}</ul>
       {d.notes && <p className="hp-p"><b>Remarks:</b> {d.notes}</p>}
       <p className="hp-p small">The client confirms the lift(s) were demonstrated, the operating and emergency rescue procedure was explained, and the items above were received.</p>
-      <Sign company={company} client />
+      <Sign company={company} client ph={p.install?.handover} />
     </div>
   );
 }

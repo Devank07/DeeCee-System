@@ -22,6 +22,7 @@ import Clients from './pages/Clients';
 import Enquiries from './pages/Enquiries';
 import Orders from './pages/Orders';
 import Drawings from './pages/Drawings';
+import LiveBoard from './pages/LiveBoard';
 import Billing from './pages/Billing';
 import Service from './pages/Service';
 import Inventory from './pages/Inventory';
@@ -39,7 +40,7 @@ import Gallery from './pages/Gallery';
 import MySettings from './pages/MySettings';
 import { loadPrefs, pref } from './prefs';
 
-const PAGES = { dashboard: Dashboard, reports: Reports, calendar: Calendar, tasks: Tasks, clients: Clients, enquiries: Enquiries, orders: Orders, drawings: Drawings, billing: Billing, service: Service, inventory: Inventory, staff: Staff, tech: FieldApp, audit: Audit, settings: Settings, gallery: Gallery, me: MySettings };
+const PAGES = { dashboard: Dashboard, reports: Reports, calendar: Calendar, tasks: Tasks, clients: Clients, enquiries: Enquiries, orders: Orders, drawings: Drawings, live: LiveBoard, billing: Billing, service: Service, inventory: Inventory, staff: Staff, tech: FieldApp, audit: Audit, settings: Settings, gallery: Gallery, me: MySettings };
 
 export default function App() {
   const [ready, setReady] = useState(false);

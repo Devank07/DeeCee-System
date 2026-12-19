@@ -14,7 +14,7 @@ import { UserBox } from '../App';
 import { TechTasks } from './Team';
 import { SiteForm, InstallForm } from './siteForms';
 import { rolesOf } from '../roles';
-import { ProblemButton, MyProblems, Presence, NextStepCard, nextStep, routeLink } from './SiteWork';
+import { ProblemButton, MyProblems, Presence, NextStepCard, nextStep, routeLink, PhoneHandover } from './SiteWork';
 
 export default function FieldApp({ user, params }) {
   const isTech = rolesOf(user).includes('technician');
@@ -249,6 +249,7 @@ function SiteScreen({ id, teamId, me }) {
       {modal === 'site' && <SiteForm p={p} onClose={() => setModal(null)} />}
       {modal === 'install' && <InstallForm p={p} onClose={() => setModal(null)} />}
       {modal === 'diary' && <DiaryForm p={p} teamId={teamId} onClose={() => setModal(null)} />}
+      {modal === 'handover' && <PhoneHandover p={p} teamId={teamId} name={me?.name} onClose={() => setModal(null)} />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { TaskForm, autoTicket } from './Team';
 import { AskRating } from './Ratings';
 import { FollowHistory } from './FollowUps';
-import { SiteProblemsCard, OnSiteToday } from './SiteWork';
+import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote } from './SiteWork';
 import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
@@ -232,6 +232,7 @@ export function ClientTab({ id, user }) {
 
       <Card><Pipeline p={p} /></Card>
       {p.orderConfirmedAt && <OnSiteToday projectId={p.id} />}
+      <PhoneHandoverNote p={p} canConfirm={can(user, 'projects')} onConfirm={() => setModal({ t: 'handover' })} />
       {p.orderConfirmedAt && <SiteProblemsCard projectId={p.id} canAct={can(user, 'projects', 'stores', 'service', 'sales')} />}
       {p.orderChanges?.length > 0 && <OrderChanges p={p} />}
       <ContactSync projects={[p]} />
@@ -334,7 +335,7 @@ export function ClientTab({ id, user }) {
           {/* INSTALLATION */}
           <Card title={<>Installation <Badge>{p.install?.status || 'Not started'}</Badge></>} actions={can(user, 'projects') && <>
             <button className="btn ghost sm" disabled={!!lock(dispatched, 'x')} onClick={() => setModal({ t: 'install' })}>Update progress</button>
-            {p.install?.status === 'Completed' && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
+            {(p.install?.status === 'Completed' || p.install?.handover) && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <button className={'btn sm' + (p.handoverPack ? ' ghost' : '')} onClick={() => setModal({ t: 'pack' })}>{p.handoverPack ? 'Handover pack ✓' : 'Handover pack'}</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <AskRating kind="handover" phone={p.contactPhone} name={p.contactPerson || p.clientName} ctx={{ projectId: p.id, clientId: p.clientId, clientName: p.clientName, what: p.title || '', teamName: p.teamName || '' }} />}
             {p.handoverAt && <button className="btn ghost sm" onClick={() => go('service/amc/new/' + p.id)}>Create AMC</button>}
@@ -517,7 +518,8 @@ function CostingLine({ p }) {
 }
 
 function HandoverModal({ p, onClose }) {
-  const { f, bind, set } = useForm({ date: today(), licence: false, notes: '' });
+  const ph = p.install?.handover;
+  const { f, bind, set } = useForm({ date: ph?.date || today(), licence: false, notes: ph ? `Handed over on site to ${ph.clientName} by ${ph.by}${ph.lifts?.length ? ' — lifts ' + ph.lifts.map((x) => x.code).join(', ') : ''}.` : '' });
   const save = async () => {
     await act(async () => {
       await updateDoc('projects', p.id, { handoverAt: Date.now(), handover: { date: f.date, licence: f.licence, notes: f.notes }, status: 'Completed' }, p.code);

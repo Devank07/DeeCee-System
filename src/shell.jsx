@@ -50,6 +50,10 @@ export function useMyDayData(user, company) {
   return useMemo(() => {
     const out = [];
     const add = (x) => out.push(x);
+    // AMC renewal offers to send / remind today
+    if (has('service')) amcs.filter((a) => a.status === 'Active' && !a.renewal?.lost && daysUntil(a.end) <= 60 && daysUntil(a.end) >= -60 && (!a.renewal?.nextDate || a.renewal.nextDate <= t) && (a.renewal?.offers?.length || daysUntil(a.end) <= 45)).forEach((a) => add({
+      k: 'ren' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: a.renewal?.offers?.length ? 'AMC renewal — remind' : 'AMC renewal — send offer', text: `${a.clientName} · ${a.number} ${daysUntil(a.end) < 0 ? 'ended' : 'ends'} ${fmtDate(a.end)}`, go: 'service/renewals', area: 'Service',
+    }));
     // problems reported from site by the technicians
     siteIssues.filter((x) => has(...(PROBLEM_ROLES[x.type] || ['projects']))).forEach((x) => add({
       k: 'si' + x.id, tone: 'red', tag: 'Problem from site', text: `${x.clientName || x.jobTitle || 'Site'} — ${x.label}${x.note ? ': ' + x.note : ''} (${x.by || x.teamName || ''})`,
@@ -111,8 +115,8 @@ export function useMyDayData(user, company) {
     } else {
       waiting.forEach(({ p, s }) => add({ k: 'w' + p.id + s.key, tone: 'blue', tag: s.label, text: `${p.clientName} — ${p.title || p.code || ''}${admin ? ' · ' + s.team : ''}`, go: 'orders/' + p.id, area: 'Orders' }));
     }
+    if (has('projects')) orders.filter((p) => p.install?.handover && !p.handoverAt).forEach((p) => add({ k: 'pho' + p.id, tone: 'amber', tag: 'Handed over on site', text: `${p.clientName} — signed by ${p.install.handover.clientName}. Confirm the handover`, go: 'orders/' + p.id, area: 'Orders', at: p.install.handover.at }));
     if (has('projects')) orders.filter((p) => p.expectedHandover && p.expectedHandover < t).forEach((p) => add({ k: 'late' + p.id, tone: 'amber', tag: 'Delayed', text: `${p.clientName} — past target handover (${fmtDate(p.expectedHandover)})`, go: 'orders/' + p.id, area: 'Orders' }));
-    amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => add({ k: 'amc' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id, area: 'Service' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
   }, [siteIssues, reqs, tasks, checkTasks, staffAll, qrNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
