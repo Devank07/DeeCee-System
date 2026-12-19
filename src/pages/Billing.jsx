@@ -1,4 +1,5 @@
 import { ClientNo, Phone } from '../clientRef';
+import MoneyOut from './MoneyOut';
 import { waText } from '../prefs';
 import CaExport from './CaExport';
 import PaymentCheck, { usePaymentProblems } from './PaymentCheck';
@@ -20,7 +21,7 @@ export const invStatus = (i) => {
 const live = (i) => i.status !== 'Cancelled';
 
 export default function Billing({ user, params }) {
-  const tab = ['payments', 'receivables', 'orders', 'ca', 'check', 'cashflow'].includes(params[0]) ? params[0] : 'invoices';
+  const tab = ['payments', 'receivables', 'orders', 'ca', 'check', 'cashflow', 'out'].includes(params[0]) ? params[0] : 'invoices';
   const invoices = useCol('invoices', [], true, { office: true });
   const payments = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { office: true, orderBy: ['date', 'desc'] });
   const payList = useCol('payments', [['date', '>=', addDays(today(), -400)]], true, { office: true, orderBy: ['date', 'desc'], withReversed: true });
@@ -42,7 +43,7 @@ export default function Billing({ user, params }) {
         <Stat label="Invoiced this month" value={inr(sum(invoices.filter((i) => live(i) && (i.date || '').startsWith(month)), 'total'))} />
         <Stat label="Received this month" value={inr(sum(payments.filter((p) => (p.date || '').startsWith(month)), 'amount'))} tone="green" />
       </div>
-      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'cashflow', label: 'Money coming in' }, ...(canWrite || admin ? [{ key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `Check payments (${problems})` : 'Check payments' }] : [])]} />
+      <Tabs value={tab} onChange={(k) => go('billing/' + k)} tabs={[{ key: 'invoices', label: 'Invoices' }, { key: 'payments', label: 'Payments received' }, { key: 'orders', label: 'Order balances' }, { key: 'receivables', label: 'Invoice ageing' }, { key: 'cashflow', label: 'Money coming in' }, ...(canWrite || admin ? [{ key: 'out', label: 'Money going out' }, { key: 'ca', label: 'Export for CA / Tally' }, { key: 'check', label: problems ? `Check payments (${problems})` : 'Check payments' }] : [])]} />
       {problems > 0 && tab !== 'check' && <Note tone="red"><b>{problems} payment problem{problems > 1 ? 's' : ''} found</b> — money entered twice, an order paid more than its value, or an invoice showing the wrong balance. <button className="link" onClick={() => go('billing/check')}>Check and fix ›</button></Note>}
       {tab === 'invoices' && (canWrite || admin) && <AmcBillsDue user={user} compact />}
       {tab === 'invoices' && (
@@ -84,6 +85,7 @@ export default function Billing({ user, params }) {
       {tab === 'orders' && <OrderBalances />}
       {tab === 'receivables' && <Receivables invoices={invoices.filter(live)} />}
       {tab === 'cashflow' && <CashFlow invoices={invoices.filter(live)} />}
+      {tab === 'out' && (canWrite || admin) && <MoneyOut payments={payments} />}
       {tab === 'ca' && (canWrite || admin) && <CaExport />}
       {tab === 'check' && (canWrite || admin) && <PaymentCheck canWrite={canWrite} admin={admin} />}
       {newInv && <InvoiceForm onClose={() => setNewInv(false)} onSaved={(id) => go('billing/invoices/' + id)} />}

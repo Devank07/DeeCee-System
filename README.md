@@ -44,6 +44,22 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 
 **Accessibility**: *Text size* (Normal / Large / Extra large) under your name in the menu, or the **AA** button in the technician app and client portal — remembered per device. Works with the keyboard (Tab, Enter on list rows, Escape closes the top window) and screen readers; text colours meet the standard contrast level. A technician's phone cannot load another team's site even if they know the link.
 
+## Site team phone app (v2.28)
+- **Next step** card on each site: the one thing to do now (site status → material received → next installation step → today's diary).
+- **Reached site / Left site** (time + location) — the office sees *On site today* on the client tab.
+- **Today** lists jobs and the installation sites in progress, with **Route for today** (Google Maps).
+- **Report a problem** (site and job screens): material short/damaged, site not ready, no power, client not available, need help, safety, other — note + photo. Shows in My day (Installation; material ones also to Material) and on the client tab under *Problems from site*; reply and **Sorted**, the team sees it.
+- **No signal**: changes are kept on the phone and uploaded later; a bar shows how many are waiting, and anything the server refuses shows in red.
+
+## Follow-ups (Sales)
+**Enquiries → Today's follow-ups**: quotations due for follow-up with the WhatsApp message ready (changes each time; own wording in My settings). *Send on WhatsApp* logs it and books the next one (3, 5, 7, 10, 15 days); *Call* lets you note what the client said; *Later…* moves it. History on the client tab. Admin can tick *Everyone's*.
+
+## Money going out (Accounts)
+**Billing → Money going out**: bills and expenses (paid or to pay, due dates, GST part, order link, office). Also counts salary slips marked paid and costs added on client tabs. Month view (where the money went) and 12-month money in vs out. Bills linked to an order count in its *Costs & profit* and in Reports → profit per order.
+
+## Client ratings
+*Ask for a rating* (client tab after handover; complaint after it is resolved) sends a WhatsApp link — no login, 1–5 stars and a comment, answered once. 4–5 stars are invited to post a Google review: set the link in **Settings → Company → Google review link**. Results: **Reports → Client ratings**.
+
 ## My settings
 Every office login has **My settings** (button under your name, or Settings → My settings). Saved on the login, so it follows the person to any device:
 - **My details**: name, mobile, email, address, emergency contact, profile photo (shown to clients in the portal), quotation sign-off (Sales). **Change** next to *Signs in with* moves the login to a new email or mobile number (password needed; access, tickets and diary move with it; signed out to sign in again).

@@ -1,4 +1,5 @@
 import { Icon } from '../icons';
+import { SyncBar } from '../sync';
 import { VersionTag } from '../version';
 import { ApproveChangeOrder, coTotal } from './OrderMoney';
 import { TextSizeButton } from '../textSize';
@@ -95,6 +96,7 @@ export default function Portal({ user }) {
 
   return (
     <div className="portal">
+      <SyncBar />
       <header className="portal-head">
         <div className="brand"><img src={logoUrl} alt="" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>{t("Customer portal")}</span></div></div>
         <nav className="portal-tabs" aria-label="Portal sections">

@@ -1,4 +1,5 @@
 import { orderGstOf, orderValueEx } from '../workflow';
+import { hasAny } from '../roles';
 import React, { useState } from 'react';
 import { addDoc, updateDoc, deleteDoc, getOne, me, nextNumber, postActivity } from '../data';
 import { useCol, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
@@ -160,7 +161,10 @@ export function ApproveChangeOrder({ co, user, onClose }) {
 export const COST_TYPES = ['Labour / installation', 'Transport', 'Site expenses', 'Civil / subcontract', 'Material (outside PO)', 'Commission', 'Other'];
 
 export function OrderCosts({ p, canEdit }) {
-  const costs = useCol('orderCosts', [['projectId', '==', p.id]]);
+  const costs0 = useCol('orderCosts', [['projectId', '==', p.id]]);
+  const bills = useCol('expenses', [['projectId', '==', p.id]], hasAny(me(), 'accounts'));
+  // bills entered in Billing → Money going out for this order count as its costs too
+  const costs = [...costs0, ...bills.map((b) => ({ id: 'x' + b.id, category: b.category, amount: b.amount, date: b.date, paidTo: b.payee, note: 'From Money going out', fromBill: true }))];
   const pos = useCol('purchaseOrders', [['projectId', '==', p.id]]);
   const [form, setForm] = useState(false);
   const value = orderValueEx(p);
@@ -180,7 +184,7 @@ export function OrderCosts({ p, canEdit }) {
         <tr><td>Material purchase orders ({pos.filter((x) => x.status !== 'Cancelled').length})</td><td className="r">{inr(poCost)}</td></tr>
         {[...costs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map((c) => (
           <tr key={c.id}><td><b>{c.category}</b>{c.paidTo ? ' · ' + c.paidTo : ''}<div className="muted small">{fmtDate(c.date)}{c.note ? ' · ' + c.note : ''}</div></td>
-            <td className="r">{inr(c.amount)}{canEdit && <button className="icon-btn" aria-label="Delete cost" onClick={() => act(() => deleteDoc('orderCosts', c.id, c.category), 'Cost removed')}>✕</button>}</td></tr>
+            <td className="r">{inr(c.amount)}{canEdit && !c.fromBill && <button className="icon-btn" aria-label="Delete cost" onClick={() => act(() => deleteDoc('orderCosts', c.id, c.category), 'Cost removed')}>✕</button>}</td></tr>
         ))}
       </tbody></table>
       {!costs.length && <p className="muted small">Add labour, transport, site and other expenses of this order to see its real profit. Material POs are counted on their own.</p>}

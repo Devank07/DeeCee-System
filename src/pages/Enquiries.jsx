@@ -1,4 +1,5 @@
 import { ClientNo, Phone, useClientNos } from '../clientRef';
+import { FollowUpsToday } from './FollowUps';
 import { PresetManager } from './LiftPresets';
 import { useOfficeView, inOfficeView } from '../office';
 import { ClientTab } from './Orders';
@@ -41,6 +42,7 @@ function EnquiryList({ user, params }) {
   const t = today();
   const isNew = params[0] === 'new';
   const [presets, setPresets] = useState(false);
+  const company = useSettings();
   const priceMissing = (p) => quoteTotal(p) <= 0;
   const due = (p) => p.enquiry?.followUpDate && p.enquiry.followUpDate <= t;
   const open = all.filter((p) => p.status === 'Enquiry');
@@ -55,6 +57,7 @@ function EnquiryList({ user, params }) {
       <ContactSync projects={all} />
       <PageHeader title="Enquiries & Quotations" sub="Add a new client — the system asks for the lift details and makes the quotation in the DeeCee proposal format. Send it, and confirm the order when the client agrees." actions={<><button className="btn ghost" onClick={() => setPresets(true)}>Lift presets</button><button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button></>} />
       {presets && <PresetManager user={user} onClose={() => setPresets(false)} />}
+      <FollowUpsToday user={user} enquiries={all} company={company} staff={staff} />
       <OfficeTabs rows={everything.filter((p) => p.status === 'Enquiry')} />
       <div className="chips">
         {Object.entries(groups).map(([k, v]) => <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{k} <span>{v.length}</span></button>)}

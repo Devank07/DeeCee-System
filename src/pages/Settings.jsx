@@ -46,6 +46,7 @@ function CompanyForm({ s }) {
           <Field label="Email"><input {...bind('email')} /></Field>
           <Field label="Website"><input {...bind('website')} /></Field>
           <Field label="Client portal address" hint="The web address clients open. Sent to clients in the portal invite."><input {...bind('portalUrl')} placeholder="https://deecee-elevators.web.app" /></Field>
+          <Field label="Google review link" hint="Clients who give 4–5 stars are asked to post a Google review here. From your Google Business profile → Ask for reviews"><input {...bind('googleReviewUrl')} placeholder="https://g.page/r/…/review" /></Field>
           <Field label="GSTIN"><input {...bind('gstin')} /></Field>
           <Field label="PAN"><input {...bind('pan')} /></Field>
           <Field label="Ticket types" span={2} hint="One per line: Name | steps separated by ; | photo sign (what the worker must give before completing). Used in Tasks → New ticket."><textarea rows={6} {...bind('ticketTypes')} placeholder="Type name | step; step; step | photo sign" /></Field>

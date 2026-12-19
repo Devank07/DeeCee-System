@@ -1,4 +1,6 @@
 import { LiftPublic } from './pages/Lifts';
+import { RatePublic } from './pages/Ratings';
+import { SyncBar } from './sync';
 import { TextSizeSwitch } from './textSize';
 import { OfficeSync } from './clientRef';
 import ErrorBoundary from './ErrorBoundary';
@@ -56,6 +58,9 @@ export default function App() {
   // QR sticker page: anyone can open it without logging in
   const liftTag = /^#\/lift\/([a-z0-9]{6,20})/.exec(hash)?.[1];
   if (liftTag && ready) return <><LiftPublic tag={liftTag} /><Toaster /></>;
+  // rating link sent to a client: no login
+  const rateTag = /^#\/rate\/([a-z0-9]{8,20})/.exec(hash)?.[1];
+  if (rateTag && ready) return <><RatePublic tag={rateTag} /><Toaster /></>;
   if (!ready || user === undefined) return <div className="center-screen"><div className="spinner" /></div>;
   return (
     <>
@@ -119,6 +124,7 @@ function Shell({ user }) {
       )}
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
       <main className="main" id="main-content" tabIndex={-1}>
+        <SyncBar />
         {!tech && <TopBar user={user} title={allowed.find((n) => n.key === current)?.label} onMenu={() => setMenu(true)} />}
         {DEMO && <div className="demo-banner">Demo mode — sample data saved only in this browser.</div>}
         {hasAny(user, 'service') && <ComplaintAlerts />}

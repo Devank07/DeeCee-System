@@ -1,4 +1,5 @@
 // Owner reports: sales funnel, bookings vs collections, profit per order, salesperson performance, who owes what.
+import { RatingsCard } from './Ratings';
 import React, { useMemo, useState } from 'react';
 import { useCol, PageHeader, Card, Stat, Badge, DataTable, go, Empty } from '../ui';
 import { inr, num, sum, today, fmtDate, daysUntil } from '../utils';
@@ -31,7 +32,9 @@ export default function Reports({ user }) {
   const payments = useCol('payments', [['date', '>=', fy.from], ['date', '<=', fy.to]], true, { office: true });
   const invoices = useCol('invoices', [['status', '==', 'Active']], true, { office: true });
   const costings = useCol('costings', [], hasAny(user, 'sales', 'accounts'));
-  const orderCosts = useCol('orderCosts', [], hasAny(user, 'sales', 'accounts', 'stores'));
+  const orderCosts0 = useCol('orderCosts', [], hasAny(user, 'sales', 'accounts', 'stores'));
+  const orderBills = useCol('expenses', [['projectId', '>', '']], hasAny(user, 'accounts'));
+  const orderCosts = [...orderCosts0, ...orderBills];
   const pos = useCol('purchaseOrders', [], admin);
 
   // ---------- funnel (enquiries created in this FY) ----------
@@ -105,6 +108,7 @@ export default function Reports({ user }) {
         <Stat label="Outstanding now" value={inr(outstanding)} sub={`${oweRows.filter((o) => o.overdue > 0).length} clients overdue`} tone={outstanding ? 'red' : ''} onClick={() => go('billing/receivables')} />
       </div>
 
+      <RatingsCard />
       <div className="grid-2">
         <Card title="Sales funnel">
           <Funnel steps={[['Enquiries', cohort.length], ['Quoted', quoted.length], ['Won', won.length]]} />

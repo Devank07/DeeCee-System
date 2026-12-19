@@ -1,4 +1,5 @@
 import { ClientNo, Phone } from '../clientRef';
+import { AskRating } from './Ratings';
 import { LiftRegister } from './Lifts';
 import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel } from './Team';
 import { Icon } from '../icons';
@@ -150,7 +151,7 @@ function ComplaintView({ id, user, onClose }) {
           <dt>Contact</dt><dd>{c.contactPhone ? <a href={'tel:' + c.contactPhone}>{c.contactPhone}</a> : '—'}</dd>
           <dt>Team</dt><dd>{c.teamName || <span className="danger-text">Not assigned</span>}</dd>
           <dt>AMC</dt><dd>{c.amcId ? <a href={'#/service/amc/' + c.amcId}>Under AMC</a> : <span className="danger-text">No AMC</span>}</dd>
-          {c.resolvedAt && <><dt>Resolved</dt><dd>{fmtDateTime(c.resolvedAt)} ({Math.round((c.resolvedAt - c.reportedAt) / 3600000)} h)</dd></>}
+          {c.resolvedAt && <><dt>Resolved</dt><dd>{fmtDateTime(c.resolvedAt)} ({Math.round((c.resolvedAt - c.reportedAt) / 3600000)} h) <AskRating kind="service" phone={c.contactPhone} name={c.contactPerson || c.clientName} ctx={{ complaintId: c.id, projectId: c.projectId || null, clientId: c.clientId, clientName: c.clientName, what: c.number + (c.issue ? ' — ' + String(c.issue).slice(0, 80) : ''), teamName: c.teamName || '' }} /></dd></>}
         </dl>
         <div className="form-grid">
           <Field label="Status"><Select options={COMPLAINT_STATUSES} placeholder={false} value={st} onChange={(e) => setStatus(e.target.value)} /></Field>

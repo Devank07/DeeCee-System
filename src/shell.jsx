@@ -1,5 +1,7 @@
 // The frame around every office page: grouped side menu, top bar (search, + New, notifications)
 // and "My day" — the one list of things waiting for this person, shared by the bell and the home page.
+import { PROBLEMS } from './pages/SiteWork';
+const PROBLEM_ROLES = Object.fromEntries(PROBLEMS.map((x) => [x.k, x.roles]));
 import { getPrefs, onPrefs } from './prefs';
 import { setOfficeList, initOfficeView, setOfficeView, useOfficeView } from './office';
 import { officesOf } from './proposal';
@@ -43,10 +45,16 @@ export function useMyDayData(user, company) {
   const overdueInv = useCol('invoices', [['dueDate', '<', t]], has('accounts'));
   const amcs = useCol('amcs', [['status', '==', 'Active']], has('service'));
   const items = useCol('items', [], has('stores') && !!company.useStock);
+  const siteIssues = useCol('siteIssues', [['status', '==', 'Open']], has('projects', 'stores', 'service', 'sales'));
 
   return useMemo(() => {
     const out = [];
     const add = (x) => out.push(x);
+    // problems reported from site by the technicians
+    siteIssues.filter((x) => has(...(PROBLEM_ROLES[x.type] || ['projects']))).forEach((x) => add({
+      k: 'si' + x.id, tone: 'red', tag: 'Problem from site', text: `${x.clientName || x.jobTitle || 'Site'} — ${x.label}${x.note ? ': ' + x.note : ''} (${x.by || x.teamName || ''})`,
+      go: x.projectId ? 'orders/' + x.projectId : 'service', area: x.type === 'material' ? 'Material' : 'Orders', at: x.at,
+    }));
     // client requests for my team
     reqs.filter((r) => has(...(REQ_TYPES[r.type] || REQ_TYPES.message).roles)).forEach((r) => add({
       k: 'req' + r.id, tone: r.type === 'quote' || r.type === 'payment' ? 'red' : 'amber', tag: (REQ_TYPES[r.type] || REQ_TYPES.message).label,
@@ -94,7 +102,7 @@ export function useMyDayData(user, company) {
     // sales
     enquiries.forEach((p) => {
       if (quoteTotal(p) <= 0) add({ k: 'np' + p.id, tone: 'amber', tag: 'Price to enter', text: `${p.clientName} — ${p.title || 'quotation'}`, go: 'orders/' + p.id, area: 'Sales' });
-      else if (p.enquiry?.followUpDate && p.enquiry.followUpDate <= t) add({ k: 'fu' + p.id, tone: p.enquiry.followUpDate < t ? 'amber' : 'blue', tag: 'Follow-up', text: `${p.clientName} — ${p.title || ''}${p.enquiry.followUpDate < t ? ' (since ' + fmtDate(p.enquiry.followUpDate) + ')' : ''}`, go: 'orders/' + p.id, area: 'Sales' });
+      else if (p.enquiry?.followUpDate && p.enquiry.followUpDate <= t) add({ k: 'fu' + p.id, tone: p.enquiry.followUpDate < t ? 'amber' : 'blue', tag: 'Follow-up', text: `${p.clientName} — ${p.title || ''}${p.enquiry.followUpDate < t ? ' (since ' + fmtDate(p.enquiry.followUpDate) + ')' : ''}`, go: 'enquiries', area: 'Sales' });
     });
     // orders waiting on my team
     const waiting = orders.flatMap((p) => openTasks(p, rolesOf(user)).map((s) => ({ p, s })));
@@ -107,7 +115,7 @@ export function useMyDayData(user, company) {
     amcs.filter((a) => daysUntil(a.end) <= 30).forEach((a) => add({ k: 'amc' + a.id, tone: daysUntil(a.end) < 0 ? 'red' : 'amber', tag: daysUntil(a.end) < 0 ? 'AMC expired' : 'AMC renewal', text: `${a.clientName} — ${daysUntil(a.end) < 0 ? 'expired ' + fmtDate(a.end) : 'ends in ' + daysUntil(a.end) + ' days'}`, go: 'service/amc/' + a.id, area: 'Service' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
-  }, [reqs, tasks, checkTasks, staffAll, qrNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
+  }, [siteIssues, reqs, tasks, checkTasks, staffAll, qrNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
 }
 
 const MyDayCtx = createContext([]);

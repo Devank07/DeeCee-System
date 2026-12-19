@@ -2,6 +2,19 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.28.0', date: '2026-12-19', title: 'Site team, follow-ups, money going out, client ratings',
+    items: [
+      'Site team — Next step: each site shows one big button for what to do now (report site status, material received, the next installation step, fill today’s diary)',
+      'Site team — Reached site / Left site buttons (time and location saved); the office sees “On site today” on the client tab',
+      'Site team — Today shows the installation sites being worked on, with “Route for today” through all jobs and sites on Google Maps',
+      'Site team — Report a problem: material short / damaged, site not ready, no power, client not available, need help, safety — with a note and photo. The office sees it at once in My day and on the client tab, replies and marks it sorted; the team sees the answer',
+      'No signal: changes are kept on the phone and uploaded by themselves when the signal is back. A bar shows how many are waiting, and any change the server refuses is shown in red — nothing is lost silently',
+      'Sales — Today’s follow-ups on Enquiries: each quotation due for a follow-up with the WhatsApp message ready (the wording changes each time). One tap sends it and books the next follow-up (3, 5, 7, 10, 15 days); calls can be noted; “Later…” moves it. The history shows on the client tab',
+      'Billing → Money going out: add bills and expenses (supplier, rent, transport, fuel…) paid or to pay, with due dates. Salaries marked paid and costs on client tabs are included. Money in vs out per month for the last 12 months, per office. Bills for an order count in its costs & profit',
+      'Client ratings: “Ask for a rating” after handover (client tab) and on resolved complaints sends a WhatsApp link — the client taps 1–5 stars, no login. 4–5 stars are asked to post a Google review (Settings → Company → Google review link). Reports shows the ratings',
+    ],
+  },
+  {
     version: '2.27.4', date: '2026-12-19', title: 'Client no. on printed documents',
     items: ['Invoices, delivery challans, the handover certificate, warranty card, AMC offer and the portal invite message now show the quotation number as the client no. (e.g. 2661) instead of DCC-0001. The quotation itself no longer repeats it (the Ref No. already has it)'],
   },

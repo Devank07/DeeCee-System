@@ -1,4 +1,5 @@
 // Data layer: Firebase (Auth + Firestore) when configured, otherwise an in-browser DEMO store.
+import { track } from './sync';
 import { firebaseConfig } from './firebaseConfig';
 import { uid as makeId } from './utils';
 import { seedData } from './seed';
@@ -154,7 +155,7 @@ async function firebaseBackend() {
   let profileUnsub = null;
   const ALL = ['clients', 'projects', 'activity', 'invoices', 'payments', 'amcs', 'complaints', 'visits', 'items', 'stockMoves', 'vendors', 'purchaseOrders', 'dispatches', 'staff', 'teams', 'attendance', 'settings', 'users', 'audit', 'payroll', 'counters', 'files', 'gallery', 'gallerySets', 'galleryConfig',
     // added later — keep the backup complete (photos, gallery full-size images and private diaries are left out)
-    'tasks', 'taskRepeats', 'leaves', 'payslips', 'diary', 'clientRequests', 'costings', 'lifts', 'liftTags', 'liftReports', 'changeOrders', 'orderCosts', 'liftPresets'];
+    'tasks', 'taskRepeats', 'leaves', 'payslips', 'diary', 'clientRequests', 'costings', 'lifts', 'liftTags', 'liftReports', 'changeOrders', 'orderCosts', 'liftPresets', 'expenses', 'siteIssues', 'siteLog', 'ratings'];
   const conv = (data) => {
     const out = {};
     for (const [k, v] of Object.entries(data)) out[k] = isInc(v) ? fs.increment(v.__inc) : v;
@@ -184,9 +185,10 @@ async function firebaseBackend() {
     },
     async query(col, filters, opts) { const s = await fs.getDocs(buildQuery(col, filters, opts)); return s.docs.map((d) => ({ id: d.id, ...d.data() })); },
     async getOne(col, id) { const s = await fs.getDoc(fs.doc(db, col, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
-    async add(col, data) { const r = await fs.addDoc(fs.collection(db, col), conv(data)); return r.id; },
-    async set(col, id, data, merge) { await fs.setDoc(fs.doc(db, col, id), conv(data), { merge: !!merge }); },
-    async update(col, id, patch) { await fs.updateDoc(fs.doc(db, col, id), conv(patch)); },
+    // writes count as done on this device straight away when there is no signal (see sync.jsx)
+    async add(col, data) { const ref = fs.doc(fs.collection(db, col)); await track(fs.setDoc(ref, conv(data)), col); return ref.id; },
+    async set(col, id, data, merge) { await track(fs.setDoc(fs.doc(db, col, id), conv(data), { merge: !!merge }), col); },
+    async update(col, id, patch) { await track(fs.updateDoc(fs.doc(db, col, id), conv(patch)), col); },
     async remove(col, id) { await fs.deleteDoc(fs.doc(db, col, id)); },
     async nextNumber(key, start = 1) {
       return fs.runTransaction(db, async (t) => {
@@ -323,7 +325,7 @@ export const CLIENT_LINKED = ['projects', 'invoices', 'payments', 'amcs', 'compl
 export const fmtClientNo = (n) => 'DCC-' + String(n).padStart(4, '0');
 export const nextClientNo = async () => fmtClientNo(await B.nextNumber('CLIENTNO', 1));
 // office: copied from the order (or the client) onto everything linked to it
-export const OFFICE_LINKED = ['invoices', 'payments', 'amcs', 'complaints', 'visits', 'clientRequests', 'dispatches', 'changeOrders', 'orderCosts', 'tasks', 'lifts'];
+export const OFFICE_LINKED = ['invoices', 'payments', 'amcs', 'complaints', 'visits', 'clientRequests', 'dispatches', 'changeOrders', 'orderCosts', 'tasks', 'lifts', 'expenses'];
 async function withOffice(col, data) {
   if (!OFFICE_LINKED.includes(col) || data.office) return data;
   try {

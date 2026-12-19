@@ -1552,3 +1552,64 @@ html[data-text] .shell, html[data-text] .center-screen, html[data-text] .login {
 
 .oa-total { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 6px; }
 .oa-total b { font-size: 20px; }
+
+/* Site work (technician) */
+.next-step { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 2px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.next-step b { font-size: 18px; }
+.next-step.done { border-color: var(--green); }
+.next-step.wait { border-color: var(--amber); }
+.next-step .btn { margin-top: 6px; }
+.presence { margin: 8px 0; }
+.btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+.btn.danger-soft { background: #fdecec; color: var(--red, #c9302c); border-color: #f5c2c0; }
+.prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.prob-btn { border: 1.5px solid var(--line-2); background: #fff; border-radius: 12px; padding: 14px 10px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; min-height: 56px; color: var(--ink); }
+.prob-btn.on { border-color: var(--red, #c9302c); background: #fdecec; }
+.prob-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: block; margin-top: 6px; }
+.prob-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.prob-item { border: 1px solid var(--line); border-left: 4px solid var(--red, #c9302c); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.prob-item.done { border-left-color: var(--green); }
+.job-card.site { border-left: 4px solid var(--accent); }
+
+.sync-bar { position: sticky; top: 0; z-index: 60; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 14px; font-size: 13px; font-weight: 500; }
+.sync-bar.off { background: #fff3dc; color: #6b4300; }
+.sync-bar.busy { background: #e8f1fd; color: #0a4fa8; }
+.sync-bar.bad { background: #fdecec; color: #8f1d1a; }
+
+/* Money going out */
+.mo-bill { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mo-bill.late b:first-child { color: var(--red, #c9302c); }
+.mo-chart { display: flex; flex-direction: column; gap: 6px; }
+.mo-row { display: grid; grid-template-columns: 80px 1fr auto; gap: 10px; align-items: center; }
+.mo-bars { display: flex; flex-direction: column; gap: 2px; }
+.mo-bars i { display: block; height: 8px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.mo-bars i.in, .mo-key.in { background: var(--green); }
+.mo-bars i.out, .mo-key.out { background: var(--amber); }
+.mo-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: middle; }
+.mo-types { display: flex; flex-direction: column; gap: 6px; }
+.green-text { color: var(--green); }
+@media (max-width: 640px) { .mo-row { grid-template-columns: 60px 1fr; } .mo-v { grid-column: 1 / -1; } }
+
+/* Ratings */
+.stars { display: flex; gap: 6px; justify-content: center; margin: 14px 0 4px; }
+.stars button { font-size: 42px; line-height: 1; background: none; border: 0; color: #d6d6db; cursor: pointer; padding: 2px; }
+.stars button.on { color: #f5a623; }
+.rate-word { text-align: center; min-height: 18px; margin-bottom: 10px; }
+.rate-q { text-align: center; font-size: 20px; margin: 6px 0; }
+.rate-list { display: flex; flex-direction: column; gap: 10px; }
+.rate-row { display: flex; gap: 10px; align-items: flex-start; }
+.rate-row.low b { color: var(--red, #c9302c); }
+.rate-stars { color: #f5a623; white-space: nowrap; letter-spacing: 1px; }
+/* Follow-ups */
+.fu-list { display: flex; flex-direction: column; }
+.fu-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.fu-row.late { border-left: 3px solid var(--amber); padding-left: 10px; }
+.fu-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.fu-acts select { width: auto; }
+.fu-note { grid-column: 1 / -1; }
+.fu-hist { margin-top: 4px; }
+.wa-btn { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
+@media (max-width: 640px) { .fu-row { grid-template-columns: 1fr; } .fu-acts { justify-content: flex-start; } }
+
+select.mo-month { width: auto; }
+.ub-btns { flex-wrap: wrap; }

@@ -1,4 +1,5 @@
 // Reminders: follow-ups, invoices due, AMC renewals & bills, sites stuck, lift licences — each with a one-tap WhatsApp message.
+import { followText } from './FollowUps';
 import { waText } from '../prefs';
 import React, { useState } from 'react';
 import { useCol, Card, Badge, act, go, useSettings, WaIcon, Modal, Field, Select, useForm, FileUpload, FileList } from '../ui';
@@ -95,7 +96,7 @@ export function Reminders({ user }) {
 
   if (sales) enquiries.filter((p) => p.enquiry?.followUpDate && p.enquiry.followUpDate <= t).forEach((p) => items.push({
     id: 'fu' + p.id, tone: p.enquiry.followUpDate < t ? 'red' : 'amber', kind: 'Follow-up', text: `${p.clientName} — ${p.title || ''}`, sub: `Due ${fmtDate(p.enquiry.followUpDate)}${p.enquiry.notes ? ' · ' + p.enquiry.notes.slice(0, 60) : ''}`,
-    phone: p.contactPhone, msg: waText('followup', { client: p.contactPerson || p.clientName, ref: p.quote?.refNo || p.quoteNo || '', lift: p.title || 'your lift', me: user.name, company: name }, `Dear ${p.contactPerson || p.clientName}, this is ${user.name} from ${name}. Just following up on our proposal ${p.quote?.refNo || p.quoteNo || ''} for your lift. Is there anything I can clarify or help with?`), open: 'orders/' + p.id,
+    phone: p.contactPhone, msg: followText(p, user, company),
   }));
   if (acc) invoices.forEach((i) => {
     const bal = num(i.total) - num(i.paid);

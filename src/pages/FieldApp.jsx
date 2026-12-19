@@ -14,6 +14,7 @@ import { UserBox } from '../App';
 import { TechTasks } from './Team';
 import { SiteForm, InstallForm } from './siteForms';
 import { rolesOf } from '../roles';
+import { ProblemButton, MyProblems, Presence, NextStepCard, nextStep, routeLink } from './SiteWork';
 
 export default function FieldApp({ user, params }) {
   const isTech = rolesOf(user).includes('technician');
@@ -29,7 +30,7 @@ export default function FieldApp({ user, params }) {
   if (isTech && meStaff === undefined) body = <Empty>{t("Loading…")}</Empty>;
   else if (isTech && !user.staffId) body = <Empty>{t('Your login is not linked to a staff record yet. Ask the office to link it in Settings → Users.')}</Empty>;
   else if (isTech && !teamId) body = <Empty>{t('You are not in a team yet. Ask the office to add you to a team in Staff & Teams.')}</Empty>;
-  else if (params[0] === 'site' && params[1]) body = <SiteScreen id={params[1]} teamId={teamId} />;
+  else if (params[0] === 'site' && params[1]) body = <SiteScreen id={params[1]} teamId={teamId} me={meStaff} />;
   else if (params[0]) body = <JobScreen id={params[0]} me={meStaff} isTech={isTech} />;
   else body = <Home teamId={teamId} team={team} />;
 
@@ -72,6 +73,9 @@ function Home({ teamId }) {
   const upcoming = open.filter((v) => v.date > td).sort(byWhen);
   const doneList = [...done].sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 20);
   const list = tab === 'today' ? todays : tab === 'upcoming' ? upcoming : doneList;
+  // installation sites being worked on (site ready / material sent, not handed over)
+  const working = sites.filter((p) => !p.handoverAt && (['Dispatched', 'Delivered'].includes(p.material?.status) || p.site?.status !== 'Ready'));
+  const route = routeLink([...todays.map((v) => v.siteAddress), ...working.map((p) => p.siteAddress)]);
   return (
     <>
       <div className="seg-tabs">
@@ -90,7 +94,16 @@ function Home({ teamId }) {
             {p.install?.progress > 0 && <span className="row gap"><ProgressBar value={p.install.progress} tone="green" /><span className="small">{p.install.progress}%</span></span>}
           </button>
         ))
-      ) : list.length === 0 ? <Empty>{t(tab === 'today' ? 'No jobs for today' : 'Nothing here')}</Empty> : list.map((v) => (
+      ) : <>
+      {tab === 'today' && route && <a className="btn wide ghost" href={route} target="_blank" rel="noreferrer"><Icon k="compass" /> {t('Route for today')} ({todays.length + working.length} {t('stops')})</a>}
+      {tab === 'today' && working.map((p) => { const ns = nextStep(p, true); return (
+        <button key={p.id} className="job-card site" onClick={() => go('tech/site/' + p.id)}>
+          <div className="job-top"><Badge tone="blue">{t('Installation site')}</Badge>{p.install?.progress > 0 && <span className="small">{p.install.progress}%</span>}</div>
+          <b>{p.clientName}</b>
+          <span className="small"><b>{t('Next')}:</b> {ns.text}</span>
+          <span className="muted small"><Icon k="pin" size={13} /> {p.siteAddress}</span>
+        </button>); })}
+      {list.length === 0 && !(tab === 'today' && working.length) ? <Empty>{t(tab === 'today' ? 'No jobs for today' : 'Nothing here')}</Empty> : list.map((v) => (
         <button key={v.id} className={'job-card' + (v.date < td && v.status !== 'Done' ? ' late' : '') + (v.type.startsWith('Breakdown') ? ' urgent' : v.type.startsWith('AMC') ? ' amc' : '')} onClick={() => go('tech/' + v.id)}>
           <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{v.type}</Badge><span className="muted small">{v.status === 'Done' ? 'Done ' + fmtDateTime(v.doneAt) : v.date < td ? 'Overdue · ' + fmtDate(v.date) : fmtDate(v.date)}{v.time && v.status !== 'Done' ? ' · ' + v.time : ''}</span></div>
           <b>{v.title}</b>
@@ -98,6 +111,7 @@ function Home({ teamId }) {
           {v.siteAddress && <span className="muted small"><Icon k="pin" size={13} /> {v.siteAddress}</span>}
         </button>
       ))}
+      </>}
     </>
   );
 }
@@ -146,8 +160,9 @@ function CheckInSheet({ mode, staffId, name, onClose }) {
 }
 
 /* ---------- installation site ---------- */
-function SiteScreen({ id, teamId }) {
+function SiteScreen({ id, teamId, me }) {
   const p = useDoc('projects', id);
+  const diaryToday = useCol('diary', [['projectId', '==', id], ['date', '==', today()], ...(teamId ? [['teamId', '==', teamId]] : [])])[0];
   const acts = useCol('activity', teamId ? [['projectId', '==', id], ['teamId', '==', teamId]] : [['projectId', '==', id]], !!p);
   const [modal, setModal] = useState(null);
   const [text, setText] = useState('');
@@ -173,6 +188,17 @@ function SiteScreen({ id, teamId }) {
         <p className="small"><Icon k="pin" size={13} /> {p.siteAddress}</p>
         <p className="small muted">{p.lifts} × {p.liftSpec?.type} · {p.liftSpec?.capacity} · {p.liftSpec?.stops} · {p.liftSpec?.drive}</p>
       </div>
+
+      <Presence p={p} teamId={teamId} staffId={me?.id} name={me?.name} />
+      <NextStepCard step={nextStep(p, diaryToday)} onAction={(a) => {
+        if (a === 'received') return act(() => markDelivered(p), 'Material received ✓');
+        if (a === 'request') return act(() => requestMaterial(p, {}), 'Material requested');
+        setModal(a);
+      }} />
+      <section className="tech-sec">
+        <ProblemButton p={p} teamId={teamId} name={me?.name} />
+        <MyProblems projectId={p.id} teamId={teamId} />
+      </section>
 
       <section className="tech-sec">
         <h3>{t("Drawings")}</h3>
@@ -275,6 +301,8 @@ function JobScreen({ id, me, isTech }) {
         {v.instructions && <div className="note-box"><b>{t("Office instructions:")}</b> {v.instructions}</div>}
         {v.projectId && v.type !== 'Site Survey' && <button className="link" onClick={() => go('tech/site/' + v.projectId)}>{t("Open site — drawings & status ›")}</button>}
       </div>
+      {!done && <section className="tech-sec"><ProblemButton v={v} teamId={v.teamId} name={me?.name} /></section>}
+      <MyProblems visitId={v.id} teamId={isTech ? v.teamId : null} />
 
       {v.type === 'Site Survey' && (
         <section className="tech-sec">

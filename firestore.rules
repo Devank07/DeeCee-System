@@ -172,6 +172,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // the small public card a QR sticker opens (no login): one doc per sticker, fetched by its random id only
+    // rating links sent to clients: opened without login by the exact link, answered once
+    match /ratings/{tag} {
+      allow get: if true;
+      allow list: if isOffice();
+      allow create: if isOffice();
+      allow update: if isOffice()
+        || (resource.data.get('ratedAt', null) == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stars', 'comment', 'ratedAt'])
+            && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+            && request.resource.data.comment is string && request.resource.data.comment.size() <= 600);
+      allow delete: if isAdmin();
+    }
     match /liftTags/{tag} {
       allow get: if true;
       allow list: if false;
@@ -231,6 +243,8 @@ service cloud.firestore {
       allow delete: if hasRole(['accounts']);
     }
     match /payslips/{id} { allow read, write: if hasRole(['accounts']); }
+    // bills and expenses (Billing → Money going out)
+    match /expenses/{id} { allow read, write: if hasRole(['accounts']); }
 
     // Daily site diary from the site team's phones
     match /diary/{id} {
@@ -258,6 +272,19 @@ service cloud.firestore {
     }
 
     // ---- Service ----
+    // problems the site team reports from their phones; the office marks them sorted
+    match /siteIssues/{id} {
+      allow read: if isOffice() || teamDoc();
+      allow create: if isOffice() || (isTech() && request.resource.data.teamId == myTeam());
+      allow update: if isOffice();
+      allow delete: if isAdmin();
+    }
+    // "Reached site" / "Left site" taps
+    match /siteLog/{id} {
+      allow read: if isOffice() || teamDoc();
+      allow create: if isOffice() || (isTech() && request.resource.data.teamId == myTeam() && request.resource.data.staffId == profile().staffId);
+      allow delete: if isAdmin();
+    }
     match /visits/{id} {
       allow read: if isOffice() || teamDoc() || ownsDoc();
       allow create: if isOffice();

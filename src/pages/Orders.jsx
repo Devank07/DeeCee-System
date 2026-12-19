@@ -1,4 +1,7 @@
 import { TaskForm, autoTicket } from './Team';
+import { AskRating } from './Ratings';
+import { FollowHistory } from './FollowUps';
+import { SiteProblemsCard, OnSiteToday } from './SiteWork';
 import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
@@ -228,6 +231,8 @@ export function ClientTab({ id, user }) {
       />
 
       <Card><Pipeline p={p} /></Card>
+      {p.orderConfirmedAt && <OnSiteToday projectId={p.id} />}
+      {p.orderConfirmedAt && <SiteProblemsCard projectId={p.id} canAct={can(user, 'projects', 'stores', 'service', 'sales')} />}
       {p.orderChanges?.length > 0 && <OrderChanges p={p} />}
       <ContactSync projects={[p]} />
       <ProjectRequests p={p} user={user}
@@ -255,7 +260,7 @@ export function ClientTab({ id, user }) {
               <dt>Stage</dt><dd><Badge>{p.status === 'Lost' ? 'Lost' : p.enquiry?.status}</Badge></dd>
               <dt>Source</dt><dd>{p.enquiry?.source || '—'}</dd>
               {p.enquiry?.referredBy && <><dt>{p.enquiry.source === 'Architect / Builder' ? 'Architect / builder' : 'Referred by'}</dt><dd>{p.enquiry.referredBy}{p.enquiry.referredPhone && <> · <Phone phone={p.enquiry.referredPhone} msg={`Hello ${p.enquiry.referredBy}, `} /></>}</dd></>}
-              <dt>Follow-up</dt><dd className={p.enquiry?.followUpDate <= today() ? 'danger-text' : ''}>{fmtDate(p.enquiry?.followUpDate)}</dd>
+              <dt>Follow-up</dt><dd className={p.enquiry?.followUpDate <= today() ? 'danger-text' : ''}>{fmtDate(p.enquiry?.followUpDate)}<FollowHistory p={p} /></dd>
               <dt>Sales</dt><dd>{p.salesName || '—'}</dd>
               {p.enquiry?.notes && <><dt>Notes</dt><dd className="pre">{p.enquiry.notes}</dd></>}
               {p.enquiry?.lostReason && <><dt>Lost reason</dt><dd>{p.enquiry.lostReason}</dd></>}
@@ -331,6 +336,7 @@ export function ClientTab({ id, user }) {
             <button className="btn ghost sm" disabled={!!lock(dispatched, 'x')} onClick={() => setModal({ t: 'install' })}>Update progress</button>
             {p.install?.status === 'Completed' && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <button className={'btn sm' + (p.handoverPack ? ' ghost' : '')} onClick={() => setModal({ t: 'pack' })}>{p.handoverPack ? 'Handover pack ✓' : 'Handover pack'}</button>}
+            {p.handoverAt && can(user, 'projects', 'sales', 'service') && <AskRating kind="handover" phone={p.contactPhone} name={p.contactPerson || p.clientName} ctx={{ projectId: p.id, clientId: p.clientId, clientName: p.clientName, what: p.title || '', teamName: p.teamName || '' }} />}
             {p.handoverAt && <button className="btn ghost sm" onClick={() => go('service/amc/new/' + p.id)}>Create AMC</button>}
           </>}>
             <div className="row gap between wrap">
