@@ -23,6 +23,8 @@ export const addrLine = (addr, city) => {
 
 // Short quotation number: DCEPL/UP/AG/26/12/2866A → 2866A
 export const shortRef = (ref) => String(ref || '').split('/').pop().trim();
+// the client number shown to clients: their quotation number without the revision letter (2661 from …/2661C)
+export const quoteClientNo = (p) => shortRef(p?.quote?.refNo || p?.quoteNo).replace(/[A-Za-z]+$/, '');
 const refSort = (ref) => { const m = shortRef(ref).match(/^(\d+)(.*)$/); return m ? m[1].padStart(9, '0') + m[2] : shortRef(ref) || 'ZZZ'; };
 export const refSortKey = refSort;
 

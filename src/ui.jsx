@@ -3,7 +3,7 @@ import { withSign } from './prefs';
 import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
 import { Icon } from './icons';
 import { subscribe, subscribeDoc, addDoc, deleteDoc, updateDoc, me, uploadFile, fetchFileBlob, deleteFile, MAX_FILE_MB } from './data';
-import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink, titled, pct } from './utils';
+import { calcTotals, compressImage, downloadFile, toCSV, inr, fmtDate, amountInWords, num, fmtDateTime, waLink, titled, pct, quoteClientNo } from './utils';
 import { stateCode } from './constants';
 import { COMPANY_DEFAULTS } from './proposal';
 import logoUrl from './assets/logo.png';
@@ -617,6 +617,11 @@ export function ActivityFeed({ items, showFlags = true, limit }) {
 /* ---------- printable documents (Quotation / Tax Invoice / Delivery Challan / PO) ---------- */
 export function PrintDoc({ kind, doc, company, onClose }) {
   const cl = useDoc('clients', doc.clientId || null);
+  // client no. = the quotation number of this order (or the client's latest order); the old DCC number only if there is none
+  const proj = useDoc('projects', doc.projectId || null);
+  const clientProjects = useCol('projects', [['clientId', '==', doc.clientId || '-']], !doc.projectId && !!doc.clientId);
+  const latest = [...clientProjects].filter((x) => quoteClientNo(x)).sort((a, b) => (b.orderConfirmedAt || 0) - (a.orderConfirmedAt || 0) || (b.createdAt || 0) - (a.createdAt || 0))[0];
+  const cno = quoteClientNo(proj || latest) || doc.clientNo;
   const who = titled(cl?.title, doc.clientName || '');
   const t = calcTotals(doc.items || [], doc.gstRate ?? 0, doc.discount || 0);
   const isInvoice = kind === 'Tax Invoice';
@@ -649,7 +654,7 @@ export function PrintDoc({ kind, doc, company, onClose }) {
         <div className="pd-to">
           <div className="pd-small muted">{isChallan ? 'Deliver to' : kind === 'Purchase Order' ? 'Supplier' : 'Bill to'}</div>
           <b>{who}</b>
-          {doc.clientNo && kind !== 'Purchase Order' && <div className="pd-small">Client No.: <b>{doc.clientNo}</b></div>}
+          {cno && kind !== 'Purchase Order' && <div className="pd-small">Client No.: <b>{cno}</b></div>}
           {doc.clientContact && <div className="pd-small">{doc.clientContact}</div>}
           <div className="pd-small pre">{doc.address || doc.siteAddress || ''}</div>
           {doc.phone && <div className="pd-small">Ph: {doc.phone}</div>}

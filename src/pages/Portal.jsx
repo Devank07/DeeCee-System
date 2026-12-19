@@ -8,10 +8,7 @@ import { InstallButton } from '../pwa';
 import React, { useEffect, useMemo, useState } from 'react';
 import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, PrintDoc, PrintFrame, useSettings, ProgressBar, toast, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
-import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords, shortRef } from '../utils';
-
-// the client's number is their quotation number (e.g. 2661 from DCEPL/UP/AG/26/12/2661C) — same as the office uses
-const clientNoOf = (p) => shortRef(p?.quote?.refNo || p?.quoteNo).replace(/[A-Za-z]+$/, '');
+import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords, quoteClientNo as clientNoOf } from '../utils';
 import { invoiceReceived } from '../payments';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
 import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo, BANKS } from '../constants';

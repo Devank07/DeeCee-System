@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.27.4', date: '2026-12-19', title: 'Client no. on printed documents',
+    items: ['Invoices, delivery challans, the handover certificate, warranty card, AMC offer and the portal invite message now show the quotation number as the client no. (e.g. 2661) instead of DCC-0001. The quotation itself no longer repeats it (the Ref No. already has it)'],
+  },
+  {
     version: '2.27.3', date: '2026-12-19', title: 'Client portal: client number',
     items: ['The client portal now shows the client number the office uses — the quotation number (e.g. 2661 from DCEPL/UP/AG/26/12/2661C) — instead of DCC-0001, at the top and on payment receipts and invoices opened in the portal'],
   },

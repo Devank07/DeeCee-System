@@ -1,4 +1,5 @@
 // One-tap client portal invite: creates the client's login (mobile number + password) and sends it on WhatsApp.
+import { quoteClientNo } from '../utils';
 import React, { useState } from 'react';
 import { Modal, Field, act, useDoc, useSettings, WaIcon, toast } from '../ui';
 import { backend, updateDoc, postActivity, me } from '../data';
@@ -41,13 +42,13 @@ export default function PortalInvite({ clientId, project, onClose }) {
         const loginId = loginEmail.split('@')[0];
         await updateDoc('clients', client.id, { portal: { uid, loginId, loginEmail, password, createdAt: Date.now(), createdBy: me()?.name || '', invitedAt: Date.now() } }, client.name);
         await postActivity({ projectId: project?.id || null, clientId: client.id, text: 'Client portal login created and sent to the client.', visibleToClient: false, kind: 'portal' });
-        setReady({ phone: ph, text: inviteText({ name, url, loginId, password, company, clientNo: client.clientNo }) });
+        setReady({ phone: ph, text: inviteText({ name, url, loginId, password, company, clientNo: quoteClientNo(project) || client.clientNo }) });
       }, 'Portal login created');
     } catch { /* toast shown */ }
     setBusy(false);
   };
   const resend = async () => {
-    const text = inviteText({ name, url, loginId: portal.loginId || portal.loginEmail, password: portal.password || '(the password sent earlier)', company, clientNo: client.clientNo });
+    const text = inviteText({ name, url, loginId: portal.loginId || portal.loginEmail, password: portal.password || '(the password sent earlier)', company, clientNo: quoteClientNo(project) || client.clientNo });
     await updateDoc('clients', client.id, { portal: { ...portal, invitedAt: Date.now() } }, client.name).catch(() => {});
     setReady({ phone: ph, text });
   };
