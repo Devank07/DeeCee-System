@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.29.1', date: '2026-12-19', title: 'Client no. on the handover pack',
+    items: ['Handover certificate, warranty card and AMC offer numbers now use the client no. (e.g. HO/2661, WC/2661) and so do their PDF names. The client tab heading shows the client no. instead of DCC-____'],
+  },
+  {
     version: '2.29.0', date: '2026-12-19', title: 'Phone handover, live board, AMC renewals',
     items: [
       'Handover from the phone: when every installation step is done, the site team’s Next step is “Hand over to the client” — 8 checks, photos, lift stickers scanned with the camera (or code typed), the client’s name and signature. The office gets “Handed over on site — confirm” in My day and on the client tab; Confirm handover fills in the details. The client’s signature prints on the Handover Certificate, and “Ask for a rating” is right there',

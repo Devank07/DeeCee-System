@@ -15,7 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct, quoteClientNo } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx, orderMoneyFields } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
@@ -219,7 +219,7 @@ export function ClientTab({ id, user }) {
     <div className="page">
       <PageHeader
         title={p.clientName}
-        sub={<><ClientNo no={p.clientNo} /> {p.title} · {p.code || p.quoteNo} · <Badge>{p.status}</Badge>{p.teamName && <> · {p.teamName}</>}{p.contactPhone && <> · <Phone phone={p.contactPhone} msg={`Dear ${p.contactPerson || p.clientName}, `} /></>}</>}
+        sub={<><ClientNo no={quoteClientNo(p) || p.clientNo} /> {p.title} · {p.code || p.quoteNo} · <Badge>{p.status}</Badge>{p.teamName && <> · {p.teamName}</>}{p.contactPhone && <> · <Phone phone={p.contactPhone} msg={`Dear ${p.contactPerson || p.clientName}, `} /></>}</>}
         actions={<>
           <button className="btn ghost" onClick={() => go(enquiry ? 'enquiries' : 'orders')}>← Back</button>
           {p.contactPhone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, `Dear ${p.contactPerson || p.clientName}, update on your lift ${p.code || ''}: ${nextText(p)}. — ${company.name}`)}>WhatsApp</a>}
