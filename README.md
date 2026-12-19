@@ -148,8 +148,8 @@ Dispatch still needs the advance and site ready (Admin can override). If you lat
 - **Performance** (*Staff & Teams → Performance*): per person per month — attendance, tasks done and on time, enquiries and orders won, jobs done, diary days.
 
 ## Client number & phone
-- Every client gets a permanent **client number** (DCC-0001, DCC-0002…) when created; existing clients were numbered oldest first the first time the Admin opened the new version. The number is copied onto the client's enquiries/orders, invoices, payments, AMCs and complaints.
-- It shows on the client page and client tab, in the Clients / Orders / Enquiries / Invoices / Service lists, on quotations (ref box), invoices and challans (“Client No.”), payment receipts, the handover pack, the client portal and the portal invite.
+- The **client no.** is the client's quotation number without the revision letter (2661 from DCEPL/UP/AG/26/12/2661C). There is no separate client numbering any more (the old DCC-0001 numbers are not shown anywhere).
+- It shows in the Client no. column of every list, next to client names, on the client tab, on invoices, challans, receipts, the handover pack, the client portal and the portal invite.
 - Phone numbers show with **tap-to-call** and **WhatsApp** buttons.
 - **Find client** (top of the sidebar, or Ctrl+K): type a name, client number, phone (any 4+ digits), quotation ref or order number and press Enter. Every table's search box also matches client number and phone.
 

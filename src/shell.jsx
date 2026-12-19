@@ -12,7 +12,7 @@ import { NAV, NAV_GROUPS } from './constants';
 import { openTasks, quoteTotal } from './workflow';
 import { rolesOf, hasAny, isAdminU, isOfficeU } from './roles';
 import { REQ_TYPES, reqSummary } from './pages/ClientRequests';
-import { inr, num, today, daysUntil, fmtDate } from './utils';
+import { inr, num, today, daysUntil, fmtDate, shortRef } from './utils';
 import { ClientForm } from './pages/Clients';
 import { TaskForm, MyLeave } from './pages/Team';
 import { ComplaintForm } from './pages/Service';
@@ -289,11 +289,11 @@ export function GlobalSearch({ user, open: mobileOpen, setOpen: setMobileOpen })
     const hit = (txt) => String(txt || '').toLowerCase().includes(s);
     const phoneHit = (ph) => digits.length >= 3 && String(ph || '').replace(/\D/g, '').includes(digits);
     const out = [];
-    clients.forEach((c) => { if (hit(c.name) || hit(c.clientNo) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin) || hit(c.city)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
+    clients.forEach((c) => { if (hit(c.name) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin) || hit(c.city)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
     projects.forEach((p) => {
       const quote = p.status === 'Enquiry';
-      if (hit(p.code) || hit(p.oldCode) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || hit(p.siteAddress) || ((hit(p.clientName) || hit(p.clientNo) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId)))
-        out.push({ k: 'p' + p.id, title: p.clientName + (p.title ? ' — ' + p.title : ''), sub: [p.clientNo, p.code || p.quote?.refNo || p.quoteNo, p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: quote ? 'Quote' : 'Order' });
+      if (hit(p.code) || hit(p.oldCode) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || hit(p.siteAddress) || ((hit(p.clientName) || hit(shortRef(p.quote?.refNo || p.quoteNo)) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId)))
+        out.push({ k: 'p' + p.id, title: p.clientName + (p.title ? ' — ' + p.title : ''), sub: [p.code || p.quote?.refNo || p.quoteNo, p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: quote ? 'Quote' : 'Order' });
     });
     invoices.forEach((i) => { if (hit(i.number) || (digits.length >= 3 && String(i.number || '').replace(/\D/g, '').endsWith(digits))) out.push({ k: 'i' + i.id, title: `${i.number} — ${i.clientName}`, sub: [i.clientNo, inr(i.total), fmtDate(i.date)].filter(Boolean).join(' · '), go: 'billing/invoices/' + i.id, kind: 'Invoice' }); });
     complaints.forEach((c) => { if (hit(c.number) || (hit(c.issue) && s.length >= 4)) out.push({ k: 'm' + c.id, title: `${c.number || 'Complaint'} — ${c.clientName}`, sub: [c.status, c.issue].filter(Boolean).join(' · '), go: 'service/complaints/' + c.id, kind: 'Complaint' }); });
@@ -388,7 +388,7 @@ function PickOrder({ kind, onClose }) {
       footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" disabled={!p} onClick={() => setGo2(true)}>Next</button></>}>
       <Field label="Order">
         <Select value={id} onChange={(e) => setId(e.target.value)} placeholder="— Choose the client / order —"
-          options={list.map((o) => ({ value: o.id, label: `${o.clientName}${o.clientNo ? ' (' + o.clientNo + ')' : ''} — ${o.code || o.title || ''}` }))} />
+          options={list.map((o) => ({ value: o.id, label: `${o.clientName} — ${o.code || o.title || ''}` }))} />
       </Field>
       {kind === 'payment' && <p className="muted small">For a payment against an invoice with no order, open the invoice in Billing and press “Record payment”.</p>}
     </Modal>

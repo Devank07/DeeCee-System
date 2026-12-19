@@ -252,7 +252,7 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
     let r = rows;
     if (q) {
       const s = q.toLowerCase();
-      r = r.filter((row) => [row.clientNo, row.phone, row.contactPhone, row.clientPhone].some((x) => x && String(x).toLowerCase().includes(s)) || columns.some((c) => String(c.csv ? c.csv(row) : c.value ? c.value(row) : row[c.key] ?? '').toLowerCase().includes(s)));
+      r = r.filter((row) => [row.phone, row.contactPhone, row.clientPhone].some((x) => x && String(x).toLowerCase().includes(s)) || columns.some((c) => String(c.csv ? c.csv(row) : c.value ? c.value(row) : row[c.key] ?? '').toLowerCase().includes(s)));
     }
     if (sort) {
       const c = columns.find((x) => x.key === sort.key);
@@ -621,7 +621,7 @@ export function PrintDoc({ kind, doc, company, onClose }) {
   const proj = useDoc('projects', doc.projectId || null);
   const clientProjects = useCol('projects', [['clientId', '==', doc.clientId || '-']], !doc.projectId && !!doc.clientId);
   const latest = [...clientProjects].filter((x) => quoteClientNo(x)).sort((a, b) => (b.orderConfirmedAt || 0) - (a.orderConfirmedAt || 0) || (b.createdAt || 0) - (a.createdAt || 0))[0];
-  const cno = quoteClientNo(proj || latest) || doc.clientNo;
+  const cno = quoteClientNo(proj || latest);
   const who = titled(cl?.title, doc.clientName || '');
   const t = calcTotals(doc.items || [], doc.gstRate ?? 0, doc.discount || 0);
   const isInvoice = kind === 'Tax Invoice';

@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.29.2', date: '2026-12-19', title: 'No more DCC numbers',
+    items: ['The separate DCC-0001 client numbers are removed everywhere. The client no. is always the quotation number (e.g. 2661) — in every list, next to client names, on the client tab, on all documents, in the client portal and in search. New clients no longer get a DCC number'],
+  },
+  {
     version: '2.29.1', date: '2026-12-19', title: 'Client no. on the handover pack',
     items: ['Handover certificate, warranty card and AMC offer numbers now use the client no. (e.g. HO/2661, WC/2661) and so do their PDF names. The client tab heading shows the client no. instead of DCC-____'],
   },

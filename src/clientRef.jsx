@@ -1,13 +1,33 @@
+import { quoteClientNo } from './utils';
 import { officesOf } from './proposal';
 // Client number + phone shown everywhere, the one-time numbering of existing clients, and the quick "Find client" search.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { useCol, go, WaIcon, toast, useSettings } from './ui';
-import { backfillClientNos, updateDoc, queryOnce, setQuiet, getOne, OFFICE_LINKED } from './data';
+import { updateDoc, queryOnce, setQuiet, getOne, OFFICE_LINKED } from './data';
 import { waLink } from './utils';
 import { isAdminU } from './roles';
 
-export const ClientNo = ({ no, className = '' }) => (no ? <span className={'cno ' + className} title="Client number">{no}</span> : null);
+// the client no. is the quotation number (2661 from …/2661C). Give the order (projectId) or the client (clientId).
+export function ClientNo({ projectId, clientId, className = '' }) {
+  const nos = useQuoteNos();
+  const no = (projectId && nos.byProject[projectId]) || (clientId && nos.byClient[clientId]) || '';
+  return no ? <span className={'cno ' + className} title="Client no.">{no}</span> : null;
+}
+// one shared list of quotation numbers: per order, and per client (orders first)
+export function useQuoteNos(enabled = true) {
+  const projects = useCol('projects', [], enabled);
+  return useMemo(() => {
+    const byProject = {}; const per = {};
+    projects.forEach((p) => {
+      const n = quoteClientNo(p); if (!n) return;
+      byProject[p.id] = n;
+      if (p.clientId && !['Lost', 'Cancelled'].includes(p.status)) (per[p.clientId] ||= []).push({ n, o: p.orderConfirmedAt ? 0 : 1, at: p.createdAt || 0 });
+    });
+    const byClient = Object.fromEntries(Object.entries(per).map(([k, v]) => [k, [...new Set(v.sort((a, b) => a.o - b.o || b.at - a.at).map((x) => x.n))].join(', ')]));
+    return { byProject, byClient };
+  }, [projects]);
+}
 
 export function Phone({ phone, msg = '', className = '' }) {
   if (!phone) return null;
@@ -30,25 +50,6 @@ export function useOnceADay(name, col, filters, enabled) {
     queryOnce(col, filters || []).then((r) => { setRows(r); try { localStorage.setItem(k, String(Date.now())); } catch { /* ignore */ } }).catch(() => {});
   }, [enabled]);
   return rows;
-}
-
-/* Admin only: numbers existing clients once (oldest first) and copies the number onto their orders, invoices, payments… */
-export function ClientNoSync({ user }) {
-  const admin = isAdminU(user);
-  const clients = useOnceADay('clientno_c', 'clients', [], admin);
-  const projects = useOnceADay('clientno_p', 'projects', [], admin);
-  const ran = useRef(false);
-  const [msg, setMsg] = useState(null);
-  useEffect(() => {
-    if (!admin || ran.current || !clients.length) return;
-    const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
-    const need = clients.some((c) => !c.clientNo) || projects.some((p) => p.clientId && byId[p.clientId]?.clientNo && p.clientNo !== byId[p.clientId].clientNo);
-    if (!need) return;
-    ran.current = true;
-    setMsg('Giving client numbers…');
-    backfillClientNos(setMsg).then((n) => { setMsg(null); if (n) toast(`Client numbers added (${n} records updated)`); }).catch(() => { setMsg(null); ran.current = false; });
-  }, [admin, clients, projects]);
-  return msg ? <div className="sync-bar">{msg} — please keep this page open</div> : null;
 }
 
 /* Orders confirmed before v2.8.5 got a separate project number (PRJ/…). Once, for the admin:
@@ -99,8 +100,8 @@ export function FindClient({ user }) {
     const hit = (txt) => String(txt || '').toLowerCase().includes(s);
     const phoneHit = (ph) => digits.length >= 4 && String(ph || '').replace(/\D/g, '').includes(digits);
     const out = [];
-    clients.forEach((c) => { if (hit(c.name) || hit(c.clientNo) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
-    projects.forEach((p) => { if (hit(p.code) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || ((hit(p.clientName) || hit(p.clientNo) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId))) out.push({ k: 'p' + p.id, title: p.clientName + ' — ' + (p.title || ''), sub: [p.clientNo, p.code || p.quote?.refNo || p.quoteNo, p.status === 'Enquiry' ? 'Enquiry' : p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: p.status === 'Enquiry' ? 'Quote' : 'Order' }); });
+    clients.forEach((c) => { if (hit(c.name) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
+    projects.forEach((p) => { if (hit(p.code) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || ((hit(p.clientName) || hit(quoteClientNo(p)) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId))) out.push({ k: 'p' + p.id, title: p.clientName + ' — ' + (p.title || ''), sub: [p.clientNo, p.code || p.quote?.refNo || p.quoteNo, p.status === 'Enquiry' ? 'Enquiry' : p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: p.status === 'Enquiry' ? 'Quote' : 'Order' }); });
     return out.slice(0, 12);
   }, [q, clients, projects]);
   const pick = (r) => { go(r.go); setQ(''); setOpen(false); box.current?.blur(); };
@@ -120,11 +121,8 @@ export function FindClient({ user }) {
   );
 }
 
-/* clientId → client number, for lists where a record hasn't got its copy yet */
-export function useClientNos(enabled = true) {
-  const clients = useCol('clients', [], enabled);
-  return useMemo(() => Object.fromEntries(clients.map((c) => [c.id, c.clientNo])), [clients]);
-}
+/* clientId → client no. (quotation numbers) */
+export function useClientNos(enabled = true) { return useQuoteNos(enabled).byClient; }
 
 /* Offices: quotations already made from a second office (e.g. Jaipur) get `office` set — with their client and
    everything linked to them. Everything else stays with the first office. Runs once in the owner's app. */

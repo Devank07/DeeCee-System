@@ -118,7 +118,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
     <div className="page">
       <PageHeader
         title={c.name}
-        sub={<><ClientNo no={c.clientNo} /> {[c.contactPerson, c.city].filter(Boolean).join(' · ')} {c.phone && <> · <Phone phone={c.phone} msg={`Hello ${c.contactPerson || c.name}, `} /></>}</>}
+        sub={<><ClientNo clientId={c.id} /> {[c.contactPerson, c.city].filter(Boolean).join(' · ')} {c.phone && <> · <Phone phone={c.phone} msg={`Hello ${c.contactPerson || c.name}, `} /></>}</>}
         actions={<>
           <button className="btn ghost" onClick={() => go('clients')}>← All clients</button>
           {c.phone && <a className="btn ghost" href={'tel:' + c.phone}>Call</a>}

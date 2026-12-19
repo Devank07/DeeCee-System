@@ -337,10 +337,10 @@ async function withOffice(col, data) {
 async function withClientNo(col, data) {
   data = await withOffice(col, data);
   try {
-    if (col === 'clients' && !data.clientNo) return { ...data, clientNo: await nextClientNo() };
-    if (CLIENT_LINKED.includes(col) && data.clientId && !data.clientNo) {
+    // (the old DCC-0001 client numbers are gone — the client no. is the quotation number, worked out where it is shown)
+    if (CLIENT_LINKED.includes(col) && data.clientId && !data.clientPhone) {
       const c = await B.getOne('clients', data.clientId);
-      if (c?.clientNo) return { ...data, clientNo: c.clientNo, ...(c.phone && !data.clientPhone ? { clientPhone: c.phone } : {}) };
+      if (c?.phone) return { ...data, clientPhone: c.phone };
     }
   } catch { /* client portal can't read client records — the office fills these in later */ }
   return data;

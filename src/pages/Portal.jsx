@@ -66,6 +66,7 @@ export default function Portal({ user }) {
   const projects = useMemo(() => all.filter((p) => !['Lost', 'Cancelled'].includes(p.status) && (p.orderConfirmedAt || quoteTotal(p) > 0))
     .sort((a, b) => (a.status === 'Order' ? 0 : a.status === 'Enquiry' ? 1 : 2) - (b.status === 'Order' ? 0 : b.status === 'Enquiry' ? 1 : 2) || (b.orderConfirmedAt || 0) - (a.orderConfirmedAt || 0)), [all]);
   const orders = projects.filter((p) => ['Order', 'Completed', 'On Hold'].includes(p.status));
+  const nosAll = [...new Set((orders.length ? orders : projects).map(clientNoOf).filter(Boolean))].join(', ');
   const payments = useCol('payments', [['clientId', '==', cid]]);
   // an invoice also counts money already paid on the same order stage
   const invoices = useCol('invoices', [['clientId', '==', cid]]).filter((i) => i.status !== 'Cancelled')
@@ -132,8 +133,8 @@ export default function Portal({ user }) {
       {m?.t === 'quote' && <ProposalDoc p={m.p} clientView onClose={() => setM(null)} />}
       {m?.t === 'accept' && <AcceptQuote p={m.p} user={user} onClose={() => setM(null)} />}
       {m?.t === 'co' && <ApproveChangeOrder co={m.co} user={user} onClose={() => setM(null)} />}
-      {m?.t === 'invoice' && <PrintDoc kind="Tax Invoice" doc={{ ...m.doc, clientNo: clientNoOf(all.find((x) => x.id === m.doc.projectId)) || m.doc.clientNo }} company={company} onClose={() => setM(null)} />}
-      {m?.t === 'receipt' && <Receipt pay={m.doc} company={company} user={user} clientNo={clientNoOf(all.find((x) => x.id === m.doc.projectId))} onClose={() => setM(null)} />}
+      {m?.t === 'invoice' && <PrintDoc kind="Tax Invoice" doc={{ ...m.doc, clientNo: clientNoOf(all.find((x) => x.id === m.doc.projectId)) || nosAll }} company={company} onClose={() => setM(null)} />}
+      {m?.t === 'receipt' && <Receipt pay={m.doc} company={company} user={user} clientNo={clientNoOf(all.find((x) => x.id === m.doc.projectId)) || nosAll} onClose={() => setM(null)} />}
     </div>
   );
 }
@@ -736,7 +737,7 @@ function RaiseComplaint({ user, amcs, projects, lifts = [], lift, onClose }) {
 
 /* Payment receipt (printable / PDF / WhatsApp) */
 export function Receipt({ pay, company, user, clientNo, onClose }) {
-  const cno = clientNo || pay.clientNo;
+  const cno = clientNo;
   const no = 'RCT-' + String(pay.id).slice(-6).toUpperCase();
   return (
     <PrintFrame title="Payment Receipt" fileName={`Payment Receipt ${fmtDate(pay.date)} ${pay.clientName || ''}`} onClose={onClose}

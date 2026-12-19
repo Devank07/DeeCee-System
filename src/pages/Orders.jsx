@@ -219,7 +219,7 @@ export function ClientTab({ id, user }) {
     <div className="page">
       <PageHeader
         title={p.clientName}
-        sub={<><ClientNo no={quoteClientNo(p) || p.clientNo} /> {p.title} · {p.code || p.quoteNo} · <Badge>{p.status}</Badge>{p.teamName && <> · {p.teamName}</>}{p.contactPhone && <> · <Phone phone={p.contactPhone} msg={`Dear ${p.contactPerson || p.clientName}, `} /></>}</>}
+        sub={<><ClientNo projectId={p.id} clientId={p.clientId} /> {p.title} · {p.code || p.quoteNo} · <Badge>{p.status}</Badge>{p.teamName && <> · {p.teamName}</>}{p.contactPhone && <> · <Phone phone={p.contactPhone} msg={`Dear ${p.contactPerson || p.clientName}, `} /></>}</>}
         actions={<>
           <button className="btn ghost" onClick={() => go(enquiry ? 'enquiries' : 'orders')}>← Back</button>
           {p.contactPhone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, `Dear ${p.contactPerson || p.clientName}, update on your lift ${p.code || ''}: ${nextText(p)}. — ${company.name}`)}>WhatsApp</a>}

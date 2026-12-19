@@ -399,7 +399,7 @@ function LiftImport({ lifts, onClose }) {
             {plan.map((r) => (
               <tr key={r.row} className={r.dupe || r.problem ? 'muted' : ''}>
                 <td>{r.row}</td>
-                <td>{r.client}{r.clientObj ? <div className="small muted">existing · {r.clientObj.clientNo || ''}</div> : <div className="small ok-text">new client</div>}</td>
+                <td>{r.client}{r.clientObj ? <div className="small muted">existing client</div> : <div className="small ok-text">new client</div>}</td>
                 <td>{r.name || '—'}<div className="small muted">{[r.type, r.capacity, r.stops].filter(Boolean).join(' · ')}</div></td>
                 <td className="small">{addrLine(r.address, r.city) || '—'}</td>
                 <td className="small">{r.amcEnd ? `${fmtDate(r.amcFrom)} – ${fmtDate(r.amcEnd)}` : '—'}</td>
