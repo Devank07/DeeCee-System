@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.27.3', date: '2026-12-19', title: 'Client portal: client number',
+    items: ['The client portal now shows the client number the office uses — the quotation number (e.g. 2661 from DCEPL/UP/AG/26/12/2661C) — instead of DCC-0001, at the top and on payment receipts and invoices opened in the portal'],
+  },
+  {
     version: '2.27.2', date: '2026-12-17', title: 'Edit order value from the quotation card',
     items: ['“Edit order value” button right under the order value on the Quotation card (Sales, Accounts, Admin). “Change order details” changes the specs only — it now says so clearly'],
   },

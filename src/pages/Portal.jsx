@@ -8,7 +8,10 @@ import { InstallButton } from '../pwa';
 import React, { useEffect, useMemo, useState } from 'react';
 import { logoUrl, useCol, Badge, Empty, Modal, Field, Select, useForm, act, PrintDoc, PrintFrame, useSettings, ProgressBar, toast, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
-import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords } from '../utils';
+import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords, shortRef } from '../utils';
+
+// the client's number is their quotation number (e.g. 2661 from DCEPL/UP/AG/26/12/2661C) — same as the office uses
+const clientNoOf = (p) => shortRef(p?.quote?.refNo || p?.quoteNo).replace(/[A-Za-z]+$/, '');
 import { invoiceReceived } from '../payments';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
 import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo, BANKS } from '../constants';
@@ -130,14 +133,16 @@ export default function Portal({ user }) {
       {m?.t === 'quote' && <ProposalDoc p={m.p} clientView onClose={() => setM(null)} />}
       {m?.t === 'accept' && <AcceptQuote p={m.p} user={user} onClose={() => setM(null)} />}
       {m?.t === 'co' && <ApproveChangeOrder co={m.co} user={user} onClose={() => setM(null)} />}
-      {m?.t === 'invoice' && <PrintDoc kind="Tax Invoice" doc={m.doc} company={company} onClose={() => setM(null)} />}
-      {m?.t === 'receipt' && <Receipt pay={m.doc} company={company} user={user} onClose={() => setM(null)} />}
+      {m?.t === 'invoice' && <PrintDoc kind="Tax Invoice" doc={{ ...m.doc, clientNo: clientNoOf(all.find((x) => x.id === m.doc.projectId)) || m.doc.clientNo }} company={company} onClose={() => setM(null)} />}
+      {m?.t === 'receipt' && <Receipt pay={m.doc} company={company} user={user} clientNo={clientNoOf(all.find((x) => x.id === m.doc.projectId))} onClose={() => setM(null)} />}
     </div>
   );
 }
 
 /* ================= HOME ================= */
 function Home({ user, company, projects, invoices, payments, complaints, activity, files, requests, changeOrders = [], p, setTab, setM, contacts }) {
+  const ords = projects.filter((x) => ['Order', 'Completed', 'On Hold'].includes(x.status));
+  const nos = [...new Set((ords.length ? ords : projects).map(clientNoOf).filter(Boolean))].join(', ');
   const pending = (type, f = () => true) => requests.some((r) => r.type === type && r.status === 'New' && f(r));
   const todos = [];
   changeOrders.filter((c) => c.status === 'Sent').forEach((c) => todos.push({ tone: 'amber', title: `${t('Approve extra work')} ${c.number}`, text: `${c.title}: ${inr(coTotal(c))}`, btn: t('Review'), go: () => setM({ t: 'co', co: c }) }));
@@ -176,7 +181,7 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
 
   return (<>
     <h1 className="portal-hello">{t('Namaste')}{(p?.contactPerson || user.name) ? ', ' + (p?.contactPerson || user.name) : ''}</h1>
-    {(projects.find((x) => x.clientNo)?.clientNo || user.phone) && <div className="portal-id">{projects.find((x) => x.clientNo)?.clientNo && <span>{t('Client No.')} <b>{projects.find((x) => x.clientNo).clientNo}</b></span>}{user.phone && <span><Icon k="phone" size={13} /> {user.phone}</span>}</div>}
+    {(nos || user.phone) && <div className="portal-id">{nos && <span>{t('Client No.')} <b>{nos}</b></span>}{user.phone && <span><Icon k="phone" size={13} /> {user.phone}</span>}</div>}
     {!p ? <div className="p-card"><Empty>{t("Your project will appear here once your order is booked.")}</Empty></div> : (
       <section className="hero">
         <div className="hero-top">
@@ -731,7 +736,8 @@ function RaiseComplaint({ user, amcs, projects, lifts = [], lift, onClose }) {
 }
 
 /* Payment receipt (printable / PDF / WhatsApp) */
-export function Receipt({ pay, company, user, onClose }) {
+export function Receipt({ pay, company, user, clientNo, onClose }) {
+  const cno = clientNo || pay.clientNo;
   const no = 'RCT-' + String(pay.id).slice(-6).toUpperCase();
   return (
     <PrintFrame title="Payment Receipt" fileName={`Payment Receipt ${fmtDate(pay.date)} ${pay.clientName || ''}`} onClose={onClose}
@@ -747,7 +753,7 @@ export function Receipt({ pay, company, user, onClose }) {
           </div>
           <div className="pd-title"><div>PAYMENT RECEIPT</div><div className="pd-small">No: <b>{no}</b></div><div className="pd-small">Date: {fmtDate(pay.date)}</div></div>
         </div>
-        <div className="pd-to"><div className="pd-small muted">Received with thanks from</div><b>{pay.clientName || user?.name}</b>{pay.clientNo && <div className="pd-small">Client No.: <b>{pay.clientNo}</b></div>}</div>
+        <div className="pd-to"><div className="pd-small muted">Received with thanks from</div><b>{pay.clientName || user?.name}</b>{cno && <div className="pd-small">Client No.: <b>{cno}</b></div>}</div>
         <table className="pd-table"><tbody>
           <tr><td>Amount</td><td className="r"><b>{inr(pay.amount)}</b></td></tr>
           <tr><td>In words</td><td className="r">{amountInWords(pay.amount)}</td></tr>
