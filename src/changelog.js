@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.30.1', date: '2026-12-21', title: 'Search: client no.',
+    items: ['Search results (top search and Find client) showed the old DCC number under a client or invoice — they now show the client no. (quotation number)'],
+  },
+  {
     version: '2.30.0', date: '2026-12-21', title: 'Free maintenance after handover',
     items: [
       'Quotation: “Free maintenance after handover (months)” — 12 by default, change it for longer deals. It prints as “12 Months Free Maintenance from the date of handover” (24 months prints as “2 Years”)',

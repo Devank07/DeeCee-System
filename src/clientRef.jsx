@@ -100,7 +100,8 @@ export function FindClient({ user }) {
     const hit = (txt) => String(txt || '').toLowerCase().includes(s);
     const phoneHit = (ph) => digits.length >= 4 && String(ph || '').replace(/\D/g, '').includes(digits);
     const out = [];
-    clients.forEach((c) => { if (hit(c.name) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin)) out.push({ k: 'c' + c.id, title: c.name, sub: [c.clientNo, c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
+    const cnoOf = (cid) => [...new Set(projects.filter((p) => p.clientId === cid && !['Lost', 'Cancelled'].includes(p.status)).map(quoteClientNo).filter(Boolean))].join(', ');
+    clients.forEach((c) => { if (hit(c.name) || hit(c.contactPerson) || phoneHit(c.phone) || hit(c.email) || hit(c.gstin)) out.push({ k: 'c' + c.id, title: c.name, sub: [cnoOf(c.id), c.phone, c.city].filter(Boolean).join(' · '), go: 'clients/' + c.id, kind: 'Client' }); });
     projects.forEach((p) => { if (hit(p.code) || hit(p.quoteNo) || hit(p.quote?.refNo) || hit(p.title) || ((hit(p.clientName) || hit(quoteClientNo(p)) || phoneHit(p.contactPhone)) && !out.some((o) => o.k === 'c' + p.clientId))) out.push({ k: 'p' + p.id, title: p.clientName + ' — ' + (p.title || ''), sub: [p.clientNo, p.code || p.quote?.refNo || p.quoteNo, p.status === 'Enquiry' ? 'Enquiry' : p.status].filter(Boolean).join(' · '), go: 'orders/' + p.id, kind: p.status === 'Enquiry' ? 'Quote' : 'Order' }); });
     return out.slice(0, 12);
   }, [q, clients, projects]);
