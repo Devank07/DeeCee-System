@@ -2,6 +2,15 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.30.0', date: '2026-12-21', title: 'Free maintenance after handover',
+    items: [
+      'Quotation: “Free maintenance after handover (months)” — 12 by default, change it for longer deals. It prints as “12 Months Free Maintenance from the date of handover” (24 months prints as “2 Years”)',
+      'Handover: the free months come from the quotation (editable). On Complete handover the lift is added to Service & AMC as “Free service” from the handover date to the end of the free period — with its lifts, monthly visits and end date, and no bills',
+      'Near the end, the Renewals list offers the paid AMC at the price agreed on the quotation / handover pack, with a WhatsApp message (“the free maintenance period … ends on …, the AMC for the next year is …”). Renew starts the paid contract from the next day',
+      'Lifts already handed over and still in their free period are listed in Service & AMC → AMC contracts with “Start free service”. The client tab has “Start free service” / “Free service (12 months)”',
+    ],
+  },
+  {
     version: '2.29.2', date: '2026-12-19', title: 'No more DCC numbers',
     items: ['The separate DCC-0001 client numbers are removed everywhere. The client no. is always the quotation number (e.g. 2661) — in every list, next to client names, on the client tab, on all documents, in the client portal and in search. New clients no longer get a DCC number'],
   },

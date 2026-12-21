@@ -1,4 +1,5 @@
 import { orderGstOf, orderValueEx } from '../workflow';
+import { warrantyLines } from '../proposal';
 import { waText } from '../prefs';
 import { cleanScope } from '../proposal';
 import React from 'react';
@@ -212,7 +213,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
               <div className="pp-h3">Delivery Timeline</div>
               <p className="pp-small">{x.delivery}</p>
               <div className="pp-h3">Warranty &amp; Maintenance</div>
-              <ul className="pp-list">{(x.warranty || []).filter((w) => w.trim()).map((w, i) => <li key={i}>{w}</li>)}</ul>
+              <ul className="pp-list">{warrantyLines(x).map((w, i) => <li key={i}>{w}</li>)}</ul>
             </div>
           </div>
         </>)}

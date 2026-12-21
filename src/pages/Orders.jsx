@@ -1,4 +1,6 @@
 import { TaskForm, autoTicket } from './Team';
+import { startFreeService, StartFreeService } from './Service';
+import { freeMonthsOf } from '../proposal';
 import { AskRating } from './Ratings';
 import { FollowHistory } from './FollowUps';
 import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote } from './SiteWork';
@@ -15,7 +17,7 @@ import React, { useEffect, useState } from 'react';
 import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
-import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct, quoteClientNo } from '../utils';
+import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct, quoteClientNo, addMonths, addDays } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx, orderMoneyFields } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
 import { ProjectRequests } from './ClientRequests';
@@ -337,6 +339,8 @@ export function ClientTab({ id, user }) {
             <button className="btn ghost sm" disabled={!!lock(dispatched, 'x')} onClick={() => setModal({ t: 'install' })}>Update progress</button>
             {(p.install?.status === 'Completed' || p.install?.handover) && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <button className={'btn sm' + (p.handoverPack ? ' ghost' : '')} onClick={() => setModal({ t: 'pack' })}>{p.handoverPack ? 'Handover pack ✓' : 'Handover pack'}</button>}
+            {p.handoverAt && !p.freeServiceAmcId && can(user, 'projects', 'service') && <button className="btn ghost sm" onClick={() => setModal({ t: 'free' })}>Start free service</button>}
+            {p.freeServiceAmcId && <button className="btn ghost sm" onClick={() => go('service/amc/' + p.freeServiceAmcId)}>Free service ({p.freeMonths || ''} months)</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <AskRating kind="handover" phone={p.contactPhone} name={p.contactPerson || p.clientName} ctx={{ projectId: p.id, clientId: p.clientId, clientName: p.clientName, what: p.title || '', teamName: p.teamName || '' }} />}
             {p.handoverAt && <button className="btn ghost sm" onClick={() => go('service/amc/new/' + p.id)}>Create AMC</button>}
           </>}>
@@ -430,6 +434,7 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'site' && <SiteForm p={p} onClose={close} />}
       {modal?.t === 'install' && <InstallForm p={p} onClose={close} />}
       {modal?.t === 'handover' && <HandoverModal p={p} onClose={close} />}
+      {modal?.t === 'free' && <StartFreeService p={p} onClose={close} />}
       {modal?.t === 'pack' && <HandoverPack p={p} onClose={close} />}
       {modal?.t === 'task' && <TaskForm user={user} project={p} onClose={close} />}
       {modal?.t === 'dispatch' && <DispatchForm preset={{ projectId: p.id }} onClose={close} />}
@@ -519,11 +524,13 @@ function CostingLine({ p }) {
 
 function HandoverModal({ p, onClose }) {
   const ph = p.install?.handover;
-  const { f, bind, set } = useForm({ date: ph?.date || today(), licence: false, notes: ph ? `Handed over on site to ${ph.clientName} by ${ph.by}${ph.lifts?.length ? ' — lifts ' + ph.lifts.map((x) => x.code).join(', ') : ''}.` : '' });
+  const { f, bind, set } = useForm({ date: ph?.date || today(), licence: false, notes: ph ? `Handed over on site to ${ph.clientName} by ${ph.by}${ph.lifts?.length ? ' — lifts ' + ph.lifts.map((x) => x.code).join(', ') : ''}.` : '', freeMonths: freeMonthsOf(p), startFree: !p.freeServiceAmcId });
   const save = async () => {
     await act(async () => {
       await updateDoc('projects', p.id, { handoverAt: Date.now(), handover: { date: f.date, licence: f.licence, notes: f.notes }, status: 'Completed' }, p.code);
       await autoTicket('handover', p);
+      // free maintenance from the handover date shows in Service & AMC
+      if (f.startFree && num(f.freeMonths) > 0) await startFreeService({ ...p, handover: { date: f.date } }, f.date, num(f.freeMonths));
       await postActivity({ projectId: p.id, clientId: p.clientId, text: `Lift handed over on ${fmtDate(f.date)}. Thank you for choosing DeeCee Elevators!${f.notes ? ' ' + f.notes : ''}`, visibleToClient: true, teamId: p.teamId || null, kind: 'stage' });
     }, 'Handed over — order completed');
     onClose();
@@ -535,7 +542,12 @@ function HandoverModal({ p, onClose }) {
         <Field label="Notes" span={2}><textarea rows={2} {...bind('notes')} placeholder="What was handed over to the client" /></Field>
       </div>
       <label className="check"><input type="checkbox" checked={f.licence} onChange={(e) => set('licence', e.target.checked)} /> Lift licence / inspection done</label>
-      <p className="muted small">After handover you can create the AMC contract from this page.</p>
+      <h4 className="section-title">Free maintenance</h4>
+      <div className="form-grid">
+        <Field label="Free months (from the handover date)" hint="As written on the quotation — change it if the deal was different"><input type="number" min="0" {...bind('freeMonths')} /></Field>
+      </div>
+      {num(f.freeMonths) > 0 && <label className="check"><input type="checkbox" checked={f.startFree} onChange={(e) => set('startFree', e.target.checked)} /> Add the free service to Service & AMC — {f.freeMonths} months, until {fmtDate(addDays(addMonths(f.date, num(f.freeMonths)), -1))}</label>}
+      {p.freeServiceAmcId && <p className="muted small">Free service is already in Service & AMC for this order.</p>}
     </Modal>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { freeMonthsOf } from '../proposal';
 import { isAdminU } from '../roles';
 import { cleanScope } from '../proposal';
 import { currentOfficeView } from '../office';
@@ -459,7 +460,8 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
       <h4 className="section-title">Client scope — untick anything DeeCee will do instead (it won't be printed)</h4>
       <Checks list={CLIENT_SCOPE} value={cleanScope(f.x.clientScope)} onChange={(v) => setX('clientScope', cleanScope(v))} />
       <div className="form-grid">
-        <Field label="Warranty & maintenance (one per line)"><textarea rows={2} placeholder="Each warranty point on its own line" value={(f.x.warranty || []).join('\n')} onChange={(e) => setX('warranty', e.target.value.split('\n'))} /></Field>
+        <Field label="Free maintenance after handover (months)" hint="Usually 12. Starts on the handover date — the lift then shows in Service & AMC as free service until it ends"><input type="number" min="0" value={freeMonthsOf({ proposal: f.x })} onChange={(e) => setX('freeMonths', e.target.value === '' ? '' : Number(e.target.value))} /></Field>
+        <Field label="Warranty & maintenance (one per line)"><textarea rows={2} placeholder="Each warranty point on its own line (free maintenance is added from the months above)" value={(f.x.warranty || []).filter((w) => !/free\s*(maintenance|service)/i.test(w)).join('\n')} onChange={(e) => { const lines = e.target.value.split('\n'); setF((st) => ({ ...st, x: { ...st.x, warranty: lines, freeMonths: st.x.freeMonths ?? freeMonthsOf({ proposal: st.x }) } })); }} /></Field>
         <Field label="Our scope (one per line)"><textarea rows={3} placeholder="What DeeCee will do, one point per line" value={(f.x.ourScope || []).join('\n')} onChange={(e) => setX('ourScope', e.target.value.split('\n'))} /></Field>
         <Field label="Important terms & conditions (one per line)" span={2}><textarea rows={5} placeholder="Each term on its own line" value={(f.x.terms || []).join('\n')} onChange={(e) => setX('terms', e.target.value.split('\n'))} /></Field>
       </div>

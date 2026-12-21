@@ -124,7 +124,8 @@ export function defaultProposal(company = {}) {
     clientScope: Object.fromEntries(CLIENT_SCOPE.map((f) => [f, true])),
     ourScope: [...OUR_SCOPE], terms: [...TERMS_LIST], payTerms: DEFAULT_PAY_TERMS.map((x) => ({ ...x })),
     delivery: '10–12 weeks from date of order confirmation, advance payment, and drawing approval',
-    warranty: ['12 Months Warranty', '12 Months Free Maintenance'],
+    warranty: ['12 Months Warranty'],
+    freeMonths: 12, // free maintenance after handover — becomes a free-service AMC at handover
     amcWithout: c.amcWithout, amcComp: c.amcComp, freightNote: c.freightNote,
     architect: '', siteSupervisor: '', siteVisit: '', buildingType: 'HOUSE',
   };
@@ -177,3 +178,18 @@ export function revLetter(n) {
 }
 export const baseRefOf = (p) => p.quote?.baseRef || p.quote?.refNo || p.quoteNo;
 export const nextRevRef = (p) => baseRefOf(p) + revLetter((Number(p.quote?.rev) || 0) + 1);
+
+/* Free maintenance after handover, in months: set on the quotation (editable for longer deals).
+   Older quotations only had it written in the warranty lines ("12 Months Free Maintenance"). */
+const FREE_RE = /free\s*(maintenance|service)/i;
+export function freeMonthsOf(p) {
+  const x = p?.proposal || p?.quote?.proposal || {};
+  if (x.freeMonths != null && x.freeMonths !== '') return Number(x.freeMonths) || 0;
+  const line = (x.warranty || []).find((w) => FREE_RE.test(w));
+  const m = line && /(\d+)\s*(months?|years?)/i.exec(line);
+  if (m) return /year/i.test(m[2]) ? Number(m[1]) * 12 : Number(m[1]);
+  return 12;
+}
+export const freeLine = (n) => (n > 0 ? `${n % 12 === 0 && n >= 24 ? n / 12 + ' Years' : n + ' Months'} Free Maintenance from the date of handover` : '');
+// warranty lines to print: the free-maintenance line always comes from the months above
+export const warrantyLines = (x) => [...(x.warranty || []).filter((w) => w.trim() && !FREE_RE.test(w)), freeLine(freeMonthsOf({ proposal: x }))].filter(Boolean);

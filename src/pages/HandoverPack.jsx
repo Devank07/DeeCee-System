@@ -1,5 +1,6 @@
 import { orderValueEx } from '../workflow';
 // Handover pack: Handover Certificate, Warranty Card and AMC Offer — print, send on WhatsApp, or save all to the client's documents.
+import { freeMonthsOf } from '../proposal';
 import { quoteClientNo } from '../utils';
 import React, { useRef, useState } from 'react';
 import { Modal, Field, act, useSettings, PrintFrame, logoUrl, elementToPdf, toast, Tabs } from '../ui';
@@ -134,7 +135,7 @@ export default function HandoverPack({ p, onClose }) {
   const [d, setD] = useState(() => ({
     date: p.handover?.date || (p.handoverAt ? new Date(p.handoverAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)),
     liftIds: p.handoverPack?.liftIds || Array.from({ length: lifts }, (_, i) => `Lift ${i + 1}`).join('\n'),
-    warrantyMonths: p.handoverPack?.warrantyMonths || 12, freeMonths: p.handoverPack?.freeMonths || 12,
+    warrantyMonths: p.handoverPack?.warrantyMonths || 12, freeMonths: p.handoverPack?.freeMonths || p.freeMonths || freeMonthsOf(p),
     amcWithout: p.handoverPack?.amcWithout ?? x.amcWithout ?? company.amcWithout ?? 3, amcComp: p.handoverPack?.amcComp ?? x.amcComp ?? company.amcComp ?? 6,
     licenceNo: p.licence?.number || '', notes: p.handover?.notes || '',
     items: p.handoverPack?.items || 'Lift keys and landing door emergency key\nOperation & maintenance manual\nEmergency rescue procedure (displayed in machine room / top floor)\nTest & commissioning report\nWiring diagram',

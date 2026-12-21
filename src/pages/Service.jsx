@@ -4,9 +4,10 @@ import { LiftRegister } from './Lifts';
 import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
+import { freeMonthsOf } from '../proposal';
 import React, { useState } from 'react';
 import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings } from '../ui';
-import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne, me } from '../data';
+import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne, me, queryOnce } from '../data';
 import { COMPLAINT_STATUSES, PRIORITIES, AMC_TYPES, AMC_CHECKLIST } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine, num } from '../utils';
 import { VisitForm, InvoiceForm, teamOptions } from './shared';
@@ -58,14 +59,17 @@ function Renewals({ amcs, user }) {
   const canWrite = hasAny(user, 'service', 'accounts', 'sales');
   const rows = amcs.filter(renewalDue).sort((a, b) => a.end.localeCompare(b.end));
   const lost = amcs.filter((a) => a.renewal?.lost && daysUntil(a.end) >= -120);
-  const newVal = (a) => a.renewal?.offer || roundUp(num(a.value) * (1 + inc / 100));
+  const newVal = (a) => a.renewal?.offer || (a.free ? num(a.afterFree?.amcWithout) || num(a.afterFree?.amcComp) : roundUp(num(a.value) * (1 + inc / 100)));
   const msg = (a, c) => {
     const n = (a.renewal?.offers || []).length;
     const ended = daysUntil(a.end) < 0;
     const who = c?.contactPerson || c?.name || a.clientName;
-    const base = `Dear ${who}, your lift maintenance contract (AMC ${a.number}, ${a.lifts} lift${a.lifts > 1 ? 's' : ''}) ${ended ? 'ended on' : 'ends on'} ${fmtDate(a.end)}.`;
-    const offer = ` To keep regular maintenance and priority breakdown support, the renewal for the next year is ${inr(newVal(a))} + GST (${a.type}).`;
-    const end = n === 0 ? ' Shall we renew it? Just reply YES and we will send the contract.' : ended ? ' Without AMC, breakdown visits are charged separately — please let us know so we can continue the service.' : ' Just a reminder — reply YES to renew.';
+    const base = a.free
+      ? `Dear ${who}, the free maintenance period of your lift${a.lifts > 1 ? 's' : ''} (${a.freeMonths || 12} months from handover) ${ended ? 'ended on' : 'ends on'} ${fmtDate(a.end)}.`
+      : `Dear ${who}, your lift maintenance contract (AMC ${a.number}, ${a.lifts} lift${a.lifts > 1 ? 's' : ''}) ${ended ? 'ended on' : 'ends on'} ${fmtDate(a.end)}.`;
+    const comp = a.free && num(a.afterFree?.amcComp) && num(a.afterFree?.amcComp) !== newVal(a) ? ` (comprehensive AMC: ${inr(a.afterFree.amcComp)} + GST)` : '';
+    const offer = newVal(a) ? ` To keep regular maintenance and priority breakdown support, the AMC for the next year is ${inr(newVal(a))} + GST${a.free ? comp : ` (${a.type})`}.` : ' Please let us know and we will send you our AMC offer.';
+    const end = n === 0 ? (a.free ? ' Shall we start the AMC? Just reply YES and we will send the contract.' : ' Shall we renew it? Just reply YES and we will send the contract.') : ended ? ' Without AMC, breakdown visits are charged separately — please let us know so we can continue the service.' : ' Just a reminder — reply YES to renew.';
     return base + offer + end + ` — ${me()?.name ? me().name.split(' ')[0] + ', ' : ''}${company.letterName || company.name || 'Dee Cee Elevators'}`;
   };
   const logOffer = (a) => act(() => updateDoc('amcs', a.id, { renewal: { ...(a.renewal || {}), offer: newVal(a), offers: [...(a.renewal?.offers || []), { at: Date.now(), by: me()?.name || '' }], nextDate: addDays(today(), (a.renewal?.offers || []).length ? 7 : 5) } }, a.number), 'Offer sent — next reminder booked');
@@ -82,7 +86,7 @@ function Renewals({ amcs, user }) {
               <div key={a.id} className={'fu-row' + (d < 0 ? ' late' : '')}>
                 <div className="fu-main">
                   <button className="link" onClick={() => go('service/amc/' + a.id)}><b>{a.clientName}</b></button> <span className="muted small">{a.number} · {a.type} · {a.lifts} lift{a.lifts > 1 ? 's' : ''}</span>
-                  <div className="small">{d < 0 ? <span className="danger-text">Ended {fmtDate(a.end)} ({-d} days ago)</span> : <>Ends {fmtDate(a.end)} <span className="muted">· in {d} days</span></>} · now {inr(a.value)} → <b>{inr(newVal(a))}</b></div>
+                  <div className="small">{d < 0 ? <span className="danger-text">Ended {fmtDate(a.end)} ({-d} days ago)</span> : <>Ends {fmtDate(a.end)} <span className="muted">· in {d} days</span></>} · {a.free ? <>free service → AMC <b>{newVal(a) ? inr(newVal(a)) : 'price to set'}</b></> : <>now {inr(a.value)} → <b>{inr(newVal(a))}</b></>}</div>
                   <div className="muted small">{offers.length ? `Offer sent ${offers.length}× · last ${fmtDate(offers[offers.length - 1].at)}${a.renewal?.nextDate ? ' · next reminder ' + fmtDate(a.renewal.nextDate) : ''}` : 'Offer not sent yet'}</div>
                 </div>
                 {canWrite && <div className="fu-acts">
@@ -99,7 +103,7 @@ function Renewals({ amcs, user }) {
       {lost.length > 0 && <Card title="Not renewing (last 4 months)">
         {lost.map((a) => <div key={a.id} className="row between small lb-job"><span><b>{a.clientName}</b> · {a.number} · ended {fmtDate(a.end)}</span><span className="muted">{a.renewal.lostReason || '—'} {canWrite && <button className="link small" onClick={() => act(() => updateDoc('amcs', a.id, { renewal: { ...a.renewal, lost: false } }, a.number), 'Back in renewals')}>Undo</button>}</span></div>)}
       </Card>}
-      {renew && <AmcForm initial={{ clientId: renew.clientId, projectId: renew.projectId || null, siteAddress: renew.siteAddress, lifts: renew.lifts, liftIds: renew.liftIds || [], liftCodes: renew.liftCodes || [], type: renew.type, value: newVal(renew), visitsPerYear: renew.visitsPerYear, start: addDays(renew.end, 1), renewedFrom: renew.id }} onClose={() => setRenew(null)} />}
+      {renew && <AmcForm initial={{ clientId: renew.clientId, projectId: renew.projectId || null, siteAddress: renew.siteAddress, lifts: renew.lifts, liftIds: renew.liftIds || [], liftCodes: renew.liftCodes || [], type: renew.free ? 'Non-Comprehensive' : renew.type, value: newVal(renew) || '', visitsPerYear: renew.visitsPerYear, start: addDays(renew.end, 1), renewedFrom: renew.id }} onClose={() => setRenew(null)} />}
       {lostFor && <Modal title={'Not renewing — ' + lostFor.clientName} onClose={() => setLostFor(null)} footer={<><button className="btn ghost" onClick={() => setLostFor(null)}>Cancel</button><button className="btn" onClick={() => act(() => updateDoc('amcs', lostFor.id, { renewal: { ...(lostFor.renewal || {}), lost: true, lostReason: why.trim(), lostAt: Date.now() } }, lostFor.number), 'Saved').then(() => setLostFor(null))}>Save</button></>}>
         <Field label="Why?"><Select options={['Price too high', 'Went to another company', 'Building maintains it themselves', 'Lift not in use', 'No reply', 'Other']} placeholder="— choose —" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
         <p className="muted small">The contract stays as it is; it just leaves the renewals list. Undo any time.</p>
@@ -252,6 +256,7 @@ function Amcs({ rows, openId, newFromProject, user }) {
     <>
       <AmcBillsDue user={user} compact />
       <div className="chips"><span className="spacer" />{canWrite && <button className="btn" onClick={() => setCreate({})}>+ New AMC</button>}</div>
+      <FreeServiceMissing />
       <Card pad={false}>
         <DataTable
           csvName="amc-contracts" rows={rows} onRow={(r) => go('service/amc/' + r.id)} initialSort={{ key: 'end' }}
@@ -261,7 +266,7 @@ function Amcs({ rows, openId, newFromProject, user }) {
             { key: 'type', label: 'Type' },
             { key: 'lifts', label: 'Lifts', align: 'r' },
             { key: 'end', label: 'Period', value: (r) => `${fmtDate(r.start)} → ${fmtDate(r.end)}`, sortValue: (r) => r.end, csv: (r) => r.start + ' to ' + r.end },
-            { key: 'value', label: 'Value / yr', align: 'r', value: (r) => inr(r.value), sortValue: (r) => Number(r.value), csv: (r) => r.value },
+            { key: 'value', label: 'Value / yr', align: 'r', render: (r) => (r.free ? <Badge tone="green">Free</Badge> : inr(r.value)), sortValue: (r) => Number(r.value), csv: (r) => (r.free ? 'Free' : r.value) },
             { key: 'status', label: 'Status', render: (r) => <Badge>{amcState(r)}</Badge>, csv: amcState },
           ]}
         />
@@ -320,6 +325,63 @@ function AmcForm({ initial = {}, onClose }) {
 }
 
 /* Preventive visits as repeating tickets: one per lift, every 12/visits-per-year months, until the AMC ends */
+// lifts handed over before free service was tracked: start it with one tap
+function FreeServiceMissing() {
+  const done = useCol('projects', [['status', '==', 'Completed']]);
+  const [open, setOpen] = useState(null);
+  const list = done.filter((p) => p.handoverAt && !p.freeServiceAmcId && !p.noFreeService)
+    .map((p) => { const from = p.handover?.date || new Date(p.handoverAt).toISOString().slice(0, 10); return { p, from, end: addDays(addMonths(from, freeMonthsOf(p)), -1) }; })
+    .filter((r) => r.end >= today()).sort((a, b) => a.end.localeCompare(b.end));
+  if (!list.length) return null;
+  return (
+    <Card title={<>Handed over — free service not in AMC yet <Badge tone="amber">{list.length}</Badge></>}>
+      <p className="muted small">These lifts are still in their free maintenance period. Start it so they show here with their end date and the AMC offer near the end.</p>
+      {list.map(({ p, from, end }) => <div key={p.id} className="row between wrap mo-bill">
+        <span><b>{p.clientName}</b> <span className="muted small">handed over {fmtDate(from)} · free until {fmtDate(end)}</span></span>
+        <span className="row gap"><button className="btn sm" onClick={() => setOpen(p)}>Start free service</button><button className="btn ghost sm" onClick={() => act(() => updateDoc('projects', p.id, { noFreeService: true }, p.code), 'Hidden')}>No free service</button></span>
+      </div>)}
+      {open && <StartFreeService p={open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
+/* Free maintenance after handover (months agreed on the quotation): an AMC of type "Free service", value 0,
+   from the handover date — so the lift shows in Service & AMC with its end date, visits and the renewal offer near the end. */
+export async function startFreeService(p, date, months) {
+  months = Number(months) || 0;
+  if (!months || !date) return null;
+  const lifts = await queryOnce('lifts', [['projectId', '==', p.id]]).catch(() => []);
+  const hp = p.handoverPack || {};
+  const x = p.proposal || p.quote?.proposal || {};
+  const data = {
+    type: 'Free service', free: true, value: 0, billing: 'Yearly', status: 'Active',
+    clientId: p.clientId, clientName: p.clientName, projectId: p.id, siteAddress: addrLine(p.siteAddress, p.siteCity) || p.siteAddress || '',
+    lifts: lifts.length || num(p.lifts) || 1, liftIds: lifts.map((l) => l.id), liftCodes: lifts.map((l) => l.code),
+    visitsPerYear: 12, start: date, end: addDays(addMonths(date, months), -1), freeMonths: months, contactPhone: p.contactPhone || '',
+    // the paid AMC price agreed on the quotation / handover pack, offered when the free period ends
+    afterFree: { amcWithout: num(hp.amcWithout || x.amcWithout), amcComp: num(hp.amcComp || x.amcComp) },
+  };
+  data.number = await nextNumber('AMC');
+  const id = await addDoc('amcs', data, data.number);
+  await updateDoc('projects', p.id, { freeServiceAmcId: id, freeMonths: months }, p.code);
+  await postActivity({ projectId: p.id, clientId: p.clientId, text: `Free maintenance for ${months} months — from ${fmtDate(date)} to ${fmtDate(data.end)} (${data.number}).`, visibleToClient: true, kind: 'service' });
+  return id;
+}
+
+export function StartFreeService({ p, onClose }) {
+  const [date, setDate] = useState(p.handover?.date || today());
+  const [months, setMonths] = useState(freeMonthsOf(p));
+  return (
+    <Modal title="Start free service" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={() => act(async () => { if (!(Number(months) > 0)) throw new Error('Enter the free months'); await startFreeService(p, date, months); onClose(); }, 'Free service added to Service & AMC')}>Start</button></>}>
+      <div className="form-grid">
+        <Field label="From (handover date)"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Free months" hint="As agreed on the quotation"><input type="number" min="1" value={months} onChange={(e) => setMonths(e.target.value)} /></Field>
+      </div>
+      {Number(months) > 0 && date && <p className="small">Free service until <b>{fmtDate(addDays(addMonths(date, Number(months)), -1))}</b>. It shows in Service & AMC; the renewal offer comes up near the end.</p>}
+    </Modal>
+  );
+}
+
 export async function makeAmcVisitTickets(a, staff, firstDate, user, liftsList) {
   const per = Math.max(1, Math.round(12 / (Number(a.visitsPerYear) || 12)));
   const lifts = liftsList.length ? liftsList : [{ id: null, code: '', name: '' }];

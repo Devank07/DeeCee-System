@@ -56,6 +56,9 @@ This is enforced by the database rules (`firestore.rules`), not just hidden in t
 ## Live board (Installation / Service managers)
 Menu → **Live board**: each team's people (checked in, on which site since when), today's jobs and late ones, open site problems (reply / Sorted), installation sites with today's diary status, and a WhatsApp nudge to the team leader for missing diaries after 5 pm.
 
+## Free maintenance after handover
+Set on the quotation (price step): **Free maintenance after handover (months)** — default 12; prints as "12 Months Free Maintenance from the date of handover". At **Complete handover** the months are confirmed and the lift is added to **Service & AMC** as a *Free service* contract (value 0, no bills) from the handover date. Near the end it appears in **Renewals** with the paid AMC price from the quotation / handover pack. Older handed-over lifts still in their free period: *Service & AMC → AMC contracts → Start free service*.
+
 ## AMC renewals
 **Service & AMC → Renewals**: AMCs ending within 60 days or ended up to 60 days ago. New price = last value + *AMC renewal increase %* (Settings → Company, default 5). *Send renewal offer* (WhatsApp) books the next reminder (5, then 7 days); **Renew** opens the new contract at the new price; *Not renewing* records why. Due offers show in My day for Service.
 

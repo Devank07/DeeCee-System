@@ -83,7 +83,7 @@ export const DRIVES = ['MRL (Gearless)', 'Machine Room (Geared)', 'Machine Room 
 
 export const COMPLAINT_STATUSES = ['Open', 'Assigned', 'In Progress', 'Resolved', 'Closed'];
 export const PRIORITIES = ['Low', 'Normal', 'High', 'Critical (Trapped / Stuck)'];
-export const AMC_TYPES = ['Comprehensive', 'Non-Comprehensive', 'Labour Only'];
+export const AMC_TYPES = ['Comprehensive', 'Non-Comprehensive', 'Labour Only', 'Free service'];
 export const VISIT_TYPES = ['AMC Preventive Visit', 'Breakdown / Complaint', 'Installation Work', 'Site Survey', 'Testing & Commissioning'];
 export const PAY_MODES = ['Bank Transfer / NEFT', 'UPI', 'Cheque', 'Cash', 'Other'];
 // What the reference box asks for, by payment mode (cash needs no reference)
