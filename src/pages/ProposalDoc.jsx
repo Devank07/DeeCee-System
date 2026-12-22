@@ -50,7 +50,7 @@ function ClientBlock({ p, x, name }) {
   return (
     <div className="pp-client">
       {coLine(p) && <b>{coLine(p)}</b>}
-      {coLine(p) ? <span className="pp-attn">KIND ATTN: <b>{up(name || p.clientName)}</b></span> : <b>{up(name || p.clientName)}</b>}
+      <b>{up(name || p.clientName)}</b>
       {x.buildingType && <span>{up(x.buildingType)}</span>}
       {(p.siteAddress || '').split('\n').filter(Boolean).map((l, i) => <span key={i}>{up(l)}</span>)}
       {city && <span>{city} ({dotted(stateAbbr(p.siteState))}) INDIA</span>}
