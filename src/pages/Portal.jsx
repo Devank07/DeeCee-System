@@ -14,7 +14,7 @@ import { addDoc, updateDoc, nextNumber, backend, fetchFileBlob } from '../data';
 import { inr, fmtDate, fmtDateTime, num, sum, daysUntil, waLink, compressImage, today, amountInWords, quoteClientNo as clientNoOf } from '../utils';
 import { invoiceReceived } from '../payments';
 import { steps, progressPct, milestoneStatus, quoteTotal } from '../workflow';
-import { SITE_CHECKLIST, INSTALL_STEPS, PAY_MODES, payRefInfo, BANKS } from '../constants';
+import { SITE_CHECKLIST, PAY_MODES, payRefInfo, BANKS } from '../constants';
 import { invStatus } from './Billing';
 import ProposalDoc from './ProposalDoc';
 

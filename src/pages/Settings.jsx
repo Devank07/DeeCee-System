@@ -201,14 +201,13 @@ function EditUser({ u, staff, clients, onClose }) {
   const [del, setDel] = useState(false);
   const [move, setMove] = useState(false);
   const [officeLock, setOfficeLock] = useState(u.officeLock || '');
-  const [maxDisc, setMaxDisc] = useState(u.limits?.maxDiscount ?? '');
   const [noPrice, setNoPrice] = useState(!!u.limits?.noPriceEdit);
   const company = useSettings();
   const offices = officesOf(company).map((o) => o.name);
   const save = async (patch = {}) => {
     if (!client && !roles.length) return act(async () => { throw new Error('Tick at least one access area'); });
     const r = client ? ['client'] : roles.includes('admin') ? ['admin', ...roles.filter((x) => x !== 'admin')] : roles;
-    await act(() => updateDoc('users', u.id, { name, roles: r, role: r[0], ...(client ? {} : { staffId: staffId || null, officeLock: officeLock || null, limits: { maxDiscount: maxDisc === '' ? null : Number(maxDisc), noPriceEdit: noPrice } }), ...patch }, u.email), 'Login updated');
+    await act(() => updateDoc('users', u.id, { name, roles: r, role: r[0], ...(client ? {} : { staffId: staffId || null, officeLock: officeLock || null, limits: { maxDiscount: null, noPriceEdit: noPrice } }), ...patch }, u.email), 'Login updated');
     onClose();
   };
   return (

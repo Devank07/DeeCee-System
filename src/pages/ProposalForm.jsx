@@ -219,10 +219,6 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   };
 
   const save = async () => {
-    if (limits.maxDiscount != null && sub0 > 0 && num(f.discount) > sub0 * limits.maxDiscount / 100 + 0.5) {
-      setStep(STEPS.length - 1);
-      return act(async () => { throw new Error(`Discount is above your limit of ${limits.maxDiscount}% (${inr(Math.floor(sub0 * limits.maxDiscount / 100))}). Ask the owner to give this quotation.`); });
-    }
     const err = validate();
     if (err) return act(async () => { throw new Error(err); });
     setBusy(true);

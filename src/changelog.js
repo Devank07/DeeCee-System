@@ -1,6 +1,15 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.31.2', date: '2026-12-22', items: [
+    'System check: every page opened for every role on phone and computer with no errors.',
+    'Fixed: the salary slip print could fail because the company logo was not loaded.',
+    'Installation progress on My jobs and the Calendar now uses the new stage plan, so old and new orders show the right %.',
+    'Hand over button on an order now appears as soon as all installation stages are done.',
+    'Dispatch 2 now waits for the client and civil work (or a material request) before it shows as a job for the stores team.',
+    'Removed the old discount limit that was still checked when saving a quotation.',
+    'Cleaned up old material buttons code and repeated Hindi words.',
+  ] },
   {
     version: '2.31.1', date: '2026-12-22', title: 'Owner on the staff list',
     items: ['My settings → “Add me as an employee” (Admin logins not on the staff list yet): makes your staff record — Director, Management — and links it to your login. Admin and all your access stay exactly as they are'],

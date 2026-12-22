@@ -69,7 +69,7 @@ export function steps(p) {
     dispatch: { done: dispatched, waiting: !adv ? 'Waiting for advance' : !siteReady ? 'Waiting for site ready' : null, at: p.material?.at, detail: matDetail(1) },
     install: { done: ph1 || installed, waiting: dispatched ? null : 'Waiting for dispatch 1', at: p.install?.at, detail: !ph1 && pct ? `${['s1', 's2', 's3', 's4'].filter((k) => stageDone(p, k)).length} of 4 stages done` : '' },
     sitework: { done: sw.all || installed, waiting: dispatched ? null : 'Waiting for dispatch 1', detail: sw.all ? '' : `${sw.count} of ${sw.total} done` },
-    dispatch2: { done: dispatched2, waiting: !dispatched ? 'Waiting for dispatch 1' : null, at: p.material2?.at, detail: matDetail(2) || (!dispatched2 && !sw.all && dispatched ? 'client & civil work pending' : '') },
+    dispatch2: { done: dispatched2, waiting: !dispatched ? 'Waiting for dispatch 1' : !p.material2?.requested && !sw.all && !['Procuring', 'Ready to dispatch'].includes(p.material2?.status) ? 'Waiting for client & civil work' : null, at: p.material2?.at, detail: matDetail(2) || (!dispatched2 && !sw.all && dispatched ? 'client & civil work pending' : '') },
     install2: { done: installed, waiting: dispatched2 ? null : 'Waiting for dispatch 2', at: p.install?.at, detail: !installed && pct ? `${pct}% done` : '' },
     handover: { done: handed, waiting: installed ? null : 'Waiting for stages 5–6', at: p.handoverAt },
   };

@@ -4,7 +4,7 @@ import { freeMonthsOf } from '../proposal';
 import { AskRating } from './Ratings';
 import { FollowHistory } from './FollowUps';
 import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote, PlanChecklist } from './SiteWork';
-import { installPct, sent } from '../installPlan';
+import { installPct, sent, installComplete } from '../installPlan';
 import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
@@ -17,7 +17,7 @@ import { LicenceCard } from './Reminders';
 import React, { useEffect, useState } from 'react';
 import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
-import { SITE_CHECKLIST, INSTALL_STEPS, STATE_NAMES, LEAD_SOURCES } from '../constants';
+import { SITE_CHECKLIST, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct, quoteClientNo, addMonths, addDays } from '../utils';
 import { steps, openTasks, nextText, progressPct, quoteTotal, milestoneStatus, orderGstOf, orderValueEx, orderMoneyFields } from '../workflow';
 import { VisitForm, InvoiceForm, PaymentForm, DeletePayment, RevokePayment, teamOptions, can } from './shared';
@@ -192,10 +192,6 @@ export function ClientTab({ id, user }) {
   const myTasks = openTasks(p, rolesOf(user));
   const close = () => setModal(null);
 
-  const setMaterial = (status) => act(async () => {
-    await updateDoc('projects', p.id, { material: { ...(p.material || {}), status, at: Date.now(), by: me()?.name || '' } }, p.code);
-    await postActivity({ projectId: p.id, clientId: p.clientId, text: status === 'Procuring' ? 'Material is being procured for your lift.' : status === 'Ready to dispatch' ? 'Material is packed and ready to dispatch.' : `Material status: ${status}.`, visibleToClient: true, teamId: p.teamId || null, kind: 'material' });
-  }, 'Material status updated');
   const setTeam = (teamId) => act(async () => {
     const t = teams.find((x) => x.id === teamId);
     await updateDoc('projects', p.id, { teamId: teamId || null, teamName: t?.name || '' }, p.code);
@@ -206,11 +202,6 @@ export function ClientTab({ id, user }) {
     await updateDoc('projects', p.id, { drawing: { ...p.drawing, status: 'Approved', approvedAt: Date.now() } }, p.code);
     await postActivity({ projectId: p.id, clientId: p.clientId, text: `Drawing Rev ${p.drawing?.rev ?? 0} approved by client.`, visibleToClient: true, teamId: p.teamId || null, kind: 'drawing' });
   }, 'Drawing marked approved');
-  const markDelivered = () => act(async () => {
-    await updateDoc('projects', p.id, { material: { ...p.material, status: 'Delivered', at: Date.now(), by: me()?.name || '' } }, p.code);
-    await Promise.all(dispatches.filter((d) => d.status !== 'Delivered').map((d) => updateDoc('dispatches', d.id, { status: 'Delivered', deliveredAt: Date.now() }, d.number)));
-    await postActivity({ projectId: p.id, clientId: p.clientId, text: 'Material delivered at site.', visibleToClient: true, teamId: p.teamId || null, kind: 'material' });
-  }, 'Marked delivered');
   const postNote = async () => {
     if (!note.trim()) return;
     await act(() => postActivity({ projectId: p.id, clientId: p.clientId, text: note.trim(), visibleToClient: shareClient, teamId: shareTeam ? p.teamId || null : null }), 'Update posted');
@@ -338,7 +329,7 @@ export function ClientTab({ id, user }) {
           {/* INSTALLATION */}
           <Card title={<>Installation <Badge>{p.install?.status || 'Not started'}</Badge></>} actions={can(user, 'projects') && <>
             <button className="btn ghost sm" disabled={!!lock(dispatched, 'x')} onClick={() => setModal({ t: 'install' })}>Update progress</button>
-            {(p.install?.status === 'Completed' || p.install?.handover) && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
+            {(installComplete(p) || p.install?.status === 'Completed' || p.install?.handover) && !p.handoverAt && <button className="btn sm" onClick={() => setModal({ t: 'handover' })}>Hand over</button>}
             {p.handoverAt && can(user, 'projects', 'sales', 'service') && <button className={'btn sm' + (p.handoverPack ? ' ghost' : '')} onClick={() => setModal({ t: 'pack' })}>{p.handoverPack ? 'Handover pack ✓' : 'Handover pack'}</button>}
             {p.handoverAt && !p.freeServiceAmcId && can(user, 'projects', 'service') && <button className="btn ghost sm" onClick={() => setModal({ t: 'free' })}>Start free service</button>}
             {p.freeServiceAmcId && <button className="btn ghost sm" onClick={() => go('service/amc/' + p.freeServiceAmcId)}>Free service ({p.freeMonths || ''} months)</button>}

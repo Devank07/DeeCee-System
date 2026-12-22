@@ -3,7 +3,7 @@ import { Icon } from '../icons';
 // Team tools: tasks between staff, leave requests, salary slips, monthly performance.
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
+import { logoUrl, useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
 import { addDoc, updateDoc, setDoc, deleteDoc, getOne, me, nextNumber } from '../data';
 import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine, waLink, addMonths } from '../utils';
 import { COMPANY_DEFAULTS } from '../proposal';

@@ -92,14 +92,14 @@ function Home({ teamId }) {
             <b>{p.clientName}</b>
             <span className="muted">{p.title}</span>
             <span className="muted small"><Icon k="pin" size={13} /> {p.siteAddress}</span>
-            {p.install?.progress > 0 && <span className="row gap"><ProgressBar value={p.install.progress} tone="green" /><span className="small">{p.install.progress}%</span></span>}
+            {installPct(p) > 0 && <span className="row gap"><ProgressBar value={installPct(p)} tone="green" /><span className="small">{p.install.progress}%</span></span>}
           </button>
         ))
       ) : <>
       {tab === 'today' && route && <a className="btn wide ghost" href={route} target="_blank" rel="noreferrer"><Icon k="compass" /> {t('Route for today')} ({todays.length + working.length} {t('stops')})</a>}
       {tab === 'today' && working.map((p) => { const ns = nextStep(p, true); return (
         <button key={p.id} className="job-card site" onClick={() => go('tech/site/' + p.id)}>
-          <div className="job-top"><Badge tone="blue">{t('Installation site')}</Badge>{p.install?.progress > 0 && <span className="small">{p.install.progress}%</span>}</div>
+          <div className="job-top"><Badge tone="blue">{t('Installation site')}</Badge>{installPct(p) > 0 && <span className="small">{installPct(p)}%</span>}</div>
           <b>{p.clientName}</b>
           <span className="small"><b>{t('Next')}:</b> {ns.text}</span>
           <span className="muted small"><Icon k="pin" size={13} /> {p.siteAddress}</span>

@@ -1,5 +1,5 @@
 // Calendar: My day (one person, time order), People (week, drag to plan), Teams (week) — and the daily site diary.
-import { sent } from '../installPlan';
+import { sent, installPct } from '../installPlan';
 import { pref } from '../prefs';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../icons';
@@ -429,7 +429,7 @@ function TeamsWeek({ user, week, setWeek }) {
             <section key={tm.id || 'none'} className="card cal-p-team">
               <div className="cal-p-head"><div><b>{tm.name}</b>{tm.type && <span className="muted small"> · {tm.type}</span>}</div>
                 {canPlan && tm.id && tm.id !== '__tk' && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
-              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}><Icon k="site" size={13} /> {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
+              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}><Icon k="site" size={13} /> {p.clientName} · {installPct(p)}%</button>)}</div>}
               {dv.length === 0 && dd.length === 0 && dt.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
                 <div className="cal-p-list">
                   {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>)}
@@ -454,7 +454,7 @@ function TeamsWeek({ user, week, setWeek }) {
               return (
                 <tr key={tm.id || 'none'}>
                   <td className="cal-team"><b>{tm.name}</b>{tm.type && <div className="muted small">{tm.type}</div>}
-                    {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={p.title}><Icon k="site" size={13} /> {p.clientName} · {p.install?.progress || 0}%</button>)}</div>}
+                    {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={p.title}><Icon k="site" size={13} /> {p.clientName} · {installPct(p)}%</button>)}</div>}
                     {wt.length > 0 && <div className="muted small">{wt.length} site(s) waiting for material</div>}
                   </td>
                   {days.map((d) => {

@@ -128,7 +128,7 @@ const HI = {
   'File too large — please attach a photo or a PDF under 700 KB': 'फ़ाइल बहुत बड़ी है — कृपया 700 KB से छोटी फ़ोटो या PDF लगाएं',
   'Anything the material team should know about delivery': 'डिलीवरी के बारे में सामान टीम को क्या जानना चाहिए',
   // common
-  'Client No.': 'ग्राहक नं.', 'Leave': 'छुट्टी', 'Apply for leave': 'छुट्टी के लिए आवेदन', 'Close': 'बंद करें', 'From': 'से', 'To': 'तक', 'Type': 'प्रकार', 'Days': 'दिन', 'Reason': 'कारण', 'My leave': 'मेरी छुट्टियाँ',
+  'Client No.': 'ग्राहक नं.', 'Leave': 'छुट्टी', 'Apply for leave': 'छुट्टी के लिए आवेदन', 'From': 'से', 'To': 'तक', 'Type': 'प्रकार', 'Days': 'दिन', 'Reason': 'कारण', 'My leave': 'मेरी छुट्टियाँ',
   'Pending': 'बाकी', 'Approved': 'स्वीकृत', 'Rejected': 'अस्वीकृत', 'Leave request sent': 'छुट्टी का अनुरोध भेजा', '“To” date is before “From”': '“तक” की तारीख “से” से पहले है', "Today's site diary": 'आज की साइट डायरी', 'Men, hours, work done and any delay — 30 seconds at the end of the day.': 'कितने लोग, कितने घंटे, क्या काम हुआ और कोई देरी — दिन के अंत में 30 सेकंड।', 'Fill today’s diary': 'आज की डायरी भरें',
   'Save diary': 'डायरी सेव करें', 'Diary saved': 'डायरी सेव हुई', 'Men at site': 'साइट पर लोग', 'Hours worked': 'काम के घंटे', 'Work done today': 'आज क्या काम हुआ', 'What work was done today, and up to which floor': 'आज क्या काम हुआ और किस फ्लोर तक', 'Any delay?': 'कोई देरी?', 'Delay details': 'देरी का कारण', 'Write what work was done today': 'आज का काम लिखें', 'Site survey': 'साइट सर्वे', 'Save survey': 'सर्वे सेव करें', 'Survey saved': 'सर्वे सेव हुआ', 'Edit survey': 'सर्वे बदलें', 'Fill site survey': 'साइट सर्वे भरें',
   'Measure the shaft, pit and overhead and take photos.': 'शाफ्ट, पिट और ओवरहेड नापें और फ़ोटो लें।', 'Enter at least the shaft width and depth': 'कम से कम शाफ्ट की चौड़ाई और गहराई लिखें',
@@ -138,13 +138,13 @@ const HI = {
   'I accept this quotation, its price and terms, and want to place the order.': 'मैं यह कोटेशन, इसकी कीमत और शर्तें स्वीकार करता/करती हूँ और ऑर्डर देना चाहता/चाहती हूँ।',
   'Our sales team will confirm your order and share the advance payment details.': 'हमारी सेल्स टीम आपका ऑर्डर पक्का करेगी और एडवांस भुगतान की जानकारी देगी।', 'Thank you! Our team will confirm your order shortly.': 'धन्यवाद! हमारी टीम जल्द आपका ऑर्डर पक्का करेगी।',
   'Please tick the confirmation box': 'कृपया पुष्टि बॉक्स पर टिक करें', 'Please enter your name': 'कृपया अपना नाम लिखें',
-  'Material': 'सामान', 'Pending': 'बाकी', 'Requested': 'मांगा गया', 'Procuring': 'तैयार हो रहा', 'Ready to dispatch': 'भेजने को तैयार', 'Dispatched': 'भेजा गया', 'Delivered': 'पहुँच गया', 'needed by': 'ज़रूरत', '✓ Material received at site': '✓ सामान साइट पर मिल गया', 'Request material': 'सामान मंगाएं',
+  'Material': 'सामान', 'Requested': 'मांगा गया', 'Procuring': 'तैयार हो रहा', 'Ready to dispatch': 'भेजने को तैयार', 'Dispatched': 'भेजा गया', 'Delivered': 'पहुँच गया', 'needed by': 'ज़रूरत', '✓ Material received at site': '✓ सामान साइट पर मिल गया', 'Request material': 'सामान मंगाएं',
   'Request material dispatch now': 'अभी सामान भेजने का अनुरोध करें', 'Material needed at site by': 'साइट पर सामान कब तक चाहिए', 'Note for material team (optional)': 'सामान टीम के लिए नोट (वैकल्पिक)', 'Send request': 'अनुरोध भेजें', 'Home': 'होम', 'Progress': 'प्रगति', 'Documents': 'दस्तावेज़', 'Payments': 'भुगतान', 'Service': 'सर्विस',
   'Customer portal': 'ग्राहक पोर्टल', 'Call us': 'कॉल करें', 'Sign out': 'साइन आउट', 'Cancel': 'रद्द करें', 'Send': 'भेजें', 'Submit': 'जमा करें', 'OK': 'ठीक है', 'Later': 'बाद में',
   'Save': 'सेव करें', 'Download': 'डाउनलोड', 'View': 'देखें', 'View / PDF': 'देखें / PDF', 'Copy': 'कॉपी', 'Rate': 'रेटिंग दें', 'See all': 'सभी देखें', 'Loading…': 'लोड हो रहा है…',
   'Install app': 'ऐप इंस्टॉल करें', 'You are offline — changes will be sent when the internet is back.': 'आप ऑफ़लाइन हैं — इंटरनेट आने पर बदलाव भेज दिए जाएंगे।',
   // portal home
-  'Namaste': 'नमस्ते', 'Proposal': 'प्रस्ताव', 'In progress': 'काम जारी', 'Handed over': 'हैंडओवर हो गया', 'On hold': 'रुका हुआ', 'Amount': 'राशि', 'incl. GST': 'GST सहित',
+  'Namaste': 'नमस्ते', 'Proposal': 'प्रस्ताव', 'Handed over': 'हैंडओवर हो गया', 'On hold': 'रुका हुआ', 'Amount': 'राशि', 'incl. GST': 'GST सहित',
   'View proposal': 'प्रस्ताव देखें', 'Now': 'अभी', 'Target handover': 'हैंडओवर का लक्ष्य', 'Paid': 'भुगतान हुआ', 'See all stages ›': 'सभी चरण देखें ›',
   'Needs your attention': 'आपका ध्यान चाहिए', 'Send payment details': 'भुगतान की जानकारी भेजें', 'Message our team': 'हमारी टीम को संदेश', 'Quotes, drawings & invoices': 'कोटेशन, ड्रॉइंग और बिल',
   'Report a lift problem': 'लिफ्ट की समस्या बताएं', 'Your Dee Cee team': 'आपकी डी सी टीम', 'Latest updates': 'ताज़ा अपडेट',
@@ -173,8 +173,8 @@ const HI = {
   'Receive the lift and sign the handover.': 'लिफ्ट प्राप्त करें और हैंडओवर पर हस्ताक्षर करें।',
   // documents
   'Quotations': 'कोटेशन', 'No quotations yet': 'अभी कोई कोटेशन नहीं', 'Order confirmed': 'ऑर्डर पक्का', 'Drawings': 'ड्रॉइंग', 'Your lift drawing will appear here once it is issued.': 'ड्रॉइंग जारी होने पर यहाँ दिखेगी।',
-  'Approved': 'स्वीकृत', '✓ Approve drawing': '✓ ड्रॉइंग स्वीकृत करें', 'Ask for changes': 'बदलाव बताएं', 'Invoices': 'बिल', 'No invoices yet': 'अभी कोई बिल नहीं', 'Payment receipts': 'भुगतान रसीदें',
-  'Receipts appear here for every payment we receive.': 'हर भुगतान की रसीद यहाँ दिखेगी।', 'Receipt': 'रसीद', 'Other documents': 'अन्य दस्तावेज़', 'Open': 'खोलें',
+  '✓ Approve drawing': '✓ ड्रॉइंग स्वीकृत करें', 'Ask for changes': 'बदलाव बताएं', 'Invoices': 'बिल', 'No invoices yet': 'अभी कोई बिल नहीं', 'Payment receipts': 'भुगतान रसीदें',
+  'Receipts appear here for every payment we receive.': 'हर भुगतान की रसीद यहाँ दिखेगी।', 'Receipt': 'रसीद', 'Other documents': 'अन्य दस्तावेज़', 
   'Handover papers, licences, warranty and other files will appear here.': 'हैंडओवर के कागज़, लाइसेंस, वारंटी और अन्य फ़ाइलें यहाँ दिखेंगी।', 'Earlier version': 'पुराना संस्करण',
   // payments
   'Order value': 'ऑर्डर राशि', 'Balance': 'बकाया', 'I have made a payment — send details': 'मैंने भुगतान किया — जानकारी भेजें', 'Invoices to pay': 'भुगतान के लिए बिल', 'Paid?': 'भुगतान किया?',
@@ -186,7 +186,7 @@ const HI = {
   'Maintenance contract (AMC)': 'मेंटेनेंस कॉन्ट्रैक्ट (AMC)', 'Renewal requested — our team will contact you.': 'रिन्यूअल का अनुरोध भेजा — हमारी टीम संपर्क करेगी।', 'Request renewal': 'रिन्यूअल का अनुरोध',
   'Upcoming visits': 'आने वाली विज़िट', 'Service history': 'सर्विस इतिहास', 'No visits yet': 'अभी कोई विज़िट नहीं', 'Earlier complaints': 'पुरानी शिकायतें',
   // forms
-  'Send to installation team': 'इंस्टॉलेशन टीम को भेजें', 'Is your site ready?': 'क्या आपकी साइट तैयार है?', 'Send payment details ': 'भुगतान की जानकारी भेजें', 'Message': 'संदेश', 'Topic': 'विषय', 'About': 'किस बारे में',
+  'Send to installation team': 'इंस्टॉलेशन टीम को भेजें', 'Is your site ready?': 'क्या आपकी साइट तैयार है?', 'Message': 'संदेश', 'Topic': 'विषय', 'About': 'किस बारे में',
   'Tick what is complete. Our team will check and confirm before sending the material.': 'जो काम पूरा है उस पर टिक करें। सामान भेजने से पहले हमारी टीम जांच करेगी।',
   'Some items are not ticked — you can still send, and tell us what is pending below.': 'कुछ चीज़ें टिक नहीं हैं — फिर भी भेज सकते हैं, नीचे बताएं क्या बाकी है।',
   'For a breakdown, use “Report a lift problem” instead — it alerts our service team immediately.': 'खराबी के लिए “लिफ्ट की समस्या बताएं” का उपयोग करें — इससे सर्विस टीम को तुरंत सूचना मिलती है।',
