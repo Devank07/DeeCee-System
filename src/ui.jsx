@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { withSign } from './prefs';
 import { useOfficeView, inOfficeView, setOfficeView, firstOfficeName } from './office';
@@ -105,7 +106,7 @@ export function useSettings() {
 
 /* ---------- toast ---------- */
 let toastFn = () => {};
-export const toast = (msg, tone = 'ok') => toastFn(msg, tone);
+export const toast = (msg, tone = 'ok') => toastFn(typeof msg === 'string' ? t(msg) : msg, tone);
 export function Toaster() {
   const [t, setT] = useState(null);
   useEffect(() => { toastFn = (msg, tone) => { setT({ msg, tone, k: Date.now() }); }; }, []);
@@ -227,7 +228,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-labelledby={hid} tabIndex={-1} ref={box}>
-        <div className="modal-head"><h2 id={hid}>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close">✕</button></div>
+        <div className="modal-head"><h2 id={hid}>{title}</h2><button className="icon-btn" onClick={onClose} aria-label={t('Close')}>✕</button></div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
@@ -400,7 +401,7 @@ export function LineItems({ items, onChange, gstRate, discount, onGst, onDiscoun
 }
 
 /* ---------- photos (compressed, stored in Firestore) ---------- */
-export function PhotoUploader({ refId, clientId = null, projectId = null, teamId = null, visibleToClient = true, label = '+ Add photos', onAdded }) {
+export function PhotoUploader({ refId, clientId = null, projectId = null, teamId = null, visibleToClient = true, label, onAdded }) {
   const [busy, setBusy] = useState(false);
   const onFiles = async (e) => {
     const files = [...e.target.files];
@@ -419,7 +420,7 @@ export function PhotoUploader({ refId, clientId = null, projectId = null, teamId
   };
   return (
     <label className="btn ghost sm file-btn">
-      {busy ? 'Uploading…' : label}
+      {busy ? t('Uploading…') : label || '+ ' + t('Add photos')}
       <input type="file" accept="image/*" multiple hidden onChange={onFiles} />
     </label>
   );
@@ -449,7 +450,7 @@ export function PhotoGrid({ refId, canDelete, canToggleClient }) {
   const { teamId } = useScope();
   const photos = useCol('photos', scoped([['refId', '==', refId]], teamId), !!refId);
   const [open, setOpen] = useState(null);
-  if (!photos.length) return <p className="muted small">No photos yet</p>;
+  if (!photos.length) return <p className="muted small">{t('No photos yet')}</p>;
   return (
     <>
       <div className="photo-grid">
@@ -497,7 +498,7 @@ export function FileList({ projectId, kind, canDelete, canToggle, clientView, cl
     } catch (e) { toast(friendlyError(e), 'err'); }
     setBusy(null);
   };
-  if (!files.length) return hideEmpty ? null : <p className="muted small">{kind === 'Drawing' ? 'No drawing uploaded yet' : 'No documents yet'}</p>;
+  if (!files.length) return hideEmpty ? null : <p className="muted small">{t(kind === 'Drawing' ? 'No drawing uploaded yet' : 'No documents yet')}</p>;
   return (
     <>
       <ul className="file-list">
@@ -505,14 +506,14 @@ export function FileList({ projectId, kind, canDelete, canToggle, clientView, cl
           <li key={f.id} className={kind === 'Drawing' && i > 0 ? 'old' : ''}>
             <span className="file-ico">{f.type === 'application/pdf' ? 'PDF' : f.type?.startsWith('image/') ? 'IMG' : 'DOC'}</span>
             <div className="file-meta">
-              <b>{f.title || f.name}</b>{f.kind === 'Drawing' && <> <Badge tone={i === 0 ? 'green' : 'grey'}>Rev {f.rev}{i === 0 ? ' · latest' : ''}</Badge></>}
+              <b>{f.title || f.name}</b>{f.kind === 'Drawing' && <> <Badge tone={i === 0 ? 'green' : 'grey'}>{t('Rev')} {f.rev}{i === 0 ? ' · ' + t('latest') : ''}</Badge></>}
               <div className="muted small">{f.name} · {fmtSize(f.size)} · {f.byName} · {fmtDate(f.at)}
-                {!clientView && <> · {f.visibleToClient ? 'Client can see' : 'Office only'}{f.shareWithTeam ? ' · Site team can see' : ''}</>}
+                {!clientView && <> · {f.visibleToClient ? t('Client can see') : t('Office only')}{f.shareWithTeam ? ' · ' + t('Site team can see') : ''}</>}
               </div>
             </div>
             <div className="row gap">
-              <button className="btn ghost sm" disabled={busy === f.id} onClick={() => open(f, false)}>{busy === f.id ? 'Opening…' : 'Open'}</button>
-              <button className="btn ghost sm" disabled={busy === f.id} onClick={() => open(f, true)}>Download</button>
+              <button className="btn ghost sm" disabled={busy === f.id} onClick={() => open(f, false)}>{busy === f.id ? t('Opening…') : t('Open')}</button>
+              <button className="btn ghost sm" disabled={busy === f.id} onClick={() => open(f, true)}>{t('Download')}</button>
               {!clientView && <button className="btn ghost sm wa-text" onClick={() => setSend(f)}><WaIcon /> WhatsApp</button>}
               {canToggle && <button className="btn ghost sm" onClick={() => updateDoc('files', f.id, { visibleToClient: !f.visibleToClient }, f.title)}>{f.visibleToClient ? 'Hide from client' : 'Show to client'}</button>}
               {canDelete && <button className="icon-btn" aria-label="Delete file" onClick={() => setDel(f)}>✕</button>}
@@ -586,10 +587,10 @@ export function SignaturePad({ onSave, onCancel }) {
     <div className="sig">
       <canvas ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
       <div className="row gap between">
-        <button className="btn ghost sm" onClick={clear}>Clear</button>
+        <button className="btn ghost sm" onClick={clear}>{t('Clear')}</button>
         <div className="row gap">
-          {onCancel && <button className="btn ghost sm" onClick={onCancel}>Cancel</button>}
-          <button className="btn sm" disabled={!has} onClick={() => onSave(ref.current.toDataURL('image/png'))}>Save signature</button>
+          {onCancel && <button className="btn ghost sm" onClick={onCancel}>{t('Cancel')}</button>}
+          <button className="btn sm" disabled={!has} onClick={() => onSave(ref.current.toDataURL('image/png'))}>{t('Save signature')}</button>
         </div>
       </div>
     </div>
@@ -838,24 +839,24 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
   };
   const downloadAndChat = () => { saveFile(file); openChat(); toast('PDF downloaded — in the chat, tap the attachment (clip) → Document and pick it'); };
   return (
-    <Modal title="Send on WhatsApp" onClose={onClose} footer={<button className="btn ghost" onClick={onClose}>Close</button>}>
-      {err ? <Note tone="red">{err}</Note> : !file ? <div className="row gap"><div className="spinner sm" /> <span className="muted">Preparing PDF…</span></div> : (
+    <Modal title={t('Send on WhatsApp')} onClose={onClose} footer={<button className="btn ghost" onClick={onClose}>{t('Close')}</button>}>
+      {err ? <Note tone="red">{err}</Note> : !file ? <div className="row gap"><div className="spinner sm" /> <span className="muted">{t('Preparing PDF…')}</span></div> : (
         <div className="stack">
           <div className="share-file"><span className="file-ico">PDF</span><div><b>{file.name}</b><div className="muted small">{Math.max(1, Math.round(file.size / 1024))} KB</div></div></div>
-          <Field label="Client WhatsApp number" hint={to && !num ? '' : num ? '+' + num : ''}><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="10-digit mobile number" inputMode="tel" /></Field>
-          {to && !num && <Note tone="red">This doesn’t look like a mobile number (a landline has no WhatsApp). Type the client’s 10-digit WhatsApp number.</Note>}
-          {!to && <Note tone="amber">No number saved for this client — type it above.</Note>}
-          <Field label="Message"><textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
+          <Field label={t('Client WhatsApp number')} hint={to && !num ? '' : num ? '+' + num : ''}><input value={to} onChange={(e) => setTo(e.target.value)} placeholder={t('10-digit mobile number')} inputMode="tel" /></Field>
+          {to && !num && <Note tone="red">{t('This doesn’t look like a mobile number (a landline has no WhatsApp). Type the client’s 10-digit WhatsApp number.')}</Note>}
+          {!to && <Note tone="amber">{t('No number saved for this client — type it above.')}</Note>}
+          <Field label={t('Message')}><textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
           {mobile ? (<>
-            {canShareFile && <button className="btn wa-btn wide" onClick={sharePdf}><WaIcon /> 1. Send the PDF — pick WhatsApp, then the client</button>}
-            <button className={'btn wide ' + (canShareFile ? (sent ? 'wa-btn' : 'ghost') : 'wa-btn')} disabled={!num} onClick={() => (canShareFile ? openChat() : downloadAndChat())}><WaIcon /> {canShareFile ? '2. Send the message to ' : 'Download PDF & open chat with '}{num ? to : 'the client'}</button>
-            <p className="muted small">{canShareFile ? 'Step 1 attaches the PDF itself (WhatsApp shows your chats — search the client’s name or number). Step 2 opens the client’s chat with the message.' : 'The PDF is saved to your phone; in the chat tap the clip → Document to attach it.'}</p>
+            {canShareFile && <button className="btn wa-btn wide" onClick={sharePdf}><WaIcon /> {t('1. Send the PDF — pick WhatsApp, then the client')}</button>}
+            <button className={'btn wide ' + (canShareFile ? (sent ? 'wa-btn' : 'ghost') : 'wa-btn')} disabled={!num} onClick={() => (canShareFile ? openChat() : downloadAndChat())}><WaIcon /> {canShareFile ? t('2. Send the message to') + ' ' : t('Download PDF & open chat with') + ' '}{num ? to : t('the client')}</button>
+            <p className="muted small">{t(canShareFile ? 'Step 1 attaches the PDF itself (WhatsApp shows your chats — search the client’s name or number). Step 2 opens the client’s chat with the message.' : 'The PDF is saved to your phone; in the chat tap the clip → Document to attach it.')}</p>
           </>) : (<>
-            <button className="btn wa-btn wide" disabled={!num} onClick={downloadAndChat}><WaIcon /> Download PDF &amp; open chat with {num ? to : 'the client'}</button>
-            <button className="btn ghost wide" disabled={!num} onClick={() => { saveFile(file); openChat(true); }}>Use the WhatsApp app on this computer instead</button>
-            <p className="muted small">WhatsApp does not let websites attach a file by themselves. The PDF is downloaded and the client’s chat opens with the message — drag the PDF into the chat, or click the clip → Document.</p>
+            <button className="btn wa-btn wide" disabled={!num} onClick={downloadAndChat}><WaIcon /> {t('Download PDF & open chat with')} {num ? to : t('the client')}</button>
+            <button className="btn ghost wide" disabled={!num} onClick={() => { saveFile(file); openChat(true); }}>{t('Use the WhatsApp app on this computer instead')}</button>
+            <p className="muted small">{t('WhatsApp does not let websites attach a file by themselves. The PDF is downloaded and the client’s chat opens with the message — drag the PDF into the chat, or click the clip → Document.')}</p>
           </>)}
-          <button className="btn ghost wide" onClick={() => saveFile(file)}>Download PDF only</button>
+          <button className="btn ghost wide" onClick={() => saveFile(file)}>{t('Download PDF only')}</button>
         </div>
       )}
     </Modal>

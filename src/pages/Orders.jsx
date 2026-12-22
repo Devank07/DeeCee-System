@@ -4,7 +4,7 @@ import { freeMonthsOf } from '../proposal';
 import { AskRating } from './Ratings';
 import { FollowHistory } from './FollowUps';
 import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote, PlanChecklist } from './SiteWork';
-import { installPct, sent, installComplete } from '../installPlan';
+import { installPct, sent, installComplete, matStatus } from '../installPlan';
 import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
@@ -26,10 +26,11 @@ import PortalInvite from './PortalInvite';
 import HandoverPack from './HandoverPack';
 import { ContactSync } from '../contacts';
 import { ConfirmOrder, EnquiryStatus } from './Enquiries';
-import ProposalForm from './ProposalForm';
+import ProposalForm, { orderDiff, DiffList } from './ProposalForm';
 import ProposalDoc from './ProposalDoc';
 import { nextRevRef } from '../proposal';
 import { calcTotals } from '../utils';
+const shortRev = (ref) => String(ref || '').split('/').pop();
 const quoteTotalOf = (q) => calcTotals(q?.items || [], q?.gstRate ?? 18, q?.discount || 0).total;
 import { SiteForm, InstallForm } from './siteForms';
 import { DispatchForm } from './Inventory';
@@ -176,11 +177,15 @@ export function ClientTab({ id, user }) {
   const [note, setNote] = useState('');
   const [shareClient, setShareClient] = useState(false);
   const [shareTeam, setShareTeam] = useState(true);
+  // big orders are split into tabs; the last tab used is remembered, the first time it follows the person's team
+  const [tab, setTabS] = useState(() => { try { const v = sessionStorage.getItem('dc_order_tab'); if (v) return v; } catch { /* ignore */ } return can(user, 'accounts') && !can(user, 'projects') ? 'money' : can(user, 'projects', 'stores', 'drawing') && !can(user, 'sales') ? 'site' : 'overview'; });
+  const setTab = (v) => { setTabS(v); try { sessionStorage.setItem('dc_order_tab', v); } catch { /* ignore */ } };
   if (p === undefined) return <div className="page"><Empty>Loading…</Empty></div>;
   if (p === null || !office) return <div className="page"><Empty>This client tab doesn't exist or you don't have access.</Empty></div>;
 
   const st = Object.fromEntries(steps(p).map((s) => [s.key, s]));
   const enquiry = p.status === 'Enquiry' || p.status === 'Lost';
+  const tabNow = tab === 'money' && !moneyRoles ? 'overview' : tab;
   const adv = !!p.advance?.confirmed;
   const siteReady = p.site?.status === 'Ready';
   const dispatched = sent(p, 1);
@@ -266,6 +271,19 @@ export function ClientTab({ id, user }) {
       )}
 
       {!enquiry && (
+        <div className="seg-tabs order-tabs" role="tablist" aria-label="Order sections">
+          {[['overview', 'Overview'], ...(moneyRoles ? [['money', 'Money']] : []), ['site', 'Site & material', 'Site'], ['docs', 'Photos & documents', 'Files']].map(([k, l, sh]) => (
+            <button key={k} role="tab" aria-selected={tabNow === k} className={tabNow === k ? 'on' : ''} onClick={() => setTab(k)}>{sh ? <><span className="tab-long">{l}</span><span className="tab-short" aria-hidden="true">{sh}</span></> : l}</button>
+          ))}
+        </div>
+      )}
+      {!enquiry && tabNow === 'overview' && (
+        <div className="grid-2">
+          <OrderGlance p={p} received={received} adv={adv} canMoney={moneyRoles} dispatched={dispatched} onTab={setTab} />
+          <QuoteCard p={p} user={user} company={company} setModal={setModal} qTotal={qTotal} compact />
+        </div>
+      )}
+      {!enquiry && tabNow === 'money' && (
         <div className="grid-2">
           {/* PAYMENTS & ADVANCE */}
           {moneyRoles && (
@@ -306,26 +324,21 @@ export function ClientTab({ id, user }) {
               )}
             </Card>
           )}
-
-          {/* DRAWINGS */}
-          <Card title={<>Drawings <Badge>{p.drawing?.status || 'Pending'}</Badge></>} actions={<>
-            {can(user, 'drawing') && <button className="btn ghost sm" disabled={!!lock(adv, 'x')} title={lock(adv, 'Unlocks after advance is received') || ''} onClick={() => setModal({ t: 'drawing' })}>+ Upload drawing</button>}
-            {can(user, 'drawing', 'sales') && p.drawing?.status === 'Issued' && <button className="btn ghost sm" onClick={approveDrawing}>Approved by client</button>}
-          </>}>
-            {!adv && can(user, 'drawing') && <p className="muted small">The drawing can be issued once the advance is received.</p>}
-            <FileList projectId={p.id} kind="Drawing" canDelete={can(user, 'drawing')} canToggle={can(user, 'drawing', 'sales')} phone={p.contactPhone} clientName={p.contactPerson || p.clientName} />
-          </Card>
-
+          {office && p.orderConfirmedAt && <ChangeOrders p={p} user={user} canEdit={can(user, 'sales', 'accounts')} />}
+          {can(user, 'sales', 'accounts', 'stores') && p.orderConfirmedAt && <OrderCosts p={p} canEdit={can(user, 'accounts', 'stores', 'projects')} />}
+          <QuoteCard p={p} user={user} company={company} setModal={setModal} qTotal={qTotal} compact />
+        </div>
+      )}
+      {!enquiry && tabNow === 'site' && (
+        <div className="grid-2">
           {/* SITE READINESS */}
           <Card title={<>Site readiness <Badge>{p.site?.status || 'Not checked'}</Badge></>} actions={can(user, 'projects') && <button className="btn ghost sm" onClick={() => setModal({ t: 'site' })}>Update site status</button>}>
             <ul className="checklist">{SITE_CHECKLIST.map((c) => <li key={c} className={p.site?.checks?.[c] ? 'ok' : ''}>{p.site?.checks?.[c] ? '✓' : '○'} {c}</li>)}</ul>
             {p.site?.notes && <p className="small"><b>Notes:</b> {p.site.notes}</p>}
             {p.site?.at && <p className="muted small">Last checked by {p.site.by} · {fmtDateTime(p.site.at)}</p>}
           </Card>
-
           {/* MATERIAL */}
           <MaterialCard p={p} user={user} adv={adv} siteReady={siteReady} dispatches={dispatches} pos={pos} setModal={setModal} lock={lock} />
-
           {/* INSTALLATION */}
           <Card title={<>Installation <Badge>{p.install?.status || 'Not started'}</Badge></>} actions={can(user, 'projects') && <>
             <button className="btn ghost sm" disabled={!!lock(dispatched, 'x')} onClick={() => setModal({ t: 'install' })}>Update progress</button>
@@ -345,11 +358,14 @@ export function ClientTab({ id, user }) {
             {!dispatched && <p className="muted small">Stage 1 starts after dispatch 1 reaches the site.</p>}
             {p.handoverAt && <p className="ok-text">Handed over on {fmtDate(p.handoverAt)}{p.handover?.licence ? ' · Lift licence done' : ''}</p>}
           </Card>
-
-          {office && p.orderConfirmedAt && <ChangeOrders p={p} user={user} canEdit={can(user, 'sales', 'accounts')} />}
-          {can(user, 'sales', 'accounts', 'stores') && p.orderConfirmedAt && <OrderCosts p={p} canEdit={can(user, 'accounts', 'stores', 'projects')} />}
-          {office && <OrderLifts p={p} />}
-
+          {/* DRAWINGS */}
+          <Card title={<>Drawings <Badge>{p.drawing?.status || 'Pending'}</Badge></>} actions={<>
+            {can(user, 'drawing') && <button className="btn ghost sm" disabled={!!lock(adv, 'x')} title={lock(adv, 'Unlocks after advance is received') || ''} onClick={() => setModal({ t: 'drawing' })}>+ Upload drawing</button>}
+            {can(user, 'drawing', 'sales') && p.drawing?.status === 'Issued' && <button className="btn ghost sm" onClick={approveDrawing}>Approved by client</button>}
+          </>}>
+            {!adv && can(user, 'drawing') && <p className="muted small">The drawing can be issued once the advance is received.</p>}
+            <FileList projectId={p.id} kind="Drawing" canDelete={can(user, 'drawing')} canToggle={can(user, 'drawing', 'sales')} phone={p.contactPhone} clientName={p.contactPerson || p.clientName} />
+          </Card>
           {/* FIELD JOBS */}
           <Card title="Field jobs" actions={can(user, 'projects', 'service') && <button className="btn ghost sm" onClick={() => setModal({ t: 'visit' })}>+ Schedule job</button>}>
             {visits.length === 0 ? <p className="muted small">No jobs scheduled</p> : (
@@ -358,18 +374,22 @@ export function ClientTab({ id, user }) {
               ))}</ul>
             )}
           </Card>
-
-          <QuoteCard p={p} user={user} company={company} setModal={setModal} qTotal={qTotal} compact />
+          {office && <OrderLifts p={p} />}
         </div>
       )}
 
-      <div className="grid-2">
+      {(enquiry || tabNow === 'docs') && (
+        <div className="grid-2">
         <Card title="Site photos" actions={<PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || null} />}>
           <PhotoGrid refId={p.id} canDelete={can(user, 'projects')} canToggleClient />
         </Card>
         <Card title="Documents" actions={<button className="btn ghost sm" onClick={() => setModal({ t: 'doc' })}>+ Upload</button>}>
           <FileList projectId={p.id} kind="Document" canDelete={can(user, 'sales', 'projects')} canToggle phone={p.contactPhone} clientName={p.contactPerson || p.clientName} />
         </Card>
+        </div>
+      )}
+      {(enquiry || tabNow === 'overview') && (
+        <div className="grid-2">
         <Card title="Client & site">
           <dl className="dl">
             <dt>Client</dt><dd><a href={'#/clients/' + p.clientId}>{p.clientName}</a></dd>
@@ -382,11 +402,14 @@ export function ClientTab({ id, user }) {
             {p.expectedHandover && <><dt>Target handover</dt><dd className={p.status === 'Order' && daysUntil(p.expectedHandover) < 0 ? 'danger-text' : ''}>{fmtDate(p.expectedHandover)}</dd></>}
           </dl>
         </Card>
-      </div>
-
+        </div>
+      )}
+      {(enquiry || tabNow === 'site') && <>
       <SurveyCard p={p} user={user} />
       {!enquiry && <DiaryCard p={p} />}
       {!enquiry && <LicenceCard p={p} user={user} />}
+      </>}
+      {(enquiry || tabNow === 'overview') && <>
       <Card title="Timeline — all teams">
         <div className="composer">
           <textarea rows={2} placeholder="Write an update for the teams on this order" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -400,6 +423,7 @@ export function ClientTab({ id, user }) {
         </div>
         <ActivityFeed items={activity} />
       </Card>
+      </>}
 
       {isAdmin && <p className="r"><button className="link danger" onClick={() => setModal({ t: 'delete' })}>Delete this client tab</button></p>}
 
@@ -407,6 +431,7 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'revise' && <ProposalForm p={p} revise onClose={close} />}
       {modal?.t === 'orderEdit' && <ProposalForm p={p} orderEdit onClose={close} />}
       {modal?.t === 'terms' && <OrderTerms p={p} onClose={close} />}
+      {modal?.t === 'cmp' && <Modal title={`${modal.a.refNo} → ${modal.b.refNo}`} onClose={close} footer={<button className="btn ghost" onClick={close}>Close</button>}><DiffList diff={orderDiff(modal.a, modal.b)} /></Modal>}
       {modal?.t === 'printOld' && <ProposalDoc p={{ ...p, ...modal.snap, orderConfirmedAt: null }} onClose={close} />}
       {modal?.t === 'confirm' && <ConfirmOrder p={p} fromRequest={modal.req} onClose={close} onConfirmed={() => setTimeout(() => setModal({ t: 'invite' }), 50)} />}
       {modal?.t === 'invite' && <PortalInvite clientId={p.clientId} project={p} onClose={close} />}
@@ -442,6 +467,32 @@ export function ClientTab({ id, user }) {
   );
 }
 
+// Overview tab: the whole order in a few lines — each line opens the tab with the details
+function OrderGlance({ p, received, adv, canMoney, onTab }) {
+  const bal = num(p.contractValue) - received;
+  const m1 = matStatus(p, 1); const m2 = matStatus(p, 2);
+  const line = (label, value, tab, tone) => (
+    <button type="button" className="glance-row" onClick={() => onTab(tab)}>
+      <span className="muted">{label}</span><span className={tone ? tone + '-text' : ''}>{value}</span><span className="glance-go" aria-hidden="true">›</span>
+    </button>
+  );
+  return (
+    <Card title="At a glance">
+      <div className="glance">
+        {canMoney && line('Order value', <b>{inr(p.contractValue)}</b>, 'money')}
+        {canMoney && line('Received / balance', <>{inr(received)} · <b>{inr(bal)}</b> due</>, 'money', bal > 0 ? '' : 'ok')}
+        {line('Advance', adv ? 'Received' : 'Not received yet', canMoney ? 'money' : 'site', adv ? 'ok' : 'danger')}
+        {line('Drawing', p.drawing?.status ? `${p.drawing.status}${p.drawing.rev != null ? ' · Rev ' + p.drawing.rev : ''}` : 'Pending', 'site')}
+        {line('Site', p.site?.status || 'Not checked', 'site', p.site?.status === 'Ready' ? 'ok' : '')}
+        {line('Dispatch 1', m1 || 'Not requested', 'site', m1 === 'Delivered' ? 'ok' : '')}
+        {line('Dispatch 2', m2 || 'Not requested', 'site', m2 === 'Delivered' ? 'ok' : '')}
+        {line('Installation', `${installPct(p)}%${p.teamName ? ' · ' + p.teamName : ''}`, 'site', installComplete(p) ? 'ok' : '')}
+        {line('Handover', p.handoverAt ? fmtDate(p.handoverAt) : p.expectedHandover ? 'Target ' + fmtDate(p.expectedHandover) : 'Not yet', 'site', p.handoverAt ? 'ok' : p.expectedHandover && daysUntil(p.expectedHandover) < 0 ? 'danger' : '')}
+      </div>
+    </Card>
+  );
+}
+
 function QuoteCard({ p, user, setModal, qTotal, compact }) {
   const sales = can(user, 'sales');
   return (
@@ -469,8 +520,12 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
       {(p.revisions || []).length > 0 && (
         <div className="mt">
           <div className="muted small">Earlier versions</div>
-          <ul className="list">{[...p.revisions].reverse().map((r, i) => (
-            <li key={i}><span className="small"><b>{r.refNo}</b> · {fmtDate(r.quote?.date)} · {inr(quoteTotalOf(r.quote))}</span><button className="btn ghost sm" onClick={() => setModal({ t: 'printOld', snap: r })}>View / print</button></li>
+          <ul className="list">{p.revisions.map((r, i) => {
+            // the version that came after this one: the next earlier version, or the current quotation
+            const nx = p.revisions[i + 1] || { refNo: p.quote?.refNo || p.quoteNo, quote: p.quote || {}, proposal: p.proposal || {}, siteAddress: p.siteAddress, siteCity: p.siteCity };
+            return { r, nx, i };
+          }).reverse().map(({ r, nx, i }) => (
+            <li key={i}><span className="small"><b>{r.refNo}</b> · {fmtDate(r.quote?.date)} · {inr(quoteTotalOf(r.quote))}</span><span className="row gap"><button className="btn ghost sm" onClick={() => setModal({ t: 'cmp', a: r, b: nx })}>What changed in {shortRev(nx.refNo)}</button><button className="btn ghost sm" onClick={() => setModal({ t: 'printOld', snap: r })}>View / print</button></span></li>
           ))}</ul>
         </div>
       )}

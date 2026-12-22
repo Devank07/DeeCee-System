@@ -51,10 +51,10 @@ export default function Billing({ user, params }) {
           <DataTable
             csvName="invoices" rows={invoices} onRow={(r) => go('billing/invoices/' + r.id)} initialSort={{ key: 'date', desc: true }}
             columns={[
-              { key: 'number', label: 'Invoice' },
+              { mobile: 'sub', key: 'number', label: 'Invoice' },
               { key: 'date', label: 'Date', value: (r) => fmtDate(r.date), sortValue: (r) => r.date, csv: (r) => r.date },
-              { key: 'clientName', label: 'Client', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /></>, csv: (r) => r.clientName },
-              { key: 'placeOfSupply', label: 'Place of supply' },
+              { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /></>, csv: (r) => r.clientName },
+              { mobile: 'hide', key: 'placeOfSupply', label: 'Place of supply' },
               { key: 'total', label: 'Amount', align: 'r', value: (r) => inr(r.total), sortValue: (r) => num(r.total), csv: (r) => r.total },
               { key: 'bal', label: 'Balance', align: 'r', value: (r) => (live(r) ? inr(num(r.total) - num(r.paid)) : '—'), sortValue: (r) => num(r.total) - num(r.paid), csv: (r) => (live(r) ? num(r.total) - num(r.paid) : 0) },
               { key: 'dueDate', label: 'Due', value: (r) => fmtDate(r.dueDate), sortValue: (r) => r.dueDate, csv: (r) => r.dueDate },
@@ -68,13 +68,13 @@ export default function Billing({ user, params }) {
           <DataTable
             csvName="payments" rows={payList} initialSort={{ key: 'date', desc: true }} onRow={(r) => (r.projectId ? go('orders/' + r.projectId) : r.invoiceId && go('billing/invoices/' + r.invoiceId))}
             columns={[
-              { key: 'date', label: 'Date', value: (r) => fmtDate(r.date), sortValue: (r) => r.date, csv: (r) => r.date },
-              { key: 'clientName', label: 'Client' },
+              { mobile: 'sub', key: 'date', label: 'Date', value: (r) => fmtDate(r.date), sortValue: (r) => r.date, csv: (r) => r.date },
+              { mobile: 'title', key: 'clientName', label: 'Client' },
               { key: 'projectCode', label: 'Order', value: (r) => r.projectCode || '—' },
               { key: 'invoiceNumber', label: 'Invoice', value: (r) => r.invoiceNumber || '—' },
               { key: 'mode', label: 'Mode' },
               { key: 'ref', label: 'Reference' },
-              { key: 'amount', label: 'Amount', align: 'r', render: (r) => (r.status === 'Reversed' ? <span title={r.reversedReason}><s className="muted">{inr(r.amount)}</s> <Badge tone="red">Reversed</Badge></span> : inr(r.amount)), sortValue: (r) => num(r.amount), csv: (r) => (r.status === 'Reversed' ? 0 : r.amount) },
+              { mobile: 'sub', key: 'amount', label: 'Amount', align: 'r', render: (r) => (r.status === 'Reversed' ? <span title={r.reversedReason}><s className="muted">{inr(r.amount)}</s> <Badge tone="red">Reversed</Badge></span> : inr(r.amount)), sortValue: (r) => num(r.amount), csv: (r) => (r.status === 'Reversed' ? 0 : r.amount) },
               { key: 'status', label: 'Note', value: (r) => (r.status === 'Reversed' ? r.reversedReason || 'Reversed' : ''), csv: (r) => (r.status === 'Reversed' ? 'REVERSED: ' + (r.reversedReason || '') : '') },
               ...(canWrite || admin ? [{ key: 'del', label: '', noExport: true, render: (r) => <span className="nowrap">{canWrite && r.status !== 'Reversed' && <button className="btn ghost sm" onClick={(e) => { e.stopPropagation(); setRevPay(r); }}>Revoke</button>}{admin && <button className="btn ghost sm danger" onClick={(e) => { e.stopPropagation(); setDelPay(r); }}>Delete</button>}</span> }] : []),
             ]}
@@ -107,7 +107,7 @@ function OrderBalances() {
     <Card pad={false}>
       <DataTable csvName="order-balances" rows={rows} onRow={(r) => go('orders/' + r.id)} initialSort={{ key: 'bal', desc: true }}
         columns={[
-          { key: 'clientName', label: 'Client', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.code} · {r.title}</div></>, csv: (r) => r.clientName },
+          { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <><b>{r.clientName}</b><div className="muted small">{r.code} · {r.title}</div></>, csv: (r) => r.clientName },
           { key: 'adv', label: 'Advance', render: (r) => <Badge>{r.advance?.confirmed ? 'Received' : 'Pending'}</Badge>, csv: (r) => (r.advance?.confirmed ? 'Received' : 'Pending') },
           { key: 'contractValue', label: 'Order value', align: 'r', value: (r) => inr(r.contractValue), sortValue: (r) => num(r.contractValue), csv: (r) => r.contractValue },
           { key: 'got', label: 'Received', align: 'r', value: (r) => inr(r.got), sortValue: (r) => r.got, csv: (r) => r.got },
@@ -132,7 +132,7 @@ function Receivables({ invoices }) {
       <DataTable
         csvName="receivables-ageing" rows={Object.values(byClient)} initialSort={{ key: 'total', desc: true }} onRow={(r) => go('clients/' + r.id)}
         columns={[
-          { key: 'clientName', label: 'Client' },
+          { mobile: 'title', key: 'clientName', label: 'Client' },
           { key: 'b0', label: '0–30 days', align: 'r', value: (r) => inr(r.b0), sortValue: (r) => r.b0, csv: (r) => r.b0 },
           { key: 'b30', label: '31–60', align: 'r', value: (r) => inr(r.b30), sortValue: (r) => r.b30, csv: (r) => r.b30 },
           { key: 'b60', label: '61–90', align: 'r', value: (r) => inr(r.b60), sortValue: (r) => r.b60, csv: (r) => r.b60 },

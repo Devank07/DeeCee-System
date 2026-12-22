@@ -4,41 +4,62 @@ import { SyncBar } from './sync';
 import { TextSizeSwitch } from './textSize';
 import { OfficeSync } from './clientRef';
 import ErrorBoundary from './ErrorBoundary';
+import { t } from './i18n';
 import Tasks, { useTaskBadge, LeaveButton, RepeatRunner, TicketNumberSync } from './pages/Team';
-import Calendar from './pages/Calendar';
 import { OrderCodeSync } from './clientRef';
 import { MyDayProvider, SideNav, TopBar, PhoneNav, phoneTabsFor, OfficeBoot } from './shell';
 import { NavIcon, Icon } from './icons';
 import { VersionTag, UpdateBanner } from './version';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, Suspense, lazy } from 'react';
 import { initBackend, backend, DEMO, setMe, getOne, setQuiet } from './data';
 import { DeviceWatch } from './devices';
 import { NAV, ROLES, OFFICE_ROLES } from './constants';
 import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl, dropLiveCache } from './ui';
 import { openTasks } from './workflow';
 import { rolesOf, hasAny, isOfficeU, isClientU, techOnly, roleLabel } from './roles';
-import Dashboard from './pages/Dashboard';
-import Clients from './pages/Clients';
-import Enquiries from './pages/Enquiries';
-import Orders from './pages/Orders';
-import Drawings from './pages/Drawings';
-import LiveBoard from './pages/LiveBoard';
-import Billing from './pages/Billing';
-import Service from './pages/Service';
-import Inventory from './pages/Inventory';
-import Staff from './pages/Staff';
-import FieldApp from './pages/FieldApp';
-import Portal from './pages/Portal';
 import { toLoginId, phoneLoginEmail, waLink, loginLabel } from './utils';
 import { COMPANY_DEFAULTS } from './proposal';
-import Reports from './pages/Reports';
 import { InstallButton, OfflineBanner } from './pwa';
 import { REQ_TYPES } from './pages/ClientRequests';
-import Audit from './pages/Audit';
-import Settings from './pages/Settings';
-import Gallery from './pages/Gallery';
-import MySettings from './pages/MySettings';
 import { loadPrefs, pref } from './prefs';
+
+// Pages load on demand so the app opens faster on a phone. After start-up, all pages are fetched quietly in the
+// background so they are cached for offline use on site. If a new deploy removed an old page file, reload once.
+const LOADERS = {
+  Dashboard: () => import('./pages/Dashboard'),
+  Clients: () => import('./pages/Clients'),
+  Enquiries: () => import('./pages/Enquiries'),
+  Orders: () => import('./pages/Orders'),
+  Drawings: () => import('./pages/Drawings'),
+  LiveBoard: () => import('./pages/LiveBoard'),
+  Billing: () => import('./pages/Billing'),
+  Service: () => import('./pages/Service'),
+  Inventory: () => import('./pages/Inventory'),
+  Staff: () => import('./pages/Staff'),
+  FieldApp: () => import('./pages/FieldApp'),
+  Portal: () => import('./pages/Portal'),
+  Reports: () => import('./pages/Reports'),
+  Audit: () => import('./pages/Audit'),
+  Settings: () => import('./pages/Settings'),
+  Gallery: () => import('./pages/Gallery'),
+  MySettings: () => import('./pages/MySettings'),
+  Calendar: () => import('./pages/Calendar'),
+};
+const lazyPage = (key) => lazy(() => LOADERS[key]().catch((e) => {
+  try { if (!sessionStorage.getItem('dc_chunk_reload')) { sessionStorage.setItem('dc_chunk_reload', '1'); location.reload(); return new Promise(() => {}); } } catch { /* ignore */ }
+  throw e;
+}).then((m) => { try { sessionStorage.removeItem('dc_chunk_reload'); } catch { /* ignore */ } return m; }));
+const Dashboard = lazyPage('Dashboard'), Clients = lazyPage('Clients'), Enquiries = lazyPage('Enquiries'), Orders = lazyPage('Orders'), Drawings = lazyPage('Drawings'),
+  LiveBoard = lazyPage('LiveBoard'), Billing = lazyPage('Billing'), Service = lazyPage('Service'), Inventory = lazyPage('Inventory'), Staff = lazyPage('Staff'),
+  FieldApp = lazyPage('FieldApp'), Portal = lazyPage('Portal'), Reports = lazyPage('Reports'), Audit = lazyPage('Audit'), Settings = lazyPage('Settings'),
+  Gallery = lazyPage('Gallery'), MySettings = lazyPage('MySettings'), Calendar = lazyPage('Calendar');
+function warmPages() {
+  if (!navigator.onLine) return;
+  const keys = Object.keys(LOADERS); let i = 0;
+  const next = () => { if (i >= keys.length) return; LOADERS[keys[i++]]().catch(() => {}).finally(() => setTimeout(next, 150)); };
+  setTimeout(next, 4000);
+}
+const PageWait = () => <div className="page-wait" role="status" aria-live="polite"><span className="spinner sm" /> Loading…</div>;
 
 const PAGES = { dashboard: Dashboard, reports: Reports, calendar: Calendar, tasks: Tasks, clients: Clients, enquiries: Enquiries, orders: Orders, drawings: Drawings, live: LiveBoard, billing: Billing, service: Service, inventory: Inventory, staff: Staff, tech: FieldApp, audit: Audit, settings: Settings, gallery: Gallery, me: MySettings };
 
@@ -53,6 +74,7 @@ export default function App() {
       .catch((e) => setErr(e.message));
     return () => unsub?.();
   }, []);
+  useEffect(() => { if (user) warmPages(); }, [!!user]); // eslint-disable-line react-hooks/exhaustive-deps
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const h = () => setHash(location.hash); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
   if (err) return <div className="center-screen"><div className="card card-body">Could not start: {err}</div></div>;
@@ -65,7 +87,7 @@ export default function App() {
   if (!ready || user === undefined) return <div className="center-screen"><div className="spinner" /></div>;
   return (
     <>
-      {!user ? <Login /> : user.noProfile ? <NoProfile user={user} /> : user.active === false ? <Disabled /> : isClientU(user) ? <ErrorBoundary><Portal user={user} /></ErrorBoundary> : !rolesOf(user).some((r) => ROLES[r]) ? <Disabled msg="Your login has an unknown role. Ask the Admin to set it in Settings → Users." /> : <Shell user={user} />}
+      {!user ? <Login /> : user.noProfile ? <NoProfile user={user} /> : user.active === false ? <Disabled /> : isClientU(user) ? <ErrorBoundary><Suspense fallback={<PageWait />}><Portal user={user} /></Suspense></ErrorBoundary> : !rolesOf(user).some((r) => ROLES[r]) ? <Disabled msg="Your login has an unknown role. Ask the Admin to set it in Settings → Users." /> : <Shell user={user} />}
       <OfflineBanner />
       <UpdateBanner />
       <Toaster />
@@ -107,7 +129,7 @@ function Shell({ user }) {
     <MyDayProvider user={user}>
     <div className={'shell' + (tech ? ' tech-shell' : '')}>
       <DeviceWatch user={user} save={(patch) => setQuiet('users', user.id, patch)} logout={() => { try { localStorage.removeItem('dc_signed_in_' + user.id); } catch { /* ignore */ } backend().logout(); }} />
-      <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()}>Skip to content</button>
+      <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()}>{t('Skip to content')}</button>
       {!tech && (
         <aside className={'sidebar' + (menu ? ' open' : '')}>
           <div className="brand"><img src={logoUrl} alt="Dee Cee Elevators" className="brand-logo" /><div><b>Dee Cee Elevators</b><span>Company OS</span></div></div>
@@ -128,7 +150,7 @@ function Shell({ user }) {
         {!tech && <TopBar user={user} title={allowed.find((n) => n.key === current)?.label} onMenu={() => setMenu(true)} />}
         {DEMO && <div className="demo-banner">Demo mode — sample data saved only in this browser.</div>}
         {hasAny(user, 'service') && <ComplaintAlerts />}
-        <ErrorBoundary key={current}><Page user={user} params={rest} /></ErrorBoundary>
+        <ErrorBoundary key={current}><Suspense fallback={<PageWait />}><Page user={user} params={rest} /></Suspense></ErrorBoundary>
       </main>
       {!tech && <PhoneNav user={user} allowed={allowed} current={current} badges={badges} onMenu={() => setMenu(true)} />}
     </div>
@@ -197,7 +219,7 @@ function DrawerUser({ user, onClose }) {
       <div className="du-btns">
         <LeaveButton user={user} className="btn ghost" />
         <InstallButton className="btn ghost" />
-        <button className="btn ghost du-out" onClick={() => backend().logout()}><NavIcon k="logout" size={18} /> Sign out</button>
+        <button className="btn ghost du-out" onClick={() => backend().logout()}><NavIcon k="logout" size={18} /> {t('Sign out')}</button>
       </div>
       <div className="du-ver">Dee Cee Elevators · Company OS · <VersionTag /></div>
     </div>
@@ -208,8 +230,8 @@ export function UserBox({ user, compact }) {
   return (
     <div className={'userbox' + (compact ? ' compact' : '')}>
       <div className="avatar">{user.photo ? <img src={user.photo} alt="" /> : (user.name || user.email || '?').slice(0, 1).toUpperCase()}</div>
-      <div className="ub-text"><b>{user.name || user.email}</b><span>{roleLabel(user)} · <VersionTag /></span></div>
-      <div className="row gap ub-btns">{isOfficeU(user) && <button className="btn ghost sm" onClick={() => go('me')}>My settings</button>}<LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>Sign out</button></div>
+      <div className="ub-text"><b>{user.name || user.email}</b><span>{t(roleLabel(user))} · <VersionTag /></span></div>
+      <div className="row gap ub-btns">{isOfficeU(user) && <button className="btn ghost sm" onClick={() => go('me')}>My settings</button>}<LeaveButton user={user} /><button className="btn ghost sm" onClick={() => backend().logout()}>{t('Sign out')}</button></div>
       {!compact && <InstallButton className="btn ghost sm ub-install" />}
       {!compact && <TextSizeSwitch label="Text size" />}
     </div>
@@ -348,5 +370,5 @@ function NoProfile({ user }) {
   );
 }
 function Disabled({ msg }) {
-  return <div className="login"><div className="login-card stack"><h2>No access</h2><p className="muted">{msg || 'This account is disabled. Please contact your administrator.'}</p><button className="btn" onClick={() => backend().logout()}>Sign out</button></div></div>;
+  return <div className="login"><div className="login-card stack"><h2>No access</h2><p className="muted">{msg || 'This account is disabled. Please contact your administrator.'}</p><button className="btn" onClick={() => backend().logout()}>{t('Sign out')}</button></div></div>;
 }

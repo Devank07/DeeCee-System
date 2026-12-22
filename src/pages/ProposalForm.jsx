@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { freeMonthsOf, SHAFT_TYPES, isClientPipeShaft } from '../proposal';
 import { isAdminU } from '../roles';
 import { cleanScope } from '../proposal';
@@ -142,17 +142,31 @@ const LABELS = { floors: 'Floors', stops: 'Stops', openingsN: 'Openings', travel
   doorPanel: 'Door type', color: 'Lift colour', panels: 'Car panels', ceiling: 'False ceiling', flooring: 'Flooring', flooringNote: 'Flooring note', lopcop: 'LOP / COP', accessDevice: 'Biometric / Numeric / Card device',
   lifts: 'No. of lifts', liftType: 'Lift type', powerMain: 'Main power', powerLight: 'Lighting supply', clientName: 'Client name', architect: 'Architect', features: 'Key features', items: 'Price lines', gstRate: 'GST', discount: 'Discount' };
 const human = (k) => LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-const show = (v) => (v === true ? 'Yes' : v === false || v == null || v === '' ? '—' : typeof v === 'object' ? '(changed)' : String(v).slice(0, 60));
+const show = (v) => (v === true ? 'Yes' : v === false || v == null || v === '' ? '—' : Array.isArray(v) ? (v.every((x) => x && x.percent != null) ? v.map((x) => x.percent + '%').join(' / ') : v.length + ' lines') : typeof v === 'object' ? Object.keys(v).filter((k) => v[k]).length + ' ticked' : String(v).slice(0, 60));
+const ticked = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).filter((k) => o[k]) : null);
 export function orderDiff(before, after) {
   const out = [];
   const bx = before.proposal || {}, ax = after.proposal || {};
   new Set([...Object.keys(bx), ...Object.keys(ax)]).forEach((k) => {
     if (/^(officeAddress|stopsAuto|openingsAuto|travelAuto|stateAuto|_)/.test(k)) return;
-    if (JSON.stringify(bx[k] ?? '') !== JSON.stringify(ax[k] ?? '')) out.push({ k, label: human(k), from: show(bx[k]), to: show(ax[k]) });
+    if (JSON.stringify(bx[k] ?? '') === JSON.stringify(ax[k] ?? '')) return;
+    const tb = ticked(bx[k]), ta = ticked(ax[k]);
+    if (tb || ta) { // tick lists (features, client's scope): say what was added and removed
+      const add = (ta || []).filter((x) => !(tb || []).includes(x)), rem = (tb || []).filter((x) => !(ta || []).includes(x));
+      if (add.length || rem.length) out.push({ k, label: human(k), from: rem.length ? 'Removed: ' + rem.join(', ') : '—', to: add.length ? 'Added: ' + add.join(', ') : '—' });
+      return;
+    }
+    out.push({ k, label: human(k), from: show(bx[k]), to: show(ax[k]) });
   });
   [['siteAddress', 'Site address'], ['siteCity', 'Site city'], ['contactPerson', 'Site contact'], ['contactPhone', 'Contact phone']].forEach(([k, label]) => {
     if ((before[k] || '') !== (after[k] || '')) out.push({ k, label, from: show(before[k]), to: show(after[k]) });
   });
+  const bq = before.quote || {}, aq = after.quote || {};
+  const lines = (q) => (q.items || []).filter((it) => it.desc || num(it.rate)).map((it) => `${it.desc || 'Line'} × ${num(it.qty) || 1} @ ${inr(num(it.rate))}`);
+  const bl = lines(bq), al = lines(aq);
+  bl.filter((x) => !al.includes(x)).forEach((x) => out.push({ k: 'item', label: 'Price line', from: x, to: '—' }));
+  al.filter((x) => !bl.includes(x)).forEach((x) => out.push({ k: 'item', label: 'Price line', from: '—', to: x }));
+  if (num(bq.gstRate ?? 18) !== num(aq.gstRate ?? 18)) out.push({ k: 'gst', label: 'GST', from: num(bq.gstRate ?? 18) + '%', to: num(aq.gstRate ?? 18) + '%' });
   const bt = quoteTotal(before), at = quoteTotal(after);
   if (Math.round(bt) !== Math.round(at)) out.push({ k: 'total', label: 'Quotation total', from: inr(bt), to: inr(at) });
   return out;
@@ -167,6 +181,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [savePreset, setSavePreset] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [f, setF] = useState(() => {
     const base = defaultProposal(company);
     if (p) {
@@ -188,11 +203,24 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
   });
   const existing = clients.find((c) => c.id === f.existingId);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
+  // unsaved work is kept on this phone/computer until it is saved, so a call or a closed window never loses it
+  const draftKey = `dc_qdraft_${me()?.id || ''}_${p ? p.id + (revise ? '_rev' : orderEdit ? '_ord' : '') : 'new_' + (clientId || '')}`;
+  const [start] = useState(() => JSON.stringify(f));
+  const [draft, setDraft] = useState(() => {
+    if (locked) return null;
+    try { const d = JSON.parse(localStorage.getItem(draftKey) || 'null'); return d && Date.now() - d.at < 21 * 86400000 && JSON.stringify(d.f) !== JSON.stringify(f) ? d : null; } catch { return null; }
+  });
+  const dropDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } };
+  useEffect(() => {
+    if (locked || draft) return undefined; // don't overwrite an older draft until the user chooses
+    const t = setTimeout(() => { try { if (JSON.stringify(f) === start) localStorage.removeItem(draftKey); else localStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), step, f })); } catch { /* storage full or blocked */ } }, 500);
+    return () => clearTimeout(t);
+  }, [f, step, draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = (k) => ({ value: f[k] ?? '', onChange: (e) => set(k, e.target.value) });
   const setX = (k, v) => setF((s) => ({ ...s, x: { ...s.x, [k]: v } }));
   // a preset fills the lift set-up (and its prices, if saved with them); the site details stay as typed
   const applyPreset = (ps) => {
-    setF((s) => ({ ...s, x: { ...s.x, ...presetOf(ps.x) }, ...(ps.items?.length ? { items: ps.items.map((i) => ({ ...i })), gstRate: ps.gstRate ?? s.gstRate } : {}) }));
+    setF((s) => ({ ...s, presetName: ps.name, x: { ...s.x, ...presetOf(ps.x) }, ...(ps.items?.length ? { items: ps.items.map((i) => ({ ...i })), gstRate: ps.gstRate ?? s.gstRate } : {}) }));
     toast(`“${ps.name}” applied${ps.items?.some((i) => Number(i.rate) > 0) ? ' with its prices' : ''} — now enter floors and shaft size`);
   };
   const bx = (k) => ({ value: f.x[k] ?? '', onChange: (e) => setX(k, e.target.value) });
@@ -271,6 +299,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
           }
           if (t) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation no. changed from ${oldRef} to ${t.refNo}.`, visibleToClient: false, kind: 'quote' });
           if (revise) await postActivity({ projectId: p.id, clientId: p.clientId, text: `Quotation revised: ${extra.quoteNo} replaces ${p.quote?.refNo || p.quoteNo} (old version kept).`, visibleToClient: false, kind: 'quote' });
+          dropDraft();
           onClose();
           return;
         }
@@ -297,15 +326,47 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
           salesBy: f.salesBy || '', salesName: sales?.name || me()?.name || '',
           quote: { number: refNo, refNo, serial, rev: 0, date: f.date, validTill: f.validTill, items: f.items, gstRate: num(f.gstRate), discount: num(f.discount) },
         }, refNo);
+        dropDraft();
         onClose();
         go('orders/' + pid);
       }, revise ? `Revised quotation ${nextRevRef(p)} created — old version kept` : editing ? 'Quotation saved' : 'Client tab & quotation created');
     } finally { setBusy(false); }
   };
 
+  const floorsField = (
+    <Field label="Floors"><input value={f.x.floors ?? ''} onChange={(e) => {
+          const v = e.target.value; const n = stopsFromFloors(v);
+          setF((s) => {
+            const x = { ...s.x, floors: v };
+            if (s.x.stopsAuto !== false) { x.stops = n; x.stopsAuto = true; }
+            if (s.x.travelAuto !== false) { x.travel = travelFor(x.stops); x.travelAuto = true; }
+            if (s.x.openingsAuto !== false) { x.openingsN = openingsFor(x.stops, x.openings); x.openingsAuto = true; }
+            return { ...s, x };
+          });
+        }} placeholder="Floors served, written as G+…" /></Field>
+  );
+  const shaftFields = (
+    <>
+      <h4 className="section-title">Required shaft sizes (mm)</h4>
+      <div className="form-grid four">
+        <Field label="Hoistway width"><input type="number" {...bx('shaftW')} placeholder="Width in mm" /></Field>
+        <Field label="Hoistway depth"><input type="number" {...bx('shaftD')} placeholder="Depth in mm" /></Field>
+        <Field label="Pit depth"><input type="number" {...bx('pit')} placeholder="Depth in mm" /></Field>
+        <Field label="Overhead"><input type="number" {...bx('overhead')} placeholder="Height in mm" /></Field>
+        <Field label="Overhead note"><Combo options={['Top Slab', 'Below Machine Room']} {...bx('overheadNote')} /></Field>
+      </div>
+    </>
+  );
+  const priceFields = (
+    <>
+      <LineItems lockRates={!!limits.noPriceEdit} items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={num(f.discount) > 0 ? (v) => set('discount', v) : undefined} defaultHsn={company.hsnSupply || ''} />
+      <p className="muted small">Printed as: {inr(sub)} + GST {+num(f.gstRate).toFixed(2)}% extra · Total with GST {inr(total)} · You can type the GST % or the GST amount in rupees</p>
+    </>
+  );
   const steps = [
     /* 1 — client & site */
     <>
+      {!editing && !quick && <PresetBar onApply={(ps) => { applyPreset(ps); setQuick(true); }} />}
       {!editing && <div className="form-grid"><Field label="Existing client?" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="— No, this is a new client —" value={f.existingId} onChange={(e) => pickExisting(e.target.value)} /></Field>{existing && <Field label="Company name (if any)" hint="Prints first on the quotation"><input {...b('clientCompany')} placeholder="Leave blank for a person" /></Field>}{existing && <Field label="Title *" hint="Printed before the client's name"><select value={f.clientTitle || ''} onChange={(e) => setF((s) => ({ ...s, clientTitle: e.target.value }))}><option value="">— Choose —</option>{TITLES.map((t) => <option key={t}>{t}</option>)}<option value="None">None</option></select></Field>}</div>}
       {editing && (
         <div className="form-grid">
@@ -379,16 +440,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         <Field label="Speed (mps)"><input {...bx('speed')} placeholder="Metres per second" /></Field>
         <Field label="Travel / rise (mtr)" hint={f.x.travelAuto !== false && f.x.travel ? '3.1 m per floor — you can change it' : ''}><input value={f.x.travel ?? ''} onChange={(e) => { const v = e.target.value; setF((s) => ({ ...s, x: { ...s.x, travel: v, travelAuto: false } })); }} inputMode="decimal" placeholder="Lowest to top floor, in metres" /></Field>
         {/* floors → stops → openings fill themselves; typing in stops or openings yourself stops the auto-fill for that box */}
-        <Field label="Floors"><input value={f.x.floors ?? ''} onChange={(e) => {
-          const v = e.target.value; const n = stopsFromFloors(v);
-          setF((s) => {
-            const x = { ...s.x, floors: v };
-            if (s.x.stopsAuto !== false) { x.stops = n; x.stopsAuto = true; }
-            if (s.x.travelAuto !== false) { x.travel = travelFor(x.stops); x.travelAuto = true; }
-            if (s.x.openingsAuto !== false) { x.openingsN = openingsFor(x.stops, x.openings); x.openingsAuto = true; }
-            return { ...s, x };
-          });
-        }} placeholder="Floors served, written as G+…" /></Field>
+        {floorsField}
         <Field label="Stops" hint={f.x.stopsAuto !== false && f.x.stops ? 'From the floors — you can change it' : ''}><input type="number" value={f.x.stops ?? ''} onChange={(e) => {
           const v = e.target.value;
           setF((s) => ({ ...s, x: { ...s.x, stops: v, stopsAuto: false, ...(s.x.openingsAuto !== false ? { openingsN: openingsFor(v, s.x.openings), openingsAuto: true } : {}), ...(s.x.travelAuto !== false ? { travel: travelFor(v), travelAuto: true } : {}) } }));
@@ -402,14 +454,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         <Field label="Drive & control"><Combo options={['Microprocessor with V3F Drive']} {...bx('control')} /></Field>
         <Field label="Operation"><Combo options={OPERATIONS} {...bx('operation')} /></Field>
       </div>
-      <h4 className="section-title">Required shaft sizes (mm)</h4>
-      <div className="form-grid four">
-        <Field label="Hoistway width"><input type="number" {...bx('shaftW')} placeholder="Width in mm" /></Field>
-        <Field label="Hoistway depth"><input type="number" {...bx('shaftD')} placeholder="Depth in mm" /></Field>
-        <Field label="Pit depth"><input type="number" {...bx('pit')} placeholder="Depth in mm" /></Field>
-        <Field label="Overhead"><input type="number" {...bx('overhead')} placeholder="Height in mm" /></Field>
-        <Field label="Overhead note"><Combo options={['Top Slab', 'Below Machine Room']} {...bx('overheadNote')} /></Field>
-      </div>
+      {shaftFields}
       <h4 className="section-title">Shaft construction</h4>
       <div className="form-grid">
         <Field label="Shaft made of" hint={isClientPipeShaft(f.x) ? 'Adds “MS pipe shaft structure as per our drawing” to the client\'s scope' : 'Leave blank if not needed on the quotation'}><Combo options={SHAFT_TYPES} {...bx('shaftType')} placeholder="Pick or type — e.g. MS pipe structure — by client" /></Field>
@@ -442,8 +487,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     <>
       <h4 className="section-title">Project cost — amounts before GST</h4>
       {limits.noPriceEdit && <p className="muted small">Prices are set by the owner — pick a lift preset for the price, or ask the owner to change it.</p>}
-      <LineItems lockRates={!!limits.noPriceEdit} items={f.items} onChange={(v) => set('items', v)} gstRate={f.gstRate} discount={f.discount} onGst={(v) => set('gstRate', v)} onDiscount={num(f.discount) > 0 ? (v) => set('discount', v) : undefined} defaultHsn={company.hsnSupply || ''} />
-      <p className="muted small">Printed as: {inr(sub)} + GST {+num(f.gstRate).toFixed(2)}% extra · Total with GST {inr(total)} · You can type the GST % or the GST amount in rupees</p>
+      {priceFields}
       <div className="form-grid">
         <Field label="Note after GST line" span={2}><input {...bx('freightNote')} placeholder="Printed under the price (freight, unloading…)" /></Field>
         <Field label="Quotation valid till"><input type="date" {...b('validTill')} /></Field>
@@ -473,26 +517,58 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
     </>,
   ];
 
+  // quick quotation: after a preset is picked, client, site, floors, shaft and price on one screen
+  const quickView = (
+    <>
+      <Note tone="blue"><b>Quick quotation{f.presetName ? ` — ${f.presetName}` : ''}.</b> The lift, car, doors and terms come from the preset. Fill the rest here, or press <i>All details</i> to check every step.</Note>
+      {steps[0]}
+      <h4 className="section-title">Lift</h4>
+      <div className="form-grid four">
+        <Field label="No. of lifts"><input type="number" min="1" {...bx('lifts')} placeholder="How many lifts" /></Field>
+        {floorsField}
+        <Field label="Stops"><input type="number" value={f.x.stops ?? ''} readOnly /></Field>
+      </div>
+      {shaftFields}
+      <h4 className="section-title">Price — amounts before GST</h4>
+      {priceFields}
+    </>
+  );
   return (
     <Modal title={revise ? `Revise quotation → ${nextRevRef(p)}` : editing ? `Quotation ${p.quote?.refNo || p.quoteNo}` : 'New client & quotation'} wide onClose={onClose}
       footer={<>
-        <span className="muted small">Step {step + 1} of {STEPS.length}</span>
+        {quick ? <button className="btn ghost" onClick={() => { setQuick(false); setStep(0); }}>All details</button> : <span className="muted small">Step {step + 1} of {STEPS.length}</span>}
         <span className="spacer" />
-        {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>← Back</button>}
-        {step < STEPS.length - 1 && <button className={'btn' + (editing ? ' ghost' : '')} onClick={() => setStep(step + 1)}>Next →</button>}
-        {!locked && (editing || step === STEPS.length - 1) && <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : orderEdit ? 'Save order changes' : revise ? `Save as ${nextRevRef(p)}` : editing ? 'Save changes (same ref)' : 'Create client tab & quotation'}</button>}
+        {!quick && step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>← Back</button>}
+        {!quick && step < STEPS.length - 1 && <button className={'btn' + (editing ? ' ghost' : '')} onClick={() => setStep(step + 1)}>Next →</button>}
+        {!locked && (editing || quick || step === STEPS.length - 1) && <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : orderEdit ? 'Save order changes' : revise ? `Save as ${nextRevRef(p)}` : editing ? 'Save changes (same ref)' : 'Create client tab & quotation'}</button>}
       </>}>
+      {draft && <Note tone="amber"><b>Unsaved work found.</b> {editing ? 'Changes to this quotation' : 'A quotation'}{draft.f?.name ? ` for ${draft.f.clientCompany || draft.f.name}` : ''} was left without saving on {new Date(draft.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.
+        <div className="row gap" style={{ marginTop: 8 }}><button className="btn sm" onClick={() => { setF(draft.f); setStep(Math.min(draft.step || 0, STEPS.length - 1)); setDraft(null); }}>Continue where I left</button><button className="btn sm ghost" onClick={() => { dropDraft(); setDraft(null); }}>Discard it</button></div></Note>}
       {savePreset && <SavePreset x={f.x} items={f.items} gstRate={f.gstRate} onClose={() => setSavePreset(false)} />}
-      <div className="wizard-steps">
+      {!quick && <div className="wizard-steps">
         {STEPS.map((s, i) => <button key={s} className={i === step ? 'on' : i < step ? 'done' : ''} onClick={() => setStep(i)}><span>{i + 1}</span>{s}</button>)}
-      </div>
+      </div>}
       {locked && <Note tone="blue">The order is confirmed, so this quotation is locked. You can still view and print it. To change what the client asked for, use “Change order details” on the client tab.</Note>}
       {orderEdit && <Note tone="amber">Changing a confirmed order. Every change is recorded on the client tab, with the earlier details kept, and the teams are told. <b>The order value and GST don't change here</b> — close this and use “Edit order value” on the Quotation card (or “Order value & terms” at the top), or a change order for extra work.
         <Field label="Why is it changing?"><input value={f.changeReason || ''} onChange={(e) => setF((s) => ({ ...s, changeReason: e.target.value }))} placeholder="e.g. client wants glass door instead of SS" /></Field></Note>}
+      {revise && step === STEPS.length - 1 && <RevisionPreview diff={orderDiff(p, { proposal: f.x, quote: { items: f.items, gstRate: f.gstRate, discount: f.discount }, siteAddress: f.siteAddress, siteCity: f.siteCity, contactPerson: f.contactPerson, contactPhone: f.contactPhone })} from={p.quote?.refNo || p.quoteNo} to={nextRevRef(p)} />}
       {revise && <Note tone="blue">Change what the client asked for. Saving creates <b>{nextRevRef(p)}</b> dated today. The current version <b>{p.quote?.refNo || p.quoteNo}</b> stays saved and can still be printed.</Note>}
-      <fieldset className="plain" disabled={locked}>{steps[step]}</fieldset>
+      <fieldset className="plain" disabled={locked}>{quick ? quickView : steps[step]}</fieldset>
     </Modal>
   );
+}
+
+// what is different between two versions of a quotation
+export function DiffList({ diff }) {
+  if (!diff.length) return <p className="muted small">Nothing has changed.</p>;
+  return (
+    <table className="mini-table diff-table"><thead><tr><th>What</th><th>Before</th><th>Now</th></tr></thead><tbody>
+      {diff.map((d, i) => <tr key={i}><td><b>{d.label}</b></td><td className="muted">{d.from}</td><td>{d.to}</td></tr>)}
+    </tbody></table>
+  );
+}
+function RevisionPreview({ diff, from, to }) {
+  return <Note tone={diff.length ? 'amber' : 'red'}><b>{diff.length ? `What changes from ${from} to ${to}` : `Nothing changed yet — ${to} would be the same as ${from}`}</b>{diff.length > 0 && <DiffList diff={diff} />}</Note>;
 }
 
 function Checks({ list, value = {}, onChange }) {

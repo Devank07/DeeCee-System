@@ -24,11 +24,11 @@ export function SiteForm({ p, onClose }) {
         ? `Site checked: ready for installation.${notes ? ' ' + notes : ''}`
         : `Site not ready yet — pending: ${missing.join(', ') || 'see notes'}.${notes ? ' ' + notes : ''}`;
       await postActivity({ projectId: p.id, clientId: p.clientId, text, visibleToClient: true, teamId: p.teamId || null, kind: 'site' });
-    }, ready ? (canRequest && mat.on ? 'Site ready — material requested from the Material team' : 'Site marked ready') : 'Site status sent');
+    }, ready ? t(canRequest && mat.on ? 'Site ready — material requested from the Material team' : 'Site marked ready') : t('Site status sent'));
     onClose();
   };
   return (
-    <Modal title="Site readiness" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>{t("Send site status")}</button></>}>
+    <Modal title={t('Site readiness')} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>{t("Send site status")}</button></>}>
       <p className="muted small">{p.clientName} · {p.siteAddress}</p>
       <ul className="tick-list">
         {SITE_CHECKLIST.map((c) => (
@@ -41,7 +41,7 @@ export function SiteForm({ p, onClose }) {
       </div>
       {ready && canRequest && <MaterialRequestFields value={mat} onChange={setMat} />}
       {ready && missing.length > 0 && <Note>{t("Some checks are not ticked. Make sure the site really is ready before the material is sent.")}</Note>}
-      <Field label="Notes for office & client"><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={ready ? 'Anything to note' : 'What is pending at site and who needs to do it'} /></Field>
+      <Field label={t('Notes for office & client')}><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={ready ? t('Anything to note') : t('What is pending at site and who needs to do it')} /></Field>
       <p className="muted small">{t("The client sees this update on their portal. Add photos from the Site photos section.")}</p>
     </Modal>
   );
@@ -73,7 +73,7 @@ export function InstallForm({ p, onClose }) {
         ? 'Installation complete (stages 1–6) — ready for handover.'
         : `Installation ${progress}%${parts.length ? ' — ' + parts.join('; ') : ''}.${notes ? ' ' + notes : ''}`;
       await postActivity({ projectId: p.id, clientId: p.clientId, text, visibleToClient: true, teamId: p.teamId || null, kind: 'install' });
-    }, 'Installation status sent');
+    }, t('Installation status sent'));
     onClose();
   };
   const stageRow = (s) => <li key={s.k}><label><input type="checkbox" checked={!!st[s.k]} onChange={(e) => setSt({ ...st, [s.k]: e.target.checked })} /> <b>{t('Stage')} {s.n}</b> — {t(s.label)}</label></li>;
@@ -92,7 +92,7 @@ export function InstallForm({ p, onClose }) {
       <h4 className="section-title">{t('Our work — after dispatch 2')}</h4>
       <ul className="tick-list">{STAGES.filter((s) => s.phase === 2).map(stageRow)}</ul>
       <div className="progress big"><div style={{ width: progress + '%' }} /></div>
-      <Field label="Notes (shared with office & client)"><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Work done today, problems, material short…" /></Field>
+      <Field label={t('Notes (shared with office & client)')}><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Work done today, problems, material short…')} /></Field>
     </Modal>
   );
 }

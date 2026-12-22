@@ -1631,3 +1631,14 @@ select.mo-month { width: auto; }
 .plan-head { margin: 8px 0 2px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; font-size: 11px; }
 .mat-phase { border-top: 1px solid var(--line); padding: 10px 0; }
 .mat-phase:first-of-type { border-top: 0; padding-top: 0; }
+.page-wait { display: flex; align-items: center; gap: 10px; padding: 40px 20px; color: var(--muted); }
+.order-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.order-tabs button { font-size: 14px; padding: 9px 6px; }
+.glance { display: flex; flex-direction: column; }
+.glance-row { display: grid; grid-template-columns: minmax(110px, 40%) 1fr auto; gap: 10px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 2px; font: inherit; color: inherit; cursor: pointer; }
+.glance-row:last-child { border-bottom: 0; }
+.glance-row:hover { background: var(--bg, #f6f6f8); }
+.glance-go { color: var(--muted); font-size: 18px; line-height: 1; }
+.order-tabs .tab-short { display: none; }
+@media (max-width: 560px) { .order-tabs .tab-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .order-tabs .tab-short { display: inline; } }
+@media (max-width: 760px) { .table-wrap td:empty:not(.m-actions) { display: none; } .table-wrap td.m-sub.r { text-align: left; font-weight: 600; } }

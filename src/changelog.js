@@ -1,6 +1,16 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.34.0', date: '2026-12-22', items: [
+    'Faster start on phones: each page now loads when it is opened (the first download is about 40% smaller). All pages are then saved quietly in the background so they still open offline on site.',
+    'Quotations are never lost: unsaved work is kept on the phone or computer. Opening the form again offers “Continue where I left” or “Discard it”.',
+    'Hindi for the site team: every technician screen, the problem list, site status, photos, drawings, WhatsApp sending, signatures and all pop-up messages now show in Hindi when Hindi is chosen.',
+    'Order page split into tabs: Overview (at a glance, quotation, client & site, timeline), Money, Site & material, Photos & documents. Each team opens on its own tab; the last tab used is remembered.',
+    'Quotation revisions: while making Rev B you see exactly what changes from Rev A (sizes, floors, price lines, GST, ticked items). Earlier versions have “What changed” to compare any two versions.',
+    'Quick quotation: pick a lift preset on the first screen and fill client, site, floors, shaft and price on one page. “All details” opens the full 4 steps.',
+    'Lists on phones: invoices, payments, complaints, AMCs and field jobs now show the client name and client no. at the top of each card, with the amount near the top.',
+    'Fixed: installation % on the Sites tab of the technician app.',
+  ] },
   { version: '2.33.0', date: '2026-12-22', items: [
     'Quotation, Lift & shaft step: new "Shaft made of" (Brick / RCC, MS pipe structure by client, MS pipe structure by Dee Cee, or type your own) and "Shaft details" boxes.',
     'They print as "Shaft Construction" under the shaft size. MS pipe by client also adds "MS pipe shaft structure as per our drawing" at the top of the client\'s scope.',

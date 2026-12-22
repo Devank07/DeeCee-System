@@ -41,8 +41,8 @@ export default function FieldApp({ user, params }) {
         {!params[0] && (
           <header className="tech-head">
             <div>
-              <div className="muted small">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>
-              <h1>Hi {((isTech ? meStaff?.name : user.name) || '').split(' ')[0]}</h1>
+              <div className="muted small">{new Date().toLocaleDateString(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>
+              <h1>{t('Hi')} {((isTech ? meStaff?.name : user.name) || '').split(' ')[0]}</h1>
               {team && <div className="muted small">{team.name}</div>}
             </div>
             <div className="tech-head-r">
@@ -88,11 +88,11 @@ function Home({ teamId }) {
       {tab === 'sites' ? (
         sites.length === 0 ? <Empty>{t("No installation sites assigned to your team")}</Empty> : sites.map((p) => (
           <button key={p.id} className="job-card" onClick={() => go('tech/site/' + p.id)}>
-            <div className="job-top"><Badge tone={p.site?.status === 'Ready' ? 'green' : 'amber'}>Site {p.site?.status === 'Ready' ? 'ready' : (p.site?.status || 'not checked').toLowerCase()}</Badge><span className="muted small">{p.code}</span></div>
+            <div className="job-top"><Badge tone={p.site?.status === 'Ready' ? 'green' : 'amber'}>{t(p.site?.status === 'Ready' ? 'Site ready' : p.site?.status === 'Not ready' ? 'Site not ready' : 'Site not checked')}</Badge><span className="muted small">{p.code}</span></div>
             <b>{p.clientName}</b>
             <span className="muted">{p.title}</span>
             <span className="muted small"><Icon k="pin" size={13} /> {p.siteAddress}</span>
-            {installPct(p) > 0 && <span className="row gap"><ProgressBar value={installPct(p)} tone="green" /><span className="small">{p.install.progress}%</span></span>}
+            {installPct(p) > 0 && <span className="row gap"><ProgressBar value={installPct(p)} tone="green" /><span className="small">{installPct(p)}%</span></span>}
           </button>
         ))
       ) : <>
@@ -106,7 +106,7 @@ function Home({ teamId }) {
         </button>); })}
       {list.length === 0 && !(tab === 'today' && working.length) ? <Empty>{t(tab === 'today' ? 'No jobs for today' : 'Nothing here')}</Empty> : list.map((v) => (
         <button key={v.id} className={'job-card' + (v.date < td && v.status !== 'Done' ? ' late' : '') + (v.type.startsWith('Breakdown') ? ' urgent' : v.type.startsWith('AMC') ? ' amc' : '')} onClick={() => go('tech/' + v.id)}>
-          <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{v.type}</Badge><span className="muted small">{v.status === 'Done' ? 'Done ' + fmtDateTime(v.doneAt) : v.date < td ? 'Overdue · ' + fmtDate(v.date) : fmtDate(v.date)}{v.time && v.status !== 'Done' ? ' · ' + v.time : ''}</span></div>
+          <div className="job-top"><Badge tone={v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : 'blue'}>{t(v.type)}</Badge><span className="muted small">{v.status === 'Done' ? t('Done') + ' ' + fmtDateTime(v.doneAt) : v.date < td ? t('Overdue') + ' · ' + fmtDate(v.date) : fmtDate(v.date)}{v.time && v.status !== 'Done' ? ' · ' + v.time : ''}</span></div>
           <b>{v.title}</b>
           <span className="muted">{v.clientName}</span>
           {v.siteAddress && <span className="muted small"><Icon k="pin" size={13} /> {v.siteAddress}</span>}
@@ -207,9 +207,9 @@ function SiteScreen({ id, teamId, me }) {
       </section>
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Site status")}</h3><Badge>{p.site?.status || 'Not checked'}</Badge></div>
+        <div className="row between"><h3>{t("Site status")}</h3><Badge tone={p.site?.status === 'Ready' ? 'green' : p.site?.status === 'Not ready' ? 'amber' : 'blue'}>{t(p.site?.status || 'Not checked')}</Badge></div>
         {p.site?.notes && <p className="small">{p.site.notes}</p>}
-        <button className="btn wide" onClick={() => setModal('site')}>{p.site?.status === 'Ready' ? 'Update site status' : 'Report site status'}</button>
+        <button className="btn wide" onClick={() => setModal('site')}>{t(p.site?.status === 'Ready' ? 'Update site status' : 'Report site status')}</button>
       </section>
 
       {[1, 2].map((ph) => { const m = matOf(p, ph); const st = matStatus(p, ph); return (
@@ -238,7 +238,7 @@ function SiteScreen({ id, teamId, me }) {
       )}
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Site photos")}</h3><PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || teamId} label="Add photo" /></div>
+        <div className="row between"><h3>{t("Site photos")}</h3><PhotoUploader refId={p.id} clientId={p.clientId} projectId={p.id} teamId={p.teamId || teamId} label={t('Add photo')} /></div>
         <p className="muted small">{t("Photos are shared with the office and the client.")}</p>
         <PhotoGrid refId={p.id} />
       </section>
@@ -280,7 +280,7 @@ function JobScreen({ id, me, isTech }) {
 
   const saveDraft = async () => { const loc = v.status === 'Scheduled' ? await here() : null; return act(() => updateDoc('visits', v.id, { checklist: cl, notes: nt, partsUsed: pt, customerName: cn, ...(v.status === 'Scheduled' ? { status: 'In Progress', startedAt: Date.now(), ...(loc ? { startLoc: loc } : {}) } : {}) }, v.title), 'Saved'); };
   const complete = async () => {
-    if (!nt.trim()) return toast('Please write what work was done', 'err');
+    if (!nt.trim()) return toast(t('Please write what work was done'), 'err');
     await act(async () => {
       const loc = await here();
       await updateDoc('visits', v.id, { status: 'Done', doneAt: Date.now(), doneBy: me?.name || '', checklist: cl, notes: nt, partsUsed: pt, customerName: cn, signature: sig, ...(loc ? { doneLoc: loc } : {}) }, v.title);
@@ -294,7 +294,7 @@ function JobScreen({ id, me, isTech }) {
     <>
       <button className="back" onClick={back}>{t("‹ Jobs")}</button>
       <div className="job-hero">
-        <Badge tone={v.type.startsWith('Breakdown') ? 'red' : 'blue'}>{v.type}</Badge>
+        <Badge tone={v.type.startsWith('Breakdown') ? 'red' : 'blue'}>{t(v.type)}</Badge>
         <h1>{v.title}</h1>
         <p className="muted">{v.clientName} · {fmtDate(v.date)} · {v.teamName}</p>
         <div className="quick">
@@ -330,18 +330,18 @@ function JobScreen({ id, me, isTech }) {
 
       <section className="tech-sec">
         <h3>{t("Work done")}</h3>
-        <textarea rows={4} disabled={done} value={nt} onChange={(e) => setNotes(e.target.value)} placeholder="What did you check / repair? Anything the office should know?" />
+        <textarea rows={4} disabled={done} value={nt} onChange={(e) => setNotes(e.target.value)} placeholder={t('What did you check / repair? Anything the office should know?')} />
         <input disabled={done} value={pt} onChange={(e) => setParts(e.target.value)} placeholder={t("Parts used, with quantity")} />
       </section>
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Photos")}</h3>{!done && <PhotoUploader refId={v.id} clientId={v.clientId} projectId={v.projectId || null} teamId={v.teamId} label="Add photo" />}</div>
+        <div className="row between"><h3>{t("Photos")}</h3>{!done && <PhotoUploader refId={v.id} clientId={v.clientId} projectId={v.projectId || null} teamId={v.teamId} label={t('Add photo')} />}</div>
         <PhotoGrid refId={v.id} />
       </section>
 
       <section className="tech-sec">
         <h3>{t("Customer sign-off")}</h3>
-        <input disabled={done} value={cn} onChange={(e) => setCustName(e.target.value)} placeholder="Customer / guard name" />
+        <input disabled={done} value={cn} onChange={(e) => setCustName(e.target.value)} placeholder={t('Customer / guard name')} />
         {sig && !signing ? (
           <div><img className="sig-img" src={sig} alt="Signature" />{!done && <button className="link" onClick={() => setSigning(true)}>{t("Sign again")}</button>}</div>
         ) : !done && (signing ? <SignaturePad onSave={(s) => { setSignature(s); setSigning(false); }} onCancel={() => setSigning(false)} /> : <button className="btn ghost wide" onClick={() => setSigning(true)}><Icon k="pen" /> {t("Take signature")}</button>)}

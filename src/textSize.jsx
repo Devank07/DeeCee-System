@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import React, { useEffect, useState } from 'react';
 
 /* Bigger text for anyone who finds the screen hard to read — remembered on this phone / computer */
@@ -35,5 +36,5 @@ export function TextSizeButton({ className = 'btn ghost sm' }) {
   const v = useTextSize();
   const i = SIZES.findIndex(([k]) => k === v);
   const next = SIZES[(i + 1) % SIZES.length];
-  return <button type="button" className={className} aria-label={'Text size: ' + SIZES[i][1] + '. Tap for ' + next[1]} title="Text size" onClick={() => setTextSize(next[0])}>A<span style={{ fontSize: '1.2em' }}>A</span></button>;
+  return <button type="button" className={className} aria-label={t('Text size') + ': ' + t(SIZES[i][1]) + '. ' + t('Tap for') + ' ' + t(next[1])} title="Text size" onClick={() => setTextSize(next[0])}>A<span style={{ fontSize: '1.2em' }}>A</span></button>;
 }

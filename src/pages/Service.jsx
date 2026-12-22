@@ -131,8 +131,8 @@ function Complaints({ openId, user }) {
           empty={{ icon: 'tasks', title: 'No complaints here', children: 'Complaints from calls and from the client portal show up here with their priority.' }}
           csvName="complaints" rows={rows} onRow={(r) => go('service/complaints/' + r.id)} initialSort={{ key: 'priority', desc: true }}
           columns={[
-            { key: 'number', label: 'No.', render: (r) => <><b>{r.number}</b><div className="muted small">{fmtDateTime(r.reportedAt)}</div></>, csv: (r) => r.number },
-            { key: 'clientName', label: 'Client / Lift', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /><div className="muted small">{r.liftRef}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => r.clientName + ' / ' + (r.liftRef || '') },
+            { mobile: 'sub', key: 'number', label: 'No.', render: (r) => <><b>{r.number}</b><div className="muted small">{fmtDateTime(r.reportedAt)}</div></>, csv: (r) => r.number },
+            { mobile: 'title', key: 'clientName', label: 'Client / Lift', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /><div className="muted small">{r.liftRef}{r.contactPhone ? ' · ' + r.contactPhone : ''}</div></>, csv: (r) => r.clientName + ' / ' + (r.liftRef || '') },
             { key: 'issue', label: 'Issue' },
             { key: 'priority', label: 'Priority', render: (r) => <Badge tone={pr(r.priority) >= 2 ? 'red' : pr(r.priority) === 1 ? 'blue' : 'grey'}>{r.priority}</Badge>, sortValue: (r) => pr(r.priority), csv: (r) => r.priority },
             { key: 'teamName', label: 'Team', value: (r) => r.teamName || '—' },
@@ -261,10 +261,10 @@ function Amcs({ rows, openId, newFromProject, user }) {
         <DataTable
           csvName="amc-contracts" rows={rows} onRow={(r) => go('service/amc/' + r.id)} initialSort={{ key: 'end' }}
           columns={[
-            { key: 'number', label: 'AMC' },
-            { key: 'clientName', label: 'Client', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /><div className="muted small">{r.siteAddress}</div></>, csv: (r) => r.clientName },
+            { mobile: 'sub', key: 'number', label: 'AMC' },
+            { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /><div className="muted small">{r.siteAddress}</div></>, csv: (r) => r.clientName },
             { key: 'type', label: 'Type' },
-            { key: 'lifts', label: 'Lifts', align: 'r' },
+            { mobile: 'hide', key: 'lifts', label: 'Lifts', align: 'r' },
             { key: 'end', label: 'Period', value: (r) => `${fmtDate(r.start)} → ${fmtDate(r.end)}`, sortValue: (r) => r.end, csv: (r) => r.start + ' to ' + r.end },
             { key: 'value', label: 'Value / yr', align: 'r', render: (r) => (r.free ? <Badge tone="green">Free</Badge> : inr(r.value)), sortValue: (r) => Number(r.value), csv: (r) => (r.free ? 'Free' : r.value) },
             { key: 'status', label: 'Status', render: (r) => <Badge>{amcState(r)}</Badge>, csv: amcState },
@@ -515,8 +515,8 @@ function Visits({ openId, user }) {
         <DataTable
           csvName="field-jobs" rows={shown} onRow={(r) => go('service/visits/' + r.id)} initialSort={{ key: 'date', desc: filter === 'Done' }}
           columns={[
-            { key: 'date', label: 'Date', render: (r) => <span className={r.status !== 'Done' && r.date < t ? 'danger-text' : ''}>{fmtDate(r.date)}</span>, sortValue: (r) => r.date, csv: (r) => r.date },
-            { key: 'title', label: 'Job', render: (r) => <><b>{r.title}</b><div className="muted small">{r.type}</div></>, csv: (r) => r.title },
+            { mobile: 'sub', key: 'date', label: 'Date', render: (r) => <span className={r.status !== 'Done' && r.date < t ? 'danger-text' : ''}>{fmtDate(r.date)}</span>, sortValue: (r) => r.date, csv: (r) => r.date },
+            { mobile: 'title', key: 'title', label: 'Job', render: (r) => <><b>{r.title}</b><div className="muted small">{r.type}</div></>, csv: (r) => r.title },
             { key: 'clientName', label: 'Client' },
             { key: 'teamName', label: 'Team', value: (r) => r.teamName || '—' },
             { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge>, csv: (r) => r.status },
