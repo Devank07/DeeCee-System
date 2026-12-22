@@ -6,6 +6,8 @@ One system for the whole company. Every client gets a **client tab** that moves 
 Quotation → Order → Advance → Drawing → Site Ready → Dispatch 1 → Stages 1–4 → Client & civil work → Dispatch 2 → Stages 5–6 → Stage 7 Handover
 ```
 
+**Shaft construction (v2.33)** — `proposal.shaftType` / `proposal.shaftNote` print as “Shaft Construction” in the technical table; an MS pipe shaft by the client adds a line to the client's scope on the print.
+
 **Client company (v2.32)** — quotations and clients have an optional company name. The quotation prints “M/s. Company” and then “Mr. Person” on the next line. Stored as `clients.company` and `projects.clientCompany`; renaming it on the client updates their orders.
 
 **Installation stages (v2.31)** — our work: Stage 1 Scaffolding & C-channel · Stage 2 Guide rails · Stage 3 Motor · Stage 4 Door frames → **client's work** (buffer making, trap window, space for panel, 3-phase line route, earthing) and **civil work** (repair of motor mounting, door frame grouting / fixing, cladding, hole in wall for LOP, paint of shaft) — ticked by the site team (phone) or the office (client tab) → Stage 5 Cabin installation & mechanical work · Stage 6 Wiring · Stage 7 Handover.

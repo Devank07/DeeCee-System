@@ -5,7 +5,7 @@ import { cleanScope } from '../proposal';
 import React from 'react';
 import { PrintFrame, logoUrl, useSettings, useDoc } from '../ui';
 import { num, inr, titled, pct } from '../utils';
-import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr, officesOf } from '../proposal';
+import { KEY_FEATURES, CLIENT_SCOPE, wordsUpper, stateAbbr, officesOf, isClientPipeShaft, PIPE_SCOPE_LINE } from '../proposal';
 import { heightClassOf } from '../constants';
 
 const dmy = (d) => { const x = new Date(d || Date.now()); return `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}.${x.getFullYear()}`; };
@@ -90,7 +90,8 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const prev = Number(q.rev) > 0 ? prevList.slice(-1)[0]?.refNo : null;
   const fileName = `${p.clientCompany ? up(p.clientCompany.replace(/^m\/s\.?\s*/i, '')) + ' ' : ''}${up(cName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
   const features = included(KEY_FEATURES, x.features);
-  const clientScope = included(CLIENT_SCOPE, cleanScope(x.clientScope));
+  const clientScope0 = included(CLIENT_SCOPE, cleanScope(x.clientScope));
+  const clientScope = isClientPipeShaft(x) && !clientScope0.includes(PIPE_SCOPE_LINE) ? [PIPE_SCOPE_LINE, ...clientScope0] : clientScope0;
   const T = 4;
   const row = (label, value) => (value ? <tr><th>{label}</th><td>{value}</td></tr> : null);
   const sheet = (n, body) => <Sheet company={company} page={n} total={T} refNo={refNo}>{body}</Sheet>;
@@ -157,6 +158,10 @@ export default function ProposalDoc({ p, onClose, clientView }) {
                 {x.shaftW && <div>Hoistway: <b>{x.shaftW} mm</b> wide × <b>{x.shaftD} mm</b> deep</div>}
                 {x.pit && <div>Pit depth: <b>{x.pit} mm</b></div>}
                 {x.overhead && <div>Overhead: <b>{x.overhead} mm</b>{x.overheadNote ? ` (${x.overheadNote})` : ''}</div>}
+              </> : null)}
+              {row('Shaft Construction', (x.shaftType || x.shaftNote) ? <>
+                {x.shaftType && <div><b>{up(x.shaftType)}</b></div>}
+                {x.shaftNote && <div>{x.shaftNote}</div>}
               </> : null)}
               {heightClassOf(x.carH, x.entH) && row('Elevator Height', <b>{heightClassOf(x.carH, x.entH).n.toUpperCase()} CABIN</b>)}
               {row('Car Size', x.carW || x.carD ? <>{x.carW ? <><b>{x.carW}</b> W</> : null}{x.carW && x.carD ? ' × ' : ''}{x.carD ? <><b>{x.carD}</b> D</> : null}{x.carH ? <> × <b>{x.carH}</b> H</> : null} mm approx. (as per GAD)</> : <>{x.carH ? <><b>{x.carH}</b> H mm, </> : null}width × depth as per GAD (after site measurement)</>)}

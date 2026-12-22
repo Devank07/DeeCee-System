@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { freeMonthsOf } from '../proposal';
+import { freeMonthsOf, SHAFT_TYPES, isClientPipeShaft } from '../proposal';
 import { isAdminU } from '../roles';
 import { cleanScope } from '../proposal';
 import { currentOfficeView } from '../office';
@@ -138,7 +138,7 @@ const STEPS = ['Client & site', 'Lift & shaft', 'Car & finish', 'Price & terms']
    p = existing client tab (edit) · clientId = start a new enquiry for an existing client */
 // what changed between two versions of the order (for the change log)
 const LABELS = { floors: 'Floors', stops: 'Stops', openingsN: 'Openings', travel: 'Travel', capacity: 'Capacity', persons: 'Persons', speed: 'Speed', machine: 'Machine', drive: 'Drive', control: 'Control', operation: 'Operation',
-  shaftW: 'Shaft width', shaftD: 'Shaft depth', pit: 'Pit', overhead: 'Overhead', heightClass: 'Elevator height', cabinH: 'Cabin height', doorH: 'Door height', doorW: 'Door width', doorOp: 'Door operation', doorDir: 'Door direction',
+  shaftW: 'Shaft width', shaftD: 'Shaft depth', shaftType: 'Shaft made of', shaftNote: 'Shaft details', pit: 'Pit', overhead: 'Overhead', heightClass: 'Elevator height', cabinH: 'Cabin height', doorH: 'Door height', doorW: 'Door width', doorOp: 'Door operation', doorDir: 'Door direction',
   doorPanel: 'Door type', color: 'Lift colour', panels: 'Car panels', ceiling: 'False ceiling', flooring: 'Flooring', flooringNote: 'Flooring note', lopcop: 'LOP / COP', accessDevice: 'Biometric / Numeric / Card device',
   lifts: 'No. of lifts', liftType: 'Lift type', powerMain: 'Main power', powerLight: 'Lighting supply', clientName: 'Client name', architect: 'Architect', features: 'Key features', items: 'Price lines', gstRate: 'GST', discount: 'Discount' };
 const human = (k) => LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
@@ -409,6 +409,11 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
         <Field label="Pit depth"><input type="number" {...bx('pit')} placeholder="Depth in mm" /></Field>
         <Field label="Overhead"><input type="number" {...bx('overhead')} placeholder="Height in mm" /></Field>
         <Field label="Overhead note"><Combo options={['Top Slab', 'Below Machine Room']} {...bx('overheadNote')} /></Field>
+      </div>
+      <h4 className="section-title">Shaft construction</h4>
+      <div className="form-grid">
+        <Field label="Shaft made of" hint={isClientPipeShaft(f.x) ? 'Adds “MS pipe shaft structure as per our drawing” to the client\'s scope' : 'Leave blank if not needed on the quotation'}><Combo options={SHAFT_TYPES} {...bx('shaftType')} placeholder="Pick or type — e.g. MS pipe structure — by client" /></Field>
+        <Field label="Shaft details" hint="Printed under the shaft size"><input {...bx('shaftNote')} placeholder="e.g. 50×50 mm MS square pipe, 3 mm thick, with glass / ACP cladding" /></Field>
       </div>
     </>,
     /* 3 — car & finish */

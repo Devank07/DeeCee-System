@@ -73,6 +73,10 @@ export const REMOVED_SCOPE = ['LANDING SWING DOORS AND FRAME (ALL OPENING)', 'WE
 const norm = (t) => String(t || '').trim().toUpperCase().replace(/\s+/g, ' ');
 export const isRemovedScope = (t) => REMOVED_SCOPE.includes(norm(t));
 export const cleanScope = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !isRemovedScope(k)));
+// how the shaft is built — 'MS pipe' by the client adds a line to the client's scope on the print
+export const SHAFT_TYPES = ['Brick / RCC shaft — by client', 'MS pipe structure — by client', 'MS pipe structure — by Dee Cee'];
+export const isClientPipeShaft = (x) => /ms pipe/i.test(x?.shaftType || '') && /by client/i.test(x?.shaftType || '');
+export const PIPE_SCOPE_LINE = 'MS PIPE SHAFT STRUCTURE AS PER OUR DRAWING';
 export const CLIENT_SCOPE = [
   'WHITE / DARK WASH IN SHAFT AND MACHINE ROOM',
   '3PHASE POWER CONNECTION IN MACHINE ROOM WITH 4POLE MCB SWITCH',

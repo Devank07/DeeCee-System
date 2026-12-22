@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.33.0', date: '2026-12-22', items: [
+    'Quotation, Lift & shaft step: new "Shaft made of" (Brick / RCC, MS pipe structure by client, MS pipe structure by Dee Cee, or type your own) and "Shaft details" boxes.',
+    'They print as "Shaft Construction" under the shaft size. MS pipe by client also adds "MS pipe shaft structure as per our drawing" at the top of the client\'s scope.',
+  ] },
   { version: '2.32.1', date: '2026-12-22', items: [
     'Quotation: the person\'s name now prints on its own line under the company name, without "Kind Attn:".',
   ] },
