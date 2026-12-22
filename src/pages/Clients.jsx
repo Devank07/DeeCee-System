@@ -15,18 +15,19 @@ export function ClientForm({ client, onClose, onSaved }) {
   const { f, bind, setF } = useForm(client || { name: '', contactPerson: '', phone: '', email: '', address: '', city: '', state: '', gstin: '' });
   const save = async () => {
     if (!f.name.trim()) return act(async () => { throw new Error('Client name is required'); });
-    const data = { name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', title: f.title || '', ...(f.office ? { office: f.office } : {}) };
+    const data = { company: (f.company || '').trim(), name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', title: f.title || '', ...(f.office ? { office: f.office } : {}) };
     const id = client?.id
       ? (await act(() => updateDoc('clients', client.id, data, data.name), 'Client updated'), client.id)
       : await act(() => addDoc('clients', data, data.name), 'Client added');
     // a renamed client / new phone shows on their orders and AMCs too (issued invoices keep the old copy)
-    if (client?.id && (client.name !== data.name || client.phone !== data.phone || (client.title || '') !== data.title)) {
+    if (client?.id && (client.name !== data.name || client.phone !== data.phone || (client.title || '') !== data.title || (client.company || '') !== data.company)) {
       for (const col of ['projects', 'amcs']) {
         const rows = await queryOnce(col, [['clientId', '==', client.id]]).catch(() => []);
         for (const r of rows) {
           const patch = {};
           if (client.name !== data.name && r.clientName === client.name) patch.clientName = data.name;
           if ((client.title || '') !== data.title && col === 'projects') patch.clientTitle = data.title;
+          if ((client.company || '') !== data.company && col === 'projects' && (r.clientCompany || '') === (client.company || '')) patch.clientCompany = data.company;
           if (client.phone !== data.phone && col === 'projects' && (!r.contactPhone || r.contactPhone === client.phone)) patch.contactPhone = data.phone;
           if (Object.keys(patch).length) await updateDoc(col, r.id, patch, data.name).catch(() => {});
         }
@@ -38,7 +39,8 @@ export function ClientForm({ client, onClose, onSaved }) {
   return (
     <Modal title={client?.id ? 'Edit client' : 'New client'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
-        <Field label="Client / company name *" span={2} hint="Mr. / Mrs. / Ms. / Dr. / M/s. prints before the name on quotations, invoices and PDFs"><div className="title-row"><select className="title-sel" value={f.title || ''} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} aria-label="Title"><option value="">None</option>{TITLES.map((t) => <option key={t}>{t}</option>)}</select><input {...bind('name')} autoFocus /></div></Field>
+        <Field label="Company name (if any)" span={2} hint="Prints first on quotations, above the person's name"><input {...bind('company')} placeholder="Leave blank for a person" /></Field>
+        <Field label="Client name *" span={2} hint="Mr. / Mrs. / Ms. / Dr. / M/s. prints before the name on quotations, invoices and PDFs"><div className="title-row"><select className="title-sel" value={f.title || ''} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} aria-label="Title"><option value="">None</option>{TITLES.map((t) => <option key={t}>{t}</option>)}</select><input {...bind('name')} autoFocus /></div></Field>
         <Field label="Contact person"><input {...bind('contactPerson')} /></Field>
         <Field label="Phone"><input {...bind('phone')} inputMode="tel" /></Field>
         <Field label="Email"><input {...bind('email')} type="email" /></Field>
@@ -143,6 +145,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
             <dt>Email</dt><dd>{c.email || '—'}</dd>
             <dt>Address</dt><dd>{c.address ? <a href={mapsLink(c.address)} target="_blank" rel="noreferrer">{c.address}</a> : '—'}</dd>
             <dt>State</dt><dd>{c.state || '—'}</dd>
+            {c.company && <><dt>Company</dt><dd>{c.company}</dd></>}
             <dt>GSTIN</dt><dd>{c.gstin || '—'}</dd>
             {c.notes && <><dt>Notes</dt><dd>{c.notes}</dd></>}
             {isAdminU(user) && <><dt>Portal access</dt><dd>{users.length ? users.map((u) => u.email).join(', ') : <span className="muted">Not set up</span>}</dd></>}

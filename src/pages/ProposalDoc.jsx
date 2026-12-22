@@ -42,11 +42,15 @@ function Sheet({ company, page, total, refNo, children }) {
   );
 }
 
+// company line: "M/S. ABC BUILDERS PVT. LTD." (M/s. added unless typed)
+const coLine = (p) => { const c = (p.clientCompany || '').trim(); return c ? up(/^m\/s\.?\s/i.test(c) ? c : 'M/s. ' + c) : ''; };
+
 function ClientBlock({ p, x, name }) {
   const city = up(p.siteCity || '');
   return (
     <div className="pp-client">
-      <b>{up(name || p.clientName)}</b>
+      {coLine(p) && <b>{coLine(p)}</b>}
+      {coLine(p) ? <span className="pp-attn">KIND ATTN: <b>{up(name || p.clientName)}</b></span> : <b>{up(name || p.clientName)}</b>}
       {x.buildingType && <span>{up(x.buildingType)}</span>}
       {(p.siteAddress || '').split('\n').filter(Boolean).map((l, i) => <span key={i}>{up(l)}</span>)}
       {city && <span>{city} ({dotted(stateAbbr(p.siteState))}) INDIA</span>}
@@ -84,7 +88,7 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const officeAddress = x.officeName === undefined ? officesOf(company)[0]?.address : x.officeAddress;
   const prevList = (p.revisions || []).filter((r) => r.refNo !== refNo);
   const prev = Number(q.rev) > 0 ? prevList.slice(-1)[0]?.refNo : null;
-  const fileName = `${up(cName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
+  const fileName = `${p.clientCompany ? up(p.clientCompany.replace(/^m\/s\.?\s*/i, '')) + ' ' : ''}${up(cName)} - ${up((p.siteAddress || '').split('\n')[0])} ${String(refNo || '').split('/').pop()}`.trim();
   const features = included(KEY_FEATURES, x.features);
   const clientScope = included(CLIENT_SCOPE, cleanScope(x.clientScope));
   const T = 4;

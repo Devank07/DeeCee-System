@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.32.0', date: '2026-12-22', items: [
+    'Quotation: new "Company name" box above the person\'s name. The quotation prints "M/s. Company" first, then "Kind Attn: Mr. Name".',
+    'Company name is saved on the client too (Clients → Edit), shows on the client page, is in the PDF file name and can be searched.',
+  ] },
   { version: '2.31.2', date: '2026-12-22', items: [
     'System check: every page opened for every role on phone and computer with no errors.',
     'Fixed: the salary slip print could fail because the company logo was not loaded.',
