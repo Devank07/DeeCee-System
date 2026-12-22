@@ -1,4 +1,5 @@
 // Calendar: My day (one person, time order), People (week, drag to plan), Teams (week) — and the daily site diary.
+import { sent } from '../installPlan';
 import { pref } from '../prefs';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../icons';
@@ -396,8 +397,8 @@ function TeamsWeek({ user, week, setWeek }) {
   const [newJob, setNewJob] = useState(null);
   const [day, setDay] = useState(today()); // phone view: one day at a time
   const canPlan = hasAny(user, 'projects', 'service');
-  const working = (teamId) => sites.filter((p) => p.teamId === teamId && ['Dispatched', 'Delivered'].includes(p.material?.status) && !p.handoverAt);
-  const waiting = (teamId) => sites.filter((p) => p.teamId === teamId && !['Dispatched', 'Delivered'].includes(p.material?.status));
+  const working = (teamId) => sites.filter((p) => p.teamId === teamId && sent(p, 1) && !p.handoverAt);
+  const waiting = (teamId) => sites.filter((p) => p.teamId === teamId && !sent(p, 1));
   const staff = useCol('staff');
   const tks = useCol('tasks', [['due', '>=', days[0]], ['due', '<=', days[6]]]).filter((x) => !x.cancelled);
   const teamOfStaff = (id) => staff.find((s) => s.id === id)?.teamId || null;

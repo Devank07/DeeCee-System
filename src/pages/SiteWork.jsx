@@ -4,7 +4,7 @@ import { useCol, Modal, Field, act, Badge, Note, go, PhotoUploader, PhotoGrid, S
 import { Icon } from '../icons';
 import { t } from '../i18n';
 import { today, fmtDateTime, compressImage, mapsLink } from '../utils';
-import { INSTALL_STEPS } from '../constants';
+import { STAGES, CIVIL_WORK, SITE_WORK, stageDone, siteWorkDone, sent, matStatus, matOf, phaseDone, installComplete } from '../installPlan';
 
 /* ================= SITE WORK (technician phone) =================
    - Next step: one big button that says what to do now on this site
@@ -164,22 +164,38 @@ export function OnSiteToday({ projectId }) {
 
 /* ---- Next step: what to do now on this site ---- */
 export function nextStep(p, diaryToday) {
-  const ms = p.material?.status;
-  const dispatched = ['Dispatched', 'Delivered'].includes(ms);
   if (p.handoverAt) return { text: t('Handed over'), sub: t('Nothing more to do on this site'), done: true };
   if (p.site?.status !== 'Ready') return { text: t('Report site status'), sub: t('Is the shaft, pit and power ready for installation?'), action: 'site' };
-  if (ms === 'Dispatched') return { text: t('Material received at site?'), sub: t('Tap when the material reaches the site'), action: 'received' };
-  if (!dispatched) return p.material?.requested
-    ? { text: t('Waiting for material'), sub: `${t('Material')}: ${t(ms || 'Requested')}${p.material?.neededBy ? ' · ' + t('needed by') + ' ' + p.material.neededBy : ''}`, wait: true }
-    : { text: t('Request material'), sub: t('The site is ready — ask the office to send the material'), action: 'request' };
-  const steps = p.install?.steps || {};
-  const next = INSTALL_STEPS.find((s) => !steps[s]);
-  if (next) {
-    if (!diaryToday && new Date().getHours() >= 16) return { text: t('Fill today’s diary'), sub: t('Men, hours, work done and any delay'), action: 'diary' };
-    return { text: `${t('Installation')}: ${t(next)}`, sub: `${t('Step')} ${INSTALL_STEPS.indexOf(next) + 1} ${t('of')} ${INSTALL_STEPS.length} · ${t('tick it when done')}`, action: 'install' };
+  const late = !diaryToday && new Date().getHours() >= 16;
+  const diary = { text: t('Fill today’s diary'), sub: t('Men, hours, work done and any delay'), action: 'diary' };
+  const matStep = (phase) => {
+    const st = matStatus(p, phase); const m = matOf(p, phase);
+    const name = phase === 2 ? t('Dispatch 2 (cabin and the rest)') : t('Dispatch 1 (door frames, motor, guide rails)');
+    if (st === 'Dispatched') return { text: t('Material received at site?'), sub: name + ' — ' + t('tap when it reaches the site'), action: phase === 2 ? 'received2' : 'received' };
+    if (st === 'Delivered') return null;
+    return m.requested
+      ? { text: t('Waiting for material'), sub: `${name}: ${t(st)}${m.neededBy ? ' · ' + t('needed by') + ' ' + m.neededBy : ''}`, wait: true }
+      : { text: t('Request material') + ' — ' + (phase === 2 ? t('Dispatch 2') : t('Dispatch 1')), sub: name, action: phase === 2 ? 'request2' : 'request' };
+  };
+  const stageStep = (s) => ({ text: `${t('Stage')} ${s.n}: ${t(s.label)}`, sub: t('Tick it in “Update installation” when done'), action: 'install' });
+  // phase 1
+  if (!sent(p, 1)) return matStep(1);
+  const s1 = STAGES.filter((s) => s.phase === 1).find((s) => !stageDone(p, s.k));
+  if (matStatus(p, 1) === 'Dispatched' && !s1) return matStep(1);
+  if (s1) return late ? diary : matStatus(p, 1) === 'Dispatched' && s1.n === 1 ? matStep(1) : stageStep(s1);
+  // client & civil work, and dispatch 2 can be asked for meanwhile
+  const sw = siteWorkDone(p);
+  if (!sent(p, 2)) {
+    if (!matOf(p, 2).requested && sw.all) return matStep(2);
+    if (!sw.all) return { text: t('Client & civil work'), sub: `${sw.count} ${t('of')} ${sw.total} ${t('checked')} · ${t('pending')}: ${sw.pending.slice(0, 3).map((x) => t(x)).join(', ')}${sw.pending.length > 3 ? '…' : ''}`, action: 'install' };
+    return matStep(2);
   }
+  if (matStatus(p, 2) === 'Dispatched') return matStep(2);
+  const s2 = STAGES.filter((s) => s.phase === 2).find((s) => !stageDone(p, s.k));
+  if (s2) return late ? diary : stageStep(s2);
+  if (!diaryToday && !installComplete(p)) return diary;
   if (p.install?.handover) return { text: t('Handed over on site'), sub: t('Waiting for the office to confirm'), done: true };
-  return { text: t('Hand over to the client'), sub: t('Checks, photos, stickers and the client’s signature'), action: 'handover' };
+  return { text: `${t('Stage')} 7: ${t('Hand over to the client')}`, sub: t('Checks, photos, stickers and the client’s signature'), action: 'handover' };
 }
 
 export function NextStepCard({ step, onAction }) {
@@ -300,5 +316,25 @@ export function PhoneHandoverNote({ p, canConfirm, onConfirm }) {
       <div className="muted small">{fmtDateTime(h.at)} · by {h.by} · received by <b>{h.clientName}</b>{h.lifts?.length ? ' · lifts ' + h.lifts.map((x) => x.code).join(', ') : ''}</div>
       <div className="row gap wrap" style={{ marginTop: 6 }}>{h.signature && <img src={h.signature} alt="Client signature" className="sig-img" />}<span className="small">{Object.keys(h.checks || {}).filter((k) => h.checks[k]).length}/{HANDOVER_CHECKS.length} checks done</span></div>
     </div></div>
+  );
+}
+
+/* The installation plan as a checklist: stages 1–4, client & civil work, stages 5–6, stage 7 handover */
+export function PlanChecklist({ p, compact }) {
+  const sw = siteWorkDone(p);
+  const row = (ok, text, key, sub) => <li key={key} className={ok ? 'ok' : ''}>{ok ? '✓' : '○'} {text}{sub ? <span className="muted small"> {sub}</span> : null}</li>;
+  return (
+    <div className="plan-list">
+      <div className="plan-head small muted">{t('Our work')} · {t('after dispatch 1')}{sent(p, 1) ? '' : ` (${t('not sent yet')})`}</div>
+      <ul className="checklist">{STAGES.filter((s) => s.phase === 1).map((s) => row(stageDone(p, s.k), `${t('Stage')} ${s.n} — ${t(s.label)}`, s.k))}</ul>
+      <div className="plan-head small muted">{t("Client's work & civil work")} · {sw.count}/{sw.total}</div>
+      {compact ? (sw.all ? <ul className="checklist">{row(true, t('All done'), 'sw')}</ul> : <p className="small">{t('Pending')}: {sw.pending.map((x) => t(x)).join(', ')}</p>)
+        : <ul className="checklist">{SITE_WORK.map((x) => row(sw.done.includes(x), t(x), x, CIVIL_WORK.includes(x) ? '(' + t('civil') + ')' : ''))}</ul>}
+      <div className="plan-head small muted">{t('Our work')} · {t('after dispatch 2')}{sent(p, 2) ? '' : ` (${t('not sent yet')})`}</div>
+      <ul className="checklist">
+        {STAGES.filter((s) => s.phase === 2).map((s) => row(stageDone(p, s.k), `${t('Stage')} ${s.n} — ${t(s.label)}`, s.k))}
+        {row(!!p.handoverAt, `${t('Stage')} 7 — ${t('Handover')}`, 's7')}
+      </ul>
+    </div>
   );
 }

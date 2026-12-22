@@ -4,8 +4,8 @@ import { Modal, Field, act, Note } from '../ui';
 import { updateDoc, postActivity, me } from '../data';
 import { MaterialRequestFields, requestMaterial } from './material';
 import { today, addDays } from '../utils';
-import { SITE_CHECKLIST, INSTALL_STEPS } from '../constants';
-import { installProgress } from '../workflow';
+import { SITE_CHECKLIST } from '../constants';
+import { STAGES, CLIENT_WORK, CIVIL_WORK, SITE_WORK, stageDone, siteWorkDone, stageName } from '../installPlan';
 
 /* Site readiness report — installation manager or the site team's technicians */
 export function SiteForm({ p, onClose }) {
@@ -47,32 +47,50 @@ export function SiteForm({ p, onClose }) {
   );
 }
 
-/* Installation progress — installation manager or the site team */
+/* Installation progress — installation manager or the site team.
+   Our stages 1–4, then the client's and civil work (checked by our team), then stages 5–6. Stage 7 is the handover. */
 export function InstallForm({ p, onClose }) {
-  const [stepsDone, setSteps] = useState(p.install?.steps || {});
+  const [st, setSt] = useState(() => Object.fromEntries(STAGES.map((s) => [s.k, stageDone(p, s.k)])));
+  const [work, setWork] = useState(() => Object.fromEntries(SITE_WORK.map((x) => [x, siteWorkDone(p).done.includes(x)])));
   const [notes, setNotes] = useState('');
-  const progress = installProgress(stepsDone);
+  const doneN = STAGES.filter((s) => st[s.k]).length;
+  const progress = Math.round((doneN / STAGES.length) * 100);
   const save = async () => {
-    const before = p.install?.steps || {};
-    const newly = INSTALL_STEPS.filter((s) => stepsDone[s] && !before[s]);
-    const status = progress >= 100 ? 'Completed' : progress > 0 ? 'In progress' : 'Not started';
+    const before = Object.fromEntries(STAGES.map((s) => [s.k, stageDone(p, s.k)]));
+    const beforeW = siteWorkDone(p).done;
+    const newly = STAGES.filter((s) => st[s.k] && !before[s.k]).map(stageName);
+    const newlyW = SITE_WORK.filter((x) => work[x] && !beforeW.includes(x));
+    const status = progress >= 100 ? 'Completed' : progress > 0 || newlyW.length ? 'In progress' : 'Not started';
+    const who = me()?.name || '';
+    const keep = (prev, on) => (on ? prev || { at: Date.now(), by: who } : null);
+    const old = p.install || {};
+    const stages = Object.fromEntries(STAGES.map((s) => [s.k, keep(old.stages?.[s.k], st[s.k])]));
+    const siteWork = Object.fromEntries(SITE_WORK.map((x) => [x, keep(old.siteWork?.[x], work[x])]));
     await act(async () => {
-      await updateDoc('projects', p.id, { install: { status, steps: stepsDone, progress, notes, at: Date.now(), by: me()?.name || '' } }, p.code);
+      await updateDoc('projects', p.id, { install: { ...old, status, stages, siteWork, progress, notes, at: Date.now(), by: who } }, p.code);
+      const parts = [...newly.map((x) => x + ' done'), ...(newlyW.length ? [`client / civil work checked: ${newlyW.join(', ')}`] : [])];
       const text = status === 'Completed'
-        ? 'Installation complete — testing & commissioning done. Ready for handover.'
-        : `Installation progress ${progress}%${newly.length ? ' — ' + newly.join(', ') + ' done' : ''}.${notes ? ' ' + notes : ''}`;
+        ? 'Installation complete (stages 1–6) — ready for handover.'
+        : `Installation ${progress}%${parts.length ? ' — ' + parts.join('; ') : ''}.${notes ? ' ' + notes : ''}`;
       await postActivity({ projectId: p.id, clientId: p.clientId, text, visibleToClient: true, teamId: p.teamId || null, kind: 'install' });
     }, 'Installation status sent');
     onClose();
   };
+  const stageRow = (s) => <li key={s.k}><label><input type="checkbox" checked={!!st[s.k]} onChange={(e) => setSt({ ...st, [s.k]: e.target.checked })} /> <b>{t('Stage')} {s.n}</b> — {t(s.label)}</label></li>;
+  const workRow = (x) => <li key={x}><label><input type="checkbox" checked={!!work[x]} onChange={(e) => setWork({ ...work, [x]: e.target.checked })} /> {t(x)}</label></li>;
+  const swCount = SITE_WORK.filter((x) => work[x]).length;
   return (
-    <Modal title={t("Update installation status")} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>Send status ({progress}%)</button></>}>
+    <Modal title={t("Update installation status")} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>{t("Cancel")}</button><button className="btn" onClick={save}>{t('Send status')} ({progress}%)</button></>}>
       <p className="muted small">{p.clientName} · {p.title}</p>
-      <ul className="tick-list">
-        {INSTALL_STEPS.map((c) => (
-          <li key={c}><label><input type="checkbox" checked={!!stepsDone[c]} onChange={(e) => setSteps({ ...stepsDone, [c]: e.target.checked })} /> {t(c)}</label></li>
-        ))}
-      </ul>
+      <h4 className="section-title">{t('Our work — after dispatch 1')}</h4>
+      <ul className="tick-list">{STAGES.filter((s) => s.phase === 1).map(stageRow)}</ul>
+      <h4 className="section-title">{t("Client's work")} <span className="muted small">({swCount}/{SITE_WORK.length} {t('checked')})</span></h4>
+      <p className="muted small">{t('Tick only after you have seen it done at site. Add a photo in Site photos.')}</p>
+      <ul className="tick-list">{CLIENT_WORK.map(workRow)}</ul>
+      <h4 className="section-title">{t('Civil work')}</h4>
+      <ul className="tick-list">{CIVIL_WORK.map(workRow)}</ul>
+      <h4 className="section-title">{t('Our work — after dispatch 2')}</h4>
+      <ul className="tick-list">{STAGES.filter((s) => s.phase === 2).map(stageRow)}</ul>
       <div className="progress big"><div style={{ width: progress + '%' }} /></div>
       <Field label="Notes (shared with office & client)"><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Work done today, problems, material short…" /></Field>
     </Modal>

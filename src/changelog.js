@@ -2,6 +2,17 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.31.0', date: '2026-12-22', title: 'New installation stages and two dispatches',
+    items: [
+      'The order now runs: Site ready → Dispatch 1 (door frames, motor, guide rails) → Stage 1 Scaffolding & C-channel → Stage 2 Guide rails → Stage 3 Motor → Stage 4 Door frames → Client & civil work → Dispatch 2 (cabin and the rest) → Stage 5 Cabin & mechanical → Stage 6 Wiring → Stage 7 Handover',
+      'Client’s work (buffer, trap window, panel space, 3-phase line route, earthing) and civil work (motor mounting repair, door frame grouting, cladding, LOP hole, shaft paint) are ticked by the site team on the phone or by the office on the client tab',
+      'Material card has two dispatches, each with request → procuring → ready → dispatched → received and its own challan. Dispatch 2 shows a warning while client / civil work is pending, but is not locked',
+      'Technician app: Next step follows the new order; both dispatches have “Request material” and “Material received”; the installation form is grouped into our work, client’s work, civil work',
+      'Client portal: the new stages are explained, and “Your part: client & civil work” shows what is pending',
+      'Orders from before keep their progress: the old checklist is read into the new stages, and a single dispatch made before today counts as both dispatches',
+    ],
+  },
+  {
     version: '2.30.1', date: '2026-12-21', title: 'Search: client no.',
     items: ['Search results (top search and Find client) showed the old DCC number under a client or invoice — they now show the client no. (quotation number)'],
   },

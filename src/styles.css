@@ -1627,3 +1627,7 @@ select.mo-month { width: auto; }
 .lb-person.in .lb-dot { background: var(--amber); }
 .lb-person.on .lb-dot { background: var(--green); }
 .lb-job { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+
+.plan-head { margin: 8px 0 2px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; font-size: 11px; }
+.mat-phase { border-top: 1px solid var(--line); padding: 10px 0; }
+.mat-phase:first-of-type { border-top: 0; padding-top: 0; }

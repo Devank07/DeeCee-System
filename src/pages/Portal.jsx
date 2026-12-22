@@ -1,4 +1,6 @@
 import { Icon } from '../icons';
+import { installPct, siteWorkDone } from '../installPlan';
+import { PlanChecklist } from './SiteWork';
 import { SyncBar } from '../sync';
 import { VersionTag } from '../version';
 import { ApproveChangeOrder, coTotal } from './OrderMoney';
@@ -23,8 +25,11 @@ const STEP_INFO = {
   advance: { text: 'The advance payment starts the drawing and the manufacturing of your lift.', you: 'Pay the advance and send us the payment details.' },
   drawing: { text: 'Our drawing team prepares the lift layout drawing (GA drawing) for your approval.', you: 'Check the drawing, then approve it or ask for changes.' },
   site: { text: 'The shaft, pit, machine room / top and power supply must be ready before material arrives.', you: 'Get the site ready as per the checklist and tell us.' },
-  dispatch: { text: 'Your lift material is manufactured, packed and sent to your site.' },
-  install: { text: 'Our installation team fits the rails, machine, cabin, doors and wiring, then tests the lift.' },
+  dispatch: { text: 'The first lot of material — door frames, motor and guide rails — is sent to your site.' },
+  install: { text: 'Our team puts up the scaffolding and C-channel, then fits the guide rails, the motor and the door frames (stages 1–4).' },
+  sitework: { text: 'Some work at site is in your scope: buffer, trap window, space for the panel, 3-phase line and earthing; and civil work — motor mounting repair, door frame grouting, cladding, hole for the LOP and shaft paint. Our team checks each item.', you: 'Get the client and civil work done and tell us.' },
+  dispatch2: { text: 'The second lot — cabin, doors, panel, ropes and wiring — is sent to your site.' },
+  install2: { text: 'Our team installs the cabin and mechanical parts (stage 5) and does the wiring (stage 6), then tests the lift.' },
   handover: { text: 'Final testing, lift licence and handover of keys, manuals and warranty.', you: 'Receive the lift and sign the handover.' },
 };
 const COMPLAINT_FLOW = ['Open', 'Assigned', 'In Progress', 'Resolved'];
@@ -165,6 +170,11 @@ function Home({ user, company, projects, invoices, payments, complaints, activit
         ? { tone: 'grey', title: 'Site-ready report sent', text: 'Our installation team will verify it.' }
         : { tone: p.site?.status === 'Not ready' ? 'red' : 'amber', title: 'Get your site ready', text: p.site?.status === 'Not ready' ? `Our team found: ${p.site?.notes || 'some work pending'}` : 'Shaft, pit, hook, openings & power', btn: 'Site is ready', go: () => setM({ t: 'site', p }) });
     }
+  // client & civil work in the client's scope, after stages 1–4 start
+    if (st.sitework && st.dispatch?.done && !st.sitework.done) {
+      const sw = siteWorkDone(p);
+      todos.push({ tone: 'amber', title: 'Your part: client & civil work', text: `${sw.count} of ${sw.total} done — pending: ${sw.pending.join(', ')}. Our team checks each item at site; the cabin is sent once these are ready.` });
+    }
   }
   const orderPaidUp = (pid) => { const o = projects.find((x) => x.id === pid); return o && num(o.contractValue) > 0 && sum(payments.filter((x) => x.projectId === pid), 'amount') >= num(o.contractValue) - 1; };
   invoices.filter((i) => num(i.total) - num(i.paid) > 0.5 && (!p || !i.projectId || i.projectId === p.id) && !(i.projectId && orderPaidUp(i.projectId))).slice(0, 2).forEach((i) => todos.push(
@@ -300,9 +310,8 @@ function Progress({ user, activity, requests, p, setM }) {
                 {(state !== 'later') && <div className="muted small">{t(info.text)}</div>}
                 {s.detail && <div className="small">{s.detail}</div>}
                 {s.key === 'site' && p.site?.status === 'Not ready' && <div className="small danger-text">Not ready yet{p.site?.notes ? ': ' + p.site.notes : ''}</div>}
-                {s.key === 'install' && (state === 'now' || (p.install?.progress > 0 && !s.done)) && (
-                  <div className="vs-sub"><ProgressBar value={p.install?.progress || 0} tone="green" />
-                    <ul>{INSTALL_STEPS.map((x) => <li key={x} className={p.install?.steps?.[x] ? 'ok' : ''}>{p.install?.steps?.[x] ? '✓' : '○'} {t(x)}</li>)}</ul></div>
+                {['install', 'sitework', 'install2'].includes(s.key) && state === 'now' && (
+                  <div className="vs-sub"><ProgressBar value={installPct(p)} tone="green" /><PlanChecklist p={p} /></div>
                 )}
                 {state === 'now' && info.you && <div className="vs-you"><b>{t("Your part:")}</b> {t(info.you)}{action[s.key] && <button className="btn sm" onClick={action[s.key].go}>{t(action[s.key].label)}</button>}{s.key === 'drawing' && <span className="muted small"> {t("Open the Documents tab.")}</span>}</div>}
                 {state === 'now' && !info.you && <div className="vs-who">{getLang() === 'hi' ? `हमारी ${s.team} टीम के पास` : `With our ${s.team} team`}</div>}

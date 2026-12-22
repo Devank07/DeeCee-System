@@ -3,7 +3,8 @@ import { startFreeService, StartFreeService } from './Service';
 import { freeMonthsOf } from '../proposal';
 import { AskRating } from './Ratings';
 import { FollowHistory } from './FollowUps';
-import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote } from './SiteWork';
+import { SiteProblemsCard, OnSiteToday, PhoneHandoverNote, PlanChecklist } from './SiteWork';
+import { installPct, sent } from '../installPlan';
 import { waText, pref } from '../prefs';
 import { useOfficeView, inOfficeView } from '../office';
 import { OrderLifts } from './Lifts';
@@ -182,7 +183,7 @@ export function ClientTab({ id, user }) {
   const enquiry = p.status === 'Enquiry' || p.status === 'Lost';
   const adv = !!p.advance?.confirmed;
   const siteReady = p.site?.status === 'Ready';
-  const dispatched = ['Dispatched', 'Delivered'].includes(p.material?.status);
+  const dispatched = sent(p, 1);
   const received = sum(payments, 'amount');
   const paidFor = (i) => sum(payments.filter((x) => x.milestone === i), 'amount');
   const qTotal = quoteTotal(p);
@@ -348,9 +349,9 @@ export function ClientTab({ id, user }) {
               <span>Site team:</span>
               {can(user, 'projects') ? <Select className="inline-select" options={teamOptions(teams, 'Installation')} placeholder="— Assign team —" value={p.teamId || ''} onChange={(e) => setTeam(e.target.value)} /> : <b>{p.teamName || 'Not assigned'}</b>}
             </div>
-            <div className="mt"><ProgressBar value={p.install?.progress || 0} tone="green" /><span className="muted small">{p.install?.progress || 0}% complete</span></div>
-            <ul className="checklist">{INSTALL_STEPS.map((c) => <li key={c} className={p.install?.steps?.[c] ? 'ok' : ''}>{p.install?.steps?.[c] ? '✓' : '○'} {c}</li>)}</ul>
-            {!dispatched && <p className="muted small">Installation starts after the material is dispatched.</p>}
+            <div className="mt"><ProgressBar value={installPct(p)} tone="green" /><span className="muted small">{installPct(p)}% complete</span></div>
+            <PlanChecklist p={p} />
+            {!dispatched && <p className="muted small">Stage 1 starts after dispatch 1 reaches the site.</p>}
             {p.handoverAt && <p className="ok-text">Handed over on {fmtDate(p.handoverAt)}{p.handover?.licence ? ' · Lift licence done' : ''}</p>}
           </Card>
 
@@ -437,7 +438,7 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'free' && <StartFreeService p={p} onClose={close} />}
       {modal?.t === 'pack' && <HandoverPack p={p} onClose={close} />}
       {modal?.t === 'task' && <TaskForm user={user} project={p} onClose={close} />}
-      {modal?.t === 'dispatch' && <DispatchForm preset={{ projectId: p.id }} onClose={close} />}
+      {modal?.t === 'dispatch' && <DispatchForm preset={{ projectId: p.id, phase: modal.phase || 1 }} onClose={close} />}
       {modal?.t === 'challan' && <PrintDoc kind="Delivery Challan" doc={{ ...modal.doc, address: modal.doc.address || p.siteAddress, phone: modal.doc.phone || p.contactPhone }} company={company} onClose={close} />}
       {modal?.t === 'visit' && <VisitForm initial={{ type: 'Installation Work', clientId: p.clientId, clientName: p.clientName, projectId: p.id, siteAddress: p.siteAddress, contactPhone: p.contactPhone, teamId: p.teamId || '' }} onClose={close} />}
       {modal?.t === 'edit' && <EditOrder p={p} user={user} onClose={close} />}

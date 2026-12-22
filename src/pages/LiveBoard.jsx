@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { sent, installPct } from '../installPlan';
 import { useCol, PageHeader, Card, Badge, go, Stat } from '../ui';
 import { today, waLink } from '../utils';
 import { ProblemRow } from './SiteWork';
@@ -25,7 +26,7 @@ export default function LiveBoard({ user }) {
   const [only, setOnly] = useState('');
   const canAct = hasAny(user, 'projects', 'service', 'stores');
   // a site needs today's diary once material is there and it is not handed over
-  const working = sites.filter((p) => p.teamId && !p.handoverAt && ['Dispatched', 'Delivered'].includes(p.material?.status));
+  const working = sites.filter((p) => p.teamId && !p.handoverAt && sent(p, 1));
   const hour = new Date().getHours();
 
   const board = teams.map((t) => {
@@ -90,7 +91,7 @@ export default function LiveBoard({ user }) {
               <h4 className="section-title">Installation sites</h4>
               {b.tSites.map((p) => {
                 const has = diary.some((d) => d.projectId === p.id);
-                return <div key={p.id} className="row between small lb-job"><button className="link small" onClick={() => go('orders/' + p.id)}>{p.clientName}</button><span>{p.install?.progress || 0}% · {has ? <span className="green-text">diary ✓</span> : <span className={hour >= 17 ? 'danger-text' : 'muted'}>no diary yet</span>}</span></div>;
+                return <div key={p.id} className="row between small lb-job"><button className="link small" onClick={() => go('orders/' + p.id)}>{p.clientName}</button><span>{installPct(p)}% · {has ? <span className="green-text">diary ✓</span> : <span className={hour >= 17 ? 'danger-text' : 'muted'}>no diary yet</span>}</span></div>;
               })}
               {b.noDiary.length > 0 && hour >= 17 && b.leader?.phone && <a className="btn ghost sm" target="_blank" rel="noreferrer" href={waLink(b.leader.phone, `Please fill today's site diary for: ${b.noDiary.map((p) => p.clientName).join(', ')}. Thank you.`)}>Remind {b.leader.name.split(' ')[0]} on WhatsApp</a>}
             </>}

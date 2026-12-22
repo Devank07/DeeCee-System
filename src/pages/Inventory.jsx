@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { matKey, matOf, matStatus, sent } from '../installPlan';
 import { useCol, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PrintDoc, useSettings, Note } from '../ui';
 import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, inc, me } from '../data';
 import { ITEM_CATEGORIES, UNITS, PO_STATUSES } from '../constants';
@@ -9,7 +10,7 @@ export default function Inventory({ user, params }) {
   const tab = ['po', 'dispatch', 'vendors', 'ledger'].includes(params[0]) ? params[0] : 'items';
   const items = useCol('items');
   const pos = useCol('purchaseOrders', [['status', 'in', ['Draft', 'Ordered']]]);
-  const ready = useCol('projects', [['status', '==', 'Order']]).filter((p) => p.advance?.confirmed && p.site?.status === 'Ready' && !['Dispatched', 'Delivered'].includes(p.material?.status));
+  const ready = useCol('projects', [['status', '==', 'Order']]).filter((p) => (p.advance?.confirmed && p.site?.status === 'Ready' && !sent(p, 1)) || (sent(p, 1) && !sent(p, 2) && matOf(p, 2).requested));
   const canWrite = hasAny(user, 'stores');
   return (
     <div className="page">
@@ -22,7 +23,7 @@ export default function Inventory({ user, params }) {
       </div>
       {ready.length > 0 && (
         <Card title="Ready to dispatch — site is ready and advance received">
-          <ul className="list">{ready.map((p) => <li key={p.id} className="clickable" onClick={() => go('orders/' + p.id)}><div><b>{p.clientName}</b><div className="muted small">{p.title} · {p.code} · {p.siteAddress}</div></div><Badge>{p.material?.status || 'Pending'}</Badge></li>)}</ul>
+          <ul className="list">{ready.map((p) => <li key={p.id} className="clickable" onClick={() => go('orders/' + p.id)}><div><b>{p.clientName}</b><div className="muted small">{p.title} · {p.code} · {p.siteAddress}</div></div><Badge>{sent(p, 1) ? 'Dispatch 2 · ' + matStatus(p, 2) : 'Dispatch 1 · ' + matStatus(p, 1)}</Badge></li>)}</ul>
         </Card>
       )}
       <Tabs value={tab} onChange={(k) => go('inventory/' + k)} tabs={[{ key: 'items', label: 'Stock' }, { key: 'po', label: 'Purchase orders' }, { key: 'dispatch', label: 'Dispatch challans' }, { key: 'vendors', label: 'Vendors' }, { key: 'ledger', label: 'Stock ledger' }]} />
@@ -300,8 +301,9 @@ export function DispatchForm({ preset = {}, onClose }) {
       const number = await nextNumber('DSP');
       await addDoc('dispatches', { ...f, items: lines, number, projectCode: p.code, clientName: p.clientName, siteAddress: p.siteAddress, status: 'Dispatched' }, number);
       await moveStock(items, lines, -1, 'Dispatch', number, p.id);
-      await updateDoc('projects', p.id, { material: { ...(p.material || {}), status: 'Dispatched', at: Date.now(), by: me()?.name || '', challan: number } }, p.code);
-      await postActivity({ projectId: p.id, clientId: p.clientId, text: `Material dispatched to site (${number}): ${lines.map((l) => `${l.name} × ${l.qty}`).join(', ')}${f.vehicle ? ' · Vehicle ' + f.vehicle : ''}.`, visibleToClient: true, teamId: p.teamId || null, kind: 'material' });
+      const mk = matKey(preset.phase || 1);
+      await updateDoc('projects', p.id, { [mk]: { ...(p[mk] || {}), status: 'Dispatched', at: Date.now(), by: me()?.name || '', challan: number } }, p.code);
+      await postActivity({ projectId: p.id, clientId: p.clientId, text: `${preset.phase === 2 ? 'Dispatch 2' : 'Dispatch 1'} — material sent to site (${number}): ${lines.map((l) => `${l.name} × ${l.qty}`).join(', ')}${f.vehicle ? ' · Vehicle ' + f.vehicle : ''}.`, visibleToClient: true, teamId: p.teamId || null, kind: 'material' });
     }, 'Dispatched — client and site team informed');
     onClose();
   };

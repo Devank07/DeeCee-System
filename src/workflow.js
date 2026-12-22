@@ -1,6 +1,6 @@
 // The order pipeline: who does what, and when each step unlocks.
 import { calcTotals, inr, num } from './utils';
-import { INSTALL_STEPS } from './constants';
+import { stageDone, phaseDone, siteWorkDone, installPct, installComplete, matStatus, sent } from './installPlan';
 
 export const STEPS = [
   { key: 'quote', label: 'Quotation', team: 'Sales' },
@@ -8,9 +8,12 @@ export const STEPS = [
   { key: 'advance', label: 'Advance Received', team: 'Material / Accounts' },
   { key: 'drawing', label: 'Drawing Issued', team: 'Drawing' },
   { key: 'site', label: 'Site Ready', team: 'Installation' },
-  { key: 'dispatch', label: 'Material Dispatched', team: 'Material' },
-  { key: 'install', label: 'Installation', team: 'Installation' },
-  { key: 'handover', label: 'Handover', team: 'Installation' },
+  { key: 'dispatch', label: 'Dispatch 1 — door frames, motor, rails', team: 'Material' },
+  { key: 'install', label: 'Stages 1–4 — scaffolding to door frames', team: 'Installation' },
+  { key: 'sitework', label: 'Client & civil work', team: 'Client / Installation' },
+  { key: 'dispatch2', label: 'Dispatch 2 — cabin and the rest', team: 'Material' },
+  { key: 'install2', label: 'Stages 5–6 — cabin & wiring', team: 'Installation' },
+  { key: 'handover', label: 'Stage 7 — Handover', team: 'Installation' },
 ];
 
 // Roles that act on each step (admin can act on all)
@@ -22,6 +25,9 @@ export const STEP_ROLES = {
   site: ['projects', 'technician'],
   dispatch: ['stores'],
   install: ['projects', 'technician'],
+  sitework: ['projects', 'technician'],
+  dispatch2: ['stores'],
+  install2: ['projects', 'technician'],
   handover: ['projects'],
 };
 
@@ -41,8 +47,13 @@ export function steps(p) {
   const adv = !!p.advance?.confirmed;
   const drawingDone = ['Issued', 'Approved'].includes(p.drawing?.status);
   const siteReady = p.site?.status === 'Ready';
-  const dispatched = ['Dispatched', 'Delivered'].includes(p.material?.status);
-  const installed = p.install?.status === 'Completed';
+  const dispatched = sent(p, 1);
+  const dispatched2 = sent(p, 2);
+  const ph1 = phaseDone(p, 1);
+  const sw = siteWorkDone(p);
+  const installed = installComplete(p) || p.install?.status === 'Completed';
+  const pct = installPct(p);
+  const matDetail = (phase) => { const st = matStatus(p, phase); const m = (phase === 2 ? p.material2 : p.material) || {}; return st === 'Delivered' ? 'Delivered' : !['Dispatched', 'Delivered', 'Pending'].includes(st) ? st + (m.neededBy ? ' · by ' + m.neededBy.split('-').reverse().slice(0, 2).join('/') : '') : ''; };
   const handed = !!p.handoverAt;
   const qt = quoteTotal(p);
   const halted = ['Lost', 'Cancelled', 'On Hold'].includes(p.status);
@@ -55,12 +66,12 @@ export function steps(p) {
       detail: p.drawing?.status === 'Approved' ? `Rev ${p.drawing.rev} · approved` : drawingDone ? `Rev ${p.drawing.rev}` : '',
     },
     site: { done: siteReady, waiting: confirmed ? null : 'Waiting for order', at: p.site?.at, detail: p.site?.status === 'Not ready' ? 'Not ready yet' : '' },
-    dispatch: {
-      done: dispatched, waiting: !adv ? 'Waiting for advance' : !siteReady ? 'Waiting for site ready' : null, at: p.material?.at,
-      detail: p.material?.status === 'Delivered' ? 'Delivered' : !dispatched && p.material?.status && p.material.status !== 'Pending' ? p.material.status + (p.material.neededBy ? ' · by ' + p.material.neededBy.split('-').reverse().slice(0, 2).join('/') : '') : '',
-    },
-    install: { done: installed, waiting: dispatched ? null : 'Waiting for material', at: p.install?.at, detail: !installed && p.install?.progress ? `${p.install.progress}% done` : '' },
-    handover: { done: handed, waiting: installed ? null : 'Waiting for installation', at: p.handoverAt },
+    dispatch: { done: dispatched, waiting: !adv ? 'Waiting for advance' : !siteReady ? 'Waiting for site ready' : null, at: p.material?.at, detail: matDetail(1) },
+    install: { done: ph1 || installed, waiting: dispatched ? null : 'Waiting for dispatch 1', at: p.install?.at, detail: !ph1 && pct ? `${['s1', 's2', 's3', 's4'].filter((k) => stageDone(p, k)).length} of 4 stages done` : '' },
+    sitework: { done: sw.all || installed, waiting: dispatched ? null : 'Waiting for dispatch 1', detail: sw.all ? '' : `${sw.count} of ${sw.total} done` },
+    dispatch2: { done: dispatched2, waiting: !dispatched ? 'Waiting for dispatch 1' : null, at: p.material2?.at, detail: matDetail(2) || (!dispatched2 && !sw.all && dispatched ? 'client & civil work pending' : '') },
+    install2: { done: installed, waiting: dispatched2 ? null : 'Waiting for dispatch 2', at: p.install?.at, detail: !installed && pct ? `${pct}% done` : '' },
+    handover: { done: handed, waiting: installed ? null : 'Waiting for stages 5–6', at: p.handoverAt },
   };
   if (!confirmed) s.quote.done = false; // during enquiry the quote step stays open until the order is confirmed
   return STEPS.map((st) => {
@@ -84,7 +95,7 @@ export const nextText = (p) => {
   return open.length ? open.map((s) => `${s.team}: ${s.label}`).join(' · ') : p.status === 'Completed' ? 'Handed over' : '—';
 };
 
-export const installProgress = (stepsDone = {}) => Math.round((INSTALL_STEPS.filter((s) => stepsDone[s]).length / INSTALL_STEPS.length) * 100);
+export { installPct };
 
 export function milestoneStatus(m, paid) {
   if (num(paid) >= num(m.amount) - 0.5 && num(m.amount) > 0) return 'Paid';

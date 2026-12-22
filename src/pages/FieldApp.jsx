@@ -14,7 +14,8 @@ import { UserBox } from '../App';
 import { TechTasks } from './Team';
 import { SiteForm, InstallForm } from './siteForms';
 import { rolesOf } from '../roles';
-import { ProblemButton, MyProblems, Presence, NextStepCard, nextStep, routeLink, PhoneHandover } from './SiteWork';
+import { ProblemButton, MyProblems, Presence, NextStepCard, nextStep, routeLink, PhoneHandover, PlanChecklist } from './SiteWork';
+import { sent, matOf, matStatus, installPct } from '../installPlan';
 
 export default function FieldApp({ user, params }) {
   const isTech = rolesOf(user).includes('technician');
@@ -74,7 +75,7 @@ function Home({ teamId }) {
   const doneList = [...done].sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 20);
   const list = tab === 'today' ? todays : tab === 'upcoming' ? upcoming : doneList;
   // installation sites being worked on (site ready / material sent, not handed over)
-  const working = sites.filter((p) => !p.handoverAt && (['Dispatched', 'Delivered'].includes(p.material?.status) || p.site?.status !== 'Ready'));
+  const working = sites.filter((p) => !p.handoverAt && (sent(p, 1) || p.site?.status !== 'Ready'));
   const route = routeLink([...todays.map((v) => v.siteAddress), ...working.map((p) => p.siteAddress)]);
   return (
     <>
@@ -168,7 +169,7 @@ function SiteScreen({ id, teamId, me }) {
   const [text, setText] = useState('');
   if (p === undefined) return <Empty>{t("Loading…")}</Empty>;
   if (!p) return <><button className="back" onClick={() => go('tech')}>{t("‹ Back")}</button><Empty>{t("This site is not assigned to your team.")}</Empty></>;
-  const dispatched = ['Dispatched', 'Delivered'].includes(p.material?.status);
+  const dispatched = sent(p, 1);
   const post = async () => {
     if (!text.trim()) return;
     await act(() => postActivity({ projectId: p.id, clientId: p.clientId, text: text.trim(), visibleToClient: false, teamId: p.teamId || teamId, kind: 'site' }), 'Update sent to office');
@@ -191,8 +192,8 @@ function SiteScreen({ id, teamId, me }) {
 
       <Presence p={p} teamId={teamId} staffId={me?.id} name={me?.name} />
       <NextStepCard step={nextStep(p, diaryToday)} onAction={(a) => {
-        if (a === 'received') return act(() => markDelivered(p), 'Material received ✓');
-        if (a === 'request') return act(() => requestMaterial(p, {}), 'Material requested');
+        if (a === 'received' || a === 'received2') return act(() => markDelivered(p, [], a === 'received2' ? 2 : 1), 'Material received ✓');
+        if (a === 'request' || a === 'request2') return act(() => requestMaterial(p, {}, a === 'request2' ? 2 : 1), 'Material requested');
         setModal(a);
       }} />
       <section className="tech-sec">
@@ -211,19 +212,21 @@ function SiteScreen({ id, teamId, me }) {
         <button className="btn wide" onClick={() => setModal('site')}>{p.site?.status === 'Ready' ? 'Update site status' : 'Report site status'}</button>
       </section>
 
-      <section className="tech-sec">
-        <div className="row between"><h3>{t("Material")}</h3><Badge tone={p.material?.status === 'Delivered' ? 'green' : p.material?.status === 'Dispatched' ? 'blue' : 'amber'}>{t(p.material?.status || 'Pending')}</Badge></div>
-        {p.material?.requested && <p className="small muted">{t('Requested')} {fmtDate(p.material.requestedAt)}{p.material.neededBy ? ' · ' + t('needed by') + ' ' + fmtDate(p.material.neededBy) : ''}</p>}
-        {p.material?.dispatchedOn && <p className="small">{t('Dispatched')} {fmtDate(p.material.dispatchedOn)}{p.material.challan ? ' · ' + p.material.challan : ''}</p>}
-        {p.material?.status === 'Dispatched' && <button className="btn wide" onClick={() => act(() => markDelivered(p), 'Material received ✓')}>{t('✓ Material received at site')}</button>}
-        {p.site?.status === 'Ready' && !p.material?.requested && !['Dispatched', 'Delivered'].includes(p.material?.status) && <button className="btn ghost wide" onClick={() => act(() => requestMaterial(p, {}), 'Material requested')}>{t('Request material')}</button>}
-      </section>
+      {[1, 2].map((ph) => { const m = matOf(p, ph); const st = matStatus(p, ph); return (
+        <section className="tech-sec" key={ph}>
+          <div className="row between"><h3>{t(ph === 2 ? 'Dispatch 2 — cabin and the rest' : 'Dispatch 1 — door frames, motor, rails')}</h3><Badge tone={st === 'Delivered' ? 'green' : st === 'Dispatched' ? 'blue' : 'amber'}>{t(st)}</Badge></div>
+          {m.requested && <p className="small muted">{t('Requested')} {fmtDate(m.requestedAt)}{m.neededBy ? ' · ' + t('needed by') + ' ' + fmtDate(m.neededBy) : ''}</p>}
+          {m.dispatchedOn && <p className="small">{t('Dispatched')} {fmtDate(m.dispatchedOn)}{m.challan ? ' · ' + m.challan : ''}</p>}
+          {st === 'Dispatched' && m.status === 'Dispatched' && <button className="btn wide" onClick={() => act(() => markDelivered(p, [], ph), 'Material received ✓')}>{t('✓ Material received at site')}</button>}
+          {(ph === 1 ? p.site?.status === 'Ready' : sent(p, 1)) && !m.requested && !sent(p, ph) && <button className="btn ghost wide" onClick={() => act(() => requestMaterial(p, {}, ph), 'Material requested')}>{t('Request material')}</button>}
+        </section>); })}
 
       <section className="tech-sec">
-        <div className="row between"><h3>{t("Installation")}</h3><span className="small">{p.install?.progress || 0}%</span></div>
-        <ProgressBar value={p.install?.progress || 0} tone="green" />
+        <div className="row between"><h3>{t("Installation")}</h3><span className="small">{installPct(p)}%</span></div>
+        <ProgressBar value={installPct(p)} tone="green" />
+        <PlanChecklist p={p} compact />
         {dispatched ? <button className="btn wide" onClick={() => setModal('install')}>{t("Update installation status")}</button>
-          : <p className="muted small">Starts after the material reaches site. Material: {p.material?.status || 'Pending'}.</p>}
+          : <p className="muted small">{t('Starts after dispatch 1 reaches the site.')}</p>}
       </section>
 
       {dispatched && !p.handoverAt && (

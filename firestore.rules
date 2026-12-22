@@ -143,7 +143,7 @@ service cloud.firestore {
               && (!touches(['status']) || (hasRole(['projects']) && request.resource.data.status == 'Completed')));
       }
       allow update: if (isOffice() && moneySafe())
-        || (teamDoc() && onlyChanges(['site', 'install', 'material', 'diary', 'updatedAt', 'updatedBy']));
+        || (teamDoc() && onlyChanges(['site', 'install', 'material', 'material2', 'diary', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin();
     }
 
