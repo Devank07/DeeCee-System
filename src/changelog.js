@@ -2,7 +2,7 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   { version: '2.34.0', date: '2026-12-22', items: [
-    'Faster start on phones: each page now loads when it is opened (the first download is about 40% smaller). All pages are then saved quietly in the background so they still open offline on site.',
+    'Faster start on phones: each page now loads when it is opened (the main app file is about a third smaller). All pages are then saved quietly in the background so they still open offline on site.',
     'Quotations are never lost: unsaved work is kept on the phone or computer. Opening the form again offers “Continue where I left” or “Discard it”.',
     'Hindi for the site team: every technician screen, the problem list, site status, photos, drawings, WhatsApp sending, signatures and all pop-up messages now show in Hindi when Hindi is chosen.',
     'Order page split into tabs: Overview (at a glance, quotation, client & site, timeline), Money, Site & material, Photos & documents. Each team opens on its own tab; the last tab used is remembered.',
