@@ -2,6 +2,10 @@
 // and set the same number in package.json "version".
 export const CHANGELOG = [
   {
+    version: '2.31.1', date: '2026-12-22', title: 'Owner on the staff list',
+    items: ['My settings → “Add me as an employee” (Admin logins not on the staff list yet): makes your staff record — Director, Management — and links it to your login. Admin and all your access stay exactly as they are'],
+  },
+  {
     version: '2.31.0', date: '2026-12-22', title: 'New installation stages and two dispatches',
     items: [
       'The order now runs: Site ready → Dispatch 1 (door frames, motor, guide rails) → Stage 1 Scaffolding & C-channel → Stage 2 Guide rails → Stage 3 Motor → Stage 4 Door frames → Client & civil work → Dispatch 2 (cabin and the rest) → Stage 5 Cabin & mechanical → Stage 6 Wiring → Stage 7 Handover',

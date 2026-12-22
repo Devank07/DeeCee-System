@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { backend, updateDoc, setQuiet, queryOnce, audit, DEMO } from '../data';
-import { useDoc, PageHeader, Card, Field, act, useSettings, Modal, Badge } from '../ui';
-import { compressImage, fmtDateTime, toLoginId, phoneLoginEmail, PHONE_LOGIN_DOMAIN } from '../utils';
+import { backend, updateDoc, setQuiet, queryOnce, audit, DEMO, addDoc } from '../data';
+import { useDoc, PageHeader, Card, Field, act, useSettings, Modal, Badge, Note } from '../ui';
+import { compressImage, fmtDateTime, toLoginId, phoneLoginEmail, PHONE_LOGIN_DOMAIN, today } from '../utils';
 import { WA_TEMPLATES } from '../prefs';
 import { deviceId, markSignedIn } from '../devices';
 import { NAV } from '../constants';
-import { rolesOf, roleLabel, hasAny, techOnly } from '../roles';
+import { rolesOf, roleLabel, hasAny, techOnly, isAdminU } from '../roles';
 import { loginLabel } from '../utils';
 import { TextSizeSwitch } from '../textSize';
 import { getPrefs, onPrefs, savePrefs } from '../prefs';
@@ -131,6 +131,7 @@ function MyStaffDetails({ user, staff }) {
   return (
     <div className="form-grid" style={{ marginTop: 12 }}>
       <Field label="My name"><input value={f.name} onChange={set('name')} /></Field>
+      {!staff && isAdminU(user) && <AddMeAsStaff user={user} />}
       {staff ? <>
         <Field label="My mobile" hint="Shown to clients in their portal and used for your day list"><input inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
         <Field label="My email"><input type="email" value={f.email} onChange={set('email')} /></Field>
@@ -259,5 +260,33 @@ function ChangeLogin({ user, onClose }) {
       </div>
       <p className="muted small">You keep your name, access, staff record, tickets and diary. The old {String(user.email || '').includes(PHONE_LOGIN_DOMAIN) ? 'mobile number' : 'email'} stops working, and you will be signed out to sign in with the new one.</p>
     </Modal>
+  );
+}
+
+// the owner / admin adds themselves to the staff list: a staff record linked to this login — the login keeps all its access
+function AddMeAsStaff({ user }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: user.name || '', phone: '', email: String(user.email || '').includes('@phone.') ? '' : user.email || '', designation: 'Director', department: 'Management', office: '' });
+  const offices = useOfficeView().names;
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const save = () => act(async () => {
+    if (!f.name.trim()) throw new Error('Enter your name');
+    const { office, ...rest } = f;
+    const id = await addDoc('staff', { ...rest, ...(office ? { office } : {}), name: f.name.trim(), level: 'Director', isTechnician: false, active: true, joiningDate: today() }, f.name.trim());
+    await setQuiet('users', user.id, { staffId: id, name: f.name.trim() });
+    try { audit('Added own staff record', 'staff', id, f.name.trim()); } catch { /* ignore */ }
+    setOpen(false);
+  }, 'You are on the staff list — your admin access is unchanged');
+  if (!open) return <div style={{ gridColumn: '1 / -1' }}><Note tone="blue">You are not on the staff list yet. <button className="btn sm" onClick={() => setOpen(true)}>Add me as an employee</button></Note></div>;
+  return (
+    <div className="form-grid" style={{ gridColumn: '1 / -1' }}>
+      <Field label="Name"><input value={f.name} onChange={set('name')} /></Field>
+      <Field label="Designation"><input value={f.designation} onChange={set('designation')} /></Field>
+      <Field label="Mobile"><input inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
+      <Field label="Email"><input type="email" value={f.email} onChange={set('email')} /></Field>
+      {offices.length > 1 && <Field label="Office"><select value={f.office} onChange={set('office')}><option value="">All offices</option>{offices.map((o) => <option key={o}>{o}</option>)}</select></Field>}
+      <p className="muted small" style={{ gridColumn: '1 / -1' }}>You'll show in Staff & Teams as Director (Management), at the top of the organisation chart. Your login keeps Admin and everything else it has now.</p>
+      <div className="row gap"><button className="btn" onClick={save}>Add me</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></div>
+    </div>
   );
 }
