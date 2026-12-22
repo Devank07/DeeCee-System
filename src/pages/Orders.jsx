@@ -513,7 +513,7 @@ function QuoteCard({ p, user, setModal, qTotal, compact }) {
         <div className="row between small muted"><span>{inr(orderValueEx(p))} + GST {pct(orderGstOf(p))}%</span><span>{inr(num(p.contractValue) - orderValueEx(p))}</span></div>
         {hasAny(user, 'sales', 'accounts') && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}><button className="btn sm" onClick={() => setModal({ t: 'terms' })}>Edit order value</button></div>}
       </>) : <div className="row between mt"><span className="muted">Total incl. GST</span><b className="big-num">{qTotal > 0 ? inr(qTotal) : '—'}</b></div>}
-      {hasAny(user, 'sales', 'accounts') && <CostingLine p={p} />}
+      {hasAny(user, 'sales', 'accounts') && !p.orderConfirmedAt && <CostingLine p={p} />}
       {!p.orderConfirmedAt && p.status === 'Enquiry' && sales && qTotal > 0 && (
         <div className="row gap mt wrap"><button className="btn ghost sm" onClick={() => setModal({ t: 'revise' })}>Revise → {nextRevRef(p)}</button><span className="muted small">Keeps {p.quote?.refNo || p.quoteNo} as an old version</span></div>
       )}
@@ -555,7 +555,7 @@ function CostingLine({ p }) {
   };
   return (
     <div className="costing-line">
-      <span className="muted small">Costing (internal)</span>
+      <span className="muted small">Planned cost (internal)</span>
       {edit === null ? (
         <span className="row gap">
           <b>{cost ? inr(cost) : '—'}</b>

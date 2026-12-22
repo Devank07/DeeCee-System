@@ -1,6 +1,11 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.34.1', date: '2026-12-22', items: [
+    'One “Cost & profit” card on confirmed orders: planned cost (set while quoting) with expected profit, money spent so far with how much of the plan is used, and a bar that turns amber near the plan and red when spending goes over it.',
+    'Profit no longer shows “100%” before any cost is entered — it says “No costs yet”.',
+    'The costing line on the quotation card is now called “Planned cost” and only shows before the order is confirmed; after that it is edited in the Cost & profit card.',
+  ] },
   { version: '2.34.0', date: '2026-12-22', items: [
     'Faster start on phones: each page now loads when it is opened (the main app file is about a third smaller). All pages are then saved quietly in the background so they still open offline on site.',
     'Quotations are never lost: unsaved work is kept on the phone or computer. Opening the form again offers “Continue where I left” or “Discard it”.',

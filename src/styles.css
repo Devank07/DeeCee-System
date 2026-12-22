@@ -1642,3 +1642,9 @@ select.mo-month { width: auto; }
 .order-tabs .tab-short { display: none; }
 @media (max-width: 560px) { .order-tabs .tab-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .order-tabs .tab-short { display: inline; } }
 @media (max-width: 760px) { .table-wrap td:empty:not(.m-actions) { display: none; } .table-wrap td.m-sub.r { text-align: left; font-weight: 600; } }
+.cost-sum > div > span.small { display: block; color: var(--muted); margin-top: 2px; }
+.cost-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 4px 0 12px; }
+.cost-bar > span { display: block; height: 100%; background: var(--green, #1a7f37); border-radius: 4px; }
+.cost-bar.near > span { background: var(--amber, #b26b00); }
+.cost-bar.over > span { background: var(--red, #c62828); }
+.cost-sum { grid-template-columns: repeat(2, 1fr); }

@@ -1,8 +1,8 @@
 import { orderGstOf, orderValueEx } from '../workflow';
 import { hasAny } from '../roles';
 import React, { useState } from 'react';
-import { addDoc, updateDoc, deleteDoc, getOne, me, nextNumber, postActivity } from '../data';
-import { useCol, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
+import { addDoc, updateDoc, deleteDoc, setDoc, getOne, me, nextNumber, postActivity } from '../data';
+import { useCol, useDoc, Card, Modal, Field, Select, useForm, act, Badge, PrintFrame, useSettings, Note, Empty } from '../ui';
 import { inr, fmtDate, today, num, sum, titled, pct } from '../utils';
 import { Letterhead } from './HandoverPack';
 
@@ -173,13 +173,29 @@ export function OrderCosts({ p, canEdit }) {
   const cost = poCost + other;
   const profit = value - cost;
   const margin = value ? Math.round((profit / value) * 100) : 0;
+  // planned cost (set while quoting) — only Sales and Accounts can see it
+  const seePlan = hasAny(me(), 'sales', 'accounts');
+  const plan0 = useDoc('costings', seePlan ? p.id : null);
+  const plan = Number(plan0?.costing) || 0;
+  const [editPlan, setEditPlan] = useState(null);
+  const expProfit = value - plan, expMargin = value && plan ? Math.round((expProfit / value) * 100) : null;
+  const used = plan ? Math.round((cost / plan) * 100) : null;
+  const savePlan = () => act(async () => {
+    await setDoc('costings', p.id, { costing: Math.round(num(editPlan) * 100000), quoted: value, projectId: p.id, clientName: p.clientName }, true, 'Costing');
+    setEditPlan(null);
+  }, 'Planned cost saved');
   return (
-    <Card title="Costs & profit (internal)" actions={canEdit && <button className="btn ghost sm" onClick={() => setForm(true)}>+ Add cost</button>}>
-      <div className="pay-sum">
+    <Card title="Cost & profit (internal)" actions={canEdit && <button className="btn ghost sm" onClick={() => setForm(true)}>+ Add cost</button>}>
+      <div className="pay-sum cost-sum">
         <div><span>Order value (without GST)</span><b>{inr(value)}</b></div>
-        <div><span>Costs so far</span><b>{inr(cost)}</b></div>
-        <div><span>Profit so far</span><b className={profit < 0 ? 'danger-text' : 'ok-text'}>{inr(profit)} <span className="small">({margin}%)</span></b></div>
+        {seePlan && <div><span>Planned cost {editPlan === null && <button className="link small" onClick={() => setEditPlan(plan ? String(plan / 100000) : '')}>{plan ? 'Edit' : 'Add'}</button>}</span>
+          {editPlan === null ? <b>{plan ? inr(plan) : '—'}</b> : <span className="row gap"><input className="mini r" type="number" step="0.01" value={editPlan} onChange={(e) => setEditPlan(e.target.value)} placeholder="lakh" autoFocus aria-label="Planned cost in lakh" /><span className="muted small">lakh</span><button className="btn sm" onClick={savePlan}>Save</button><button className="btn ghost sm" onClick={() => setEditPlan(null)}>Cancel</button></span>}
+          {plan > 0 && <span className="small">Expected profit {inr(expProfit)} ({expMargin}%)</span>}</div>}
+        <div><span>Spent so far</span><b className={plan && cost > plan ? 'danger-text' : ''}>{inr(cost)}</b>{used !== null && <span className="small">{used}% of planned cost · {cost > plan ? inr(cost - plan) + ' over' : inr(plan - cost) + ' left'}</span>}</div>
+        <div><span>{cost ? 'Profit so far' : 'Profit'}</span>{cost ? <b className={profit < 0 ? 'danger-text' : 'ok-text'}>{inr(profit)} <span className="small">({margin}%)</span></b> : <b className="muted">No costs yet</b>}</div>
       </div>
+      {plan > 0 && <div className={'cost-bar' + (cost > plan ? ' over' : used >= 90 ? ' near' : '')} role="img" aria-label={`${used}% of the planned cost spent`}><span style={{ width: Math.min(100, used) + '%' }} /></div>}
+      {plan > 0 && cost > plan && <Note tone="red">Spending is {inr(cost - plan)} over the planned cost.</Note>}
       <table className="mini-table"><tbody>
         <tr><td>Material purchase orders ({pos.filter((x) => x.status !== 'Cancelled').length})</td><td className="r">{inr(poCost)}</td></tr>
         {[...costs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map((c) => (
@@ -188,7 +204,7 @@ export function OrderCosts({ p, canEdit }) {
         ))}
       </tbody></table>
       {!costs.length && <p className="muted small">Add labour, transport, site and other expenses of this order to see its real profit. Material POs are counted on their own.</p>}
-      {margin < 10 && cost > 0 && <Note tone="red">Margin is below 10% on this order.</Note>}
+      {margin < 10 && cost > 0 && !(plan > 0 && cost > plan) && <Note tone="red">Margin is below 10% on this order.</Note>}
       {form && <CostForm p={p} onClose={() => setForm(false)} />}
     </Card>
   );
