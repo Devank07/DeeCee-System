@@ -14,6 +14,7 @@ import { SurveyCard } from './Survey';
 import { MaterialCard } from './material';
 import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { LicenceCard } from './Reminders';
+import { CancelOrder, RestoreOrder, canCancelOrder } from './CancelOrder';
 import React, { useEffect, useState } from 'react';
 import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
@@ -91,7 +92,7 @@ function PeriodFilter({ rows, value, onChange, from, to, onRange }) {
 }
 
 function OrderList({ user }) {
-  const everything = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed']]]);
+  const everything = useCol('projects', [['status', 'in', ['Order', 'On Hold', 'Completed', 'Cancelled']]]);
   const ov = useOfficeView();
   const projects0 = ov.multi && ov.view !== 'all' ? everything.filter(inOfficeView) : everything;
   const cnos = useClientNos(isOfficeU(user));
@@ -112,7 +113,8 @@ function OrderList({ user }) {
     Active: projects.filter((p) => p.status === 'Order'),
     'On Hold': projects.filter((p) => p.status === 'On Hold'),
     Completed: projects.filter((p) => p.status === 'Completed'),
-    All: projects,
+    Cancelled: projects.filter((p) => p.status === 'Cancelled'),
+    All: projects.filter((p) => p.status !== 'Cancelled'),
   };
   const received = (pid) => sum(payments.filter((x) => x.projectId === pid), 'amount');
   const showMoney = payments.length > 0 || hasAny(user, 'accounts', 'stores', 'sales');
@@ -226,9 +228,12 @@ export function ClientTab({ id, user }) {
           {p.clientId && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'invite' })}>Client portal</button>}
           {can(user, 'sales', 'projects') && <button className="btn ghost" onClick={() => setModal({ t: 'edit' })}>Edit details</button>}
           {p.orderConfirmedAt && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'terms' })}>Order value & terms</button>}
+          {['Order', 'On Hold'].includes(p.status) && canCancelOrder(user) && <button className="btn ghost danger-text" onClick={() => setModal({ t: 'cancelOrder' })}>Cancel order</button>}
         </>}
       />
 
+      {p.status === 'Cancelled' && <Note tone="red"><b>This order is cancelled</b>{p.cancel?.at ? ` — ${fmtDate(p.cancel.at)}${p.cancel.by ? ' by ' + p.cancel.by : ''}` : ''}{p.cancel?.reason ? `. Reason: ${p.cancel.reason}` : ''}.{received > 0 ? ` ${inr(received)} was received — refund or adjust with Accounts.` : ''}
+        {canCancelOrder(user) && <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setModal({ t: 'restoreOrder' })}>Put the order back</button></div>}</Note>}
       <Card><Pipeline p={p} /></Card>
       {p.orderConfirmedAt && <OnSiteToday projectId={p.id} />}
       <PhoneHandoverNote p={p} canConfirm={can(user, 'projects')} onConfirm={() => setModal({ t: 'handover' })} />
@@ -431,6 +436,8 @@ export function ClientTab({ id, user }) {
       {modal?.t === 'revise' && <ProposalForm p={p} revise onClose={close} />}
       {modal?.t === 'orderEdit' && <ProposalForm p={p} orderEdit onClose={close} />}
       {modal?.t === 'terms' && <OrderTerms p={p} onClose={close} />}
+      {modal?.t === 'cancelOrder' && <CancelOrder p={p} user={user} visits={visits} received={received} onClose={close} />}
+      {modal?.t === 'restoreOrder' && <RestoreOrder p={p} onClose={close} />}
       {modal?.t === 'cmp' && <Modal title={`${modal.a.refNo} → ${modal.b.refNo}`} onClose={close} footer={<button className="btn ghost" onClick={close}>Close</button>}><DiffList diff={orderDiff(modal.a, modal.b)} /></Modal>}
       {modal?.t === 'printOld' && <ProposalDoc p={{ ...p, ...modal.snap, orderConfirmedAt: null }} onClose={close} />}
       {modal?.t === 'confirm' && <ConfirmOrder p={p} fromRequest={modal.req} onClose={close} onConfirmed={() => setTimeout(() => setModal({ t: 'invite' }), 50)} />}
@@ -698,7 +705,7 @@ function EditOrder({ p, user, onClose }) {
         <Field label="Enquiry source"><Select options={LEAD_SOURCES.includes(f.source) || !f.source ? LEAD_SOURCES : [f.source, ...LEAD_SOURCES]} placeholder="— not set —" {...bind('source')} /></Field>
         {isRef && <Field label={f.source === 'Referral' ? 'Referred by *' : 'Architect / builder name'}><input {...bind('referredBy')} placeholder={f.source === 'Referral' ? 'Name of the person who referred this client' : 'Name of the architect or builder'} /></Field>}
         {isRef && <Field label="Their phone (optional)"><input {...bind('referredPhone')} inputMode="tel" placeholder="10-digit mobile number" /></Field>}
-        {isAdminU(user) && p.status !== 'Enquiry' && p.status !== 'Lost' && <Field label="Status"><Select options={['Order', 'On Hold', 'Completed', 'Cancelled']} placeholder={false} {...bind('status')} /></Field>}
+        {isAdminU(user) && p.status !== 'Enquiry' && p.status !== 'Lost' && <Field label="Status"><Select options={['Order', 'On Hold', 'Completed', ...(p.status === 'Cancelled' ? ['Cancelled'] : [])]} placeholder={false} {...bind('status')} /></Field>}
       </div>
     </Modal>
   );

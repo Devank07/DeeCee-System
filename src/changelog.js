@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.36.0', date: '2026-12-25', items: [
+    'New “Cancel order” button on the order page for Admin, Sales, Accounts and the Installation manager. It asks for the reason and shows what is linked to the order.',
+    'In one go it can remove the planned site jobs, close open tickets, cancel the AMC / free service and (for Accounts / Admin) cancel unpaid invoices. Partly paid invoices and money already received are flagged for Accounts.',
+    'The cancellation (who, when, why) goes on the timeline and a red note shows on the order. Orders has a new “Cancelled” tab; cancelled orders are no longer counted in “All”.',
+    '“Put the order back” returns a cancelled order to where it was. Cancelling is now only done through this button, not the Status box in Edit details.',
+  ] },
   { version: '2.35.0', date: '2026-12-25', items: [
     'Calendar → Month: the whole month at a glance with coloured items per day; tap a day for its full list. On a phone each day shows coloured dots and a count.',
     'Company dates on the calendar: target handovers, material needed at site (dispatch 1 and 2) and AMC contracts ending — each shown to the teams that act on them.',

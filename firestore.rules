@@ -140,7 +140,7 @@ service cloud.firestore {
           || (!touches(['contractValue', 'orderBase', 'orderGstAmt', 'orderGst', 'quote', 'proposal', 'clientId', 'orderRef', 'orderChanges', 'costing', 'enquiry'])
               && (!touches(['advance']) || hasRole(['stores']))
               && (!touches(['milestones']) || hasRole(['service']))
-              && (!touches(['status']) || (hasRole(['projects']) && request.resource.data.status == 'Completed')));
+              && (!touches(['status']) || (hasRole(['projects']) && request.resource.data.status in ['Completed', 'Cancelled', 'Order', 'On Hold'])));
       }
       allow update: if (isOffice() && moneySafe())
         || (teamDoc() && onlyChanges(['site', 'install', 'material', 'material2', 'diary', 'updatedAt', 'updatedBy']));
@@ -291,7 +291,8 @@ service cloud.firestore {
       allow update: if isOffice()
         || (teamDoc() && onlyChanges(['status', 'startedAt', 'doneAt', 'doneBy', 'checklist', 'notes', 'partsUsed', 'customerName', 'signature', 'startLoc', 'doneLoc', 'survey', 'updatedAt', 'updatedBy']))
         || (ownsDoc() && onlyChanges(['rating', 'feedback', 'ratedAt', 'updatedAt', 'updatedBy']));
-      allow delete: if hasRole(['service', 'projects']);
+      // planned jobs of a cancelled order can also be removed by Sales / Accounts while cancelling it
+      allow delete: if hasRole(['service', 'projects']) || (hasRole(['sales', 'accounts']) && resource.data.status == 'Scheduled');
     }
     match /complaints/{id} {
       allow read: if isOffice() || teamDoc() || ownsDoc();
@@ -304,7 +305,10 @@ service cloud.firestore {
     }
     match /amcs/{id} {
       allow read: if isOffice() || ownsDoc();
-      allow create, update: if hasRole(['service', 'projects']);
+      allow create: if hasRole(['service', 'projects']);
+      allow update: if hasRole(['service', 'projects'])
+        || (hasRole(['sales', 'accounts']) && request.resource.data.status == 'Cancelled'
+            && onlyChanges(['status', 'cancelReason', 'cancelledAt', 'updatedAt', 'updatedBy']));
       allow delete: if isAdmin();
     }
 
