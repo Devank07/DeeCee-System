@@ -1,6 +1,7 @@
 // Calendar: My day (one person, time order), People (week, drag to plan), Teams (week) — and the daily site diary.
-import { sent, installPct } from '../installPlan';
-import { pref } from '../prefs';
+import { sent, installPct, matOf } from '../installPlan';
+import { pref, savePrefs } from '../prefs';
+import { nextStep } from './SiteWork';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../icons';
 import { useCol, useDoc, PageHeader, Card, Badge, Modal, Field, Select, act, go, Empty, Tabs, Note, useSettings, WaIcon } from '../ui';
@@ -20,16 +21,17 @@ export default function Calendar({ user, params }) {
   const staffAll = useCol('staff');
   const myTeam = reportsUnder(user.staffId, staffAll);
   const planner = isAdminU(user) || hasAny(user, 'projects', 'service') || myTeam.size > 0;
-  const [mode, setMode] = useState(['people', 'teams'].includes(params?.[0]) && planner ? params[0] : 'me');
+  const [mode, setMode] = useState(params?.[0] === 'month' || (['people', 'teams'].includes(params?.[0]) && planner) ? params[0] : 'me');
   const [week, setWeek] = useState(mondayOf(today()));
   return (
     <div className="page">
-      <PageHeader title="Calendar" sub={mode === 'me' ? 'Your day: tickets, field jobs, follow-ups, payments due and leave — in time order' : mode === 'people' ? 'Who is doing what this week — drag a ticket to another day or person' : 'Which team is where this week — installation sites, surveys, service and AMC visits'}
+      <PageHeader title="Calendar" sub={mode === 'month' ? 'The whole month: jobs, tickets, follow-ups, payments, handovers, dispatches, AMC renewals, leave and holidays' : mode === 'me' ? 'Your day: tickets, field jobs, follow-ups, payments due and leave — in time order' : mode === 'people' ? 'Who is doing what this week — drag a ticket to another day or person' : 'Which team is where this week — installation sites, surveys, service and AMC visits'}
         actions={<div className="row gap wrap">
-          {planner && <Tabs value={mode} onChange={setMode} tabs={[{ key: 'me', label: 'My day' }, { key: 'people', label: 'People' }, { key: 'teams', label: 'Teams' }]} />}
-          {mode !== 'me' && <><button className="btn ghost" onClick={() => setWeek(addDays(week, -7))} aria-label="Previous week">‹</button><button className="btn ghost" onClick={() => setWeek(mondayOf(today()))}>This week</button><button className="btn ghost" onClick={() => setWeek(addDays(week, 7))} aria-label="Next week">›</button></>}
+          <Tabs value={mode} onChange={setMode} tabs={[{ key: 'me', label: 'My day' }, { key: 'month', label: 'Month' }, ...(planner ? [{ key: 'people', label: 'People' }, { key: 'teams', label: 'Teams' }] : [])]} />
+          {(mode === 'people' || mode === 'teams') && <><button className="btn ghost" onClick={() => setWeek(addDays(week, -7))} aria-label="Previous week">‹</button><button className="btn ghost" onClick={() => setWeek(mondayOf(today()))}>This week</button><button className="btn ghost" onClick={() => setWeek(addDays(week, 7))} aria-label="Next week">›</button></>}
         </div>} />
-      {mode === 'me' && <MyDayCal user={user} staffAll={staffAll} myTeam={myTeam} />}
+      {mode === 'me' && <MyDayCal user={user} staffAll={staffAll} myTeam={myTeam} planner={planner} />}
+      {mode === 'month' && <MonthCal user={user} staffAll={staffAll} myTeam={myTeam} planner={planner} />}
       {mode === 'people' && <PeopleWeek user={user} week={week} staffAll={staffAll} myTeam={myTeam} />}
       {mode === 'teams' && <TeamsWeek user={user} week={week} setWeek={setWeek} />}
     </div>
@@ -39,7 +41,43 @@ export default function Calendar({ user, params }) {
 /* ---------- what a person has on each day ---------- */
 const ACTIVE = ['Open', 'In progress'];
 const toMin = (t2) => { const m = /^(\d{1,2}):(\d{2})/.exec(t2 || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const KIND = { ticket: 'Ticket', job: 'Field job', follow: 'Follow-up', pay: 'Payment due', leave: 'Leave', holiday: 'Holiday', own: 'My diary' };
+const KIND = { ticket: 'Ticket', job: 'Field job', follow: 'Follow-up', pay: 'Payment due', leave: 'Leave', holiday: 'Holiday', own: 'My diary', handover: 'Target handover', dispatch: 'Material needed', renew: 'AMC renewal', diary: 'Site diary' };
+// what can be switched on and off — each person's choice is remembered on their login
+const FILTERS = { ticket: 'Tickets', job: 'Site jobs', follow: 'Follow-ups', pay: 'Payments', company: 'Handover & dispatch', renew: 'AMC renewals', leave: 'Leave', own: 'My diary' };
+const groupOf = (k) => (k === 'handover' || k === 'dispatch' ? 'company' : k === 'diary' ? 'job' : k);
+function useCalFilter() {
+  const [off, setOff] = useState(() => pref('calOff', []));
+  const toggle = (k) => { const n = off.includes(k) ? off.filter((x) => x !== k) : [...off, k]; setOff(n); savePrefs({ calOff: n }).catch(() => {}); };
+  return { off, toggle, show: (x) => !off.includes(groupOf(x.kind || x)) };
+}
+function FilterChips({ f, kinds }) {
+  const list = Object.keys(FILTERS).filter((k) => kinds.includes(k));
+  if (list.length < 2) return null;
+  return (
+    <div className="cal-filters" role="group" aria-label="Show on the calendar">
+      {list.map((k) => <button key={k} type="button" className={'cal-filter f-' + k + (f.off.includes(k) ? '' : ' on')} aria-pressed={!f.off.includes(k)} onClick={() => f.toggle(k)}><i aria-hidden="true" />{FILTERS[k]}</button>)}
+    </div>
+  );
+}
+// company dates: target handovers, material needed on site, AMC contracts ending — for the teams that act on them
+function useCompanyDates(from, to, user) {
+  const admin = isAdminU(user);
+  const seeHand = admin || hasAny(user, 'projects', 'sales');
+  const seeDisp = admin || hasAny(user, 'projects', 'stores');
+  const seeRenew = admin || hasAny(user, 'service', 'accounts');
+  const sites = useCol('projects', [['status', '==', 'Order']], seeHand || seeDisp);
+  const amcs = useCol('amcs', [['end', '>=', from], ['end', '<=', to]], seeRenew);
+  return useMemo(() => {
+    const out = [];
+    if (seeHand || seeDisp) sites.forEach((p) => {
+      if (seeHand && !p.handoverAt && p.expectedHandover >= from && p.expectedHandover <= to) out.push({ k: 'h' + p.id, kind: 'handover', date: p.expectedHandover, time: '', title: 'Target handover', client: p.clientName, address: p.siteAddress, phone: p.contactPhone, teamId: p.teamId || null, staffIds: [], late: p.expectedHandover < today(), raw: p, go: 'orders/' + p.id });
+      if (seeDisp) [1, 2].forEach((ph) => { const m = matOf(p, ph); if (m.requested && m.neededBy >= from && m.neededBy <= to && !sent(p, ph)) out.push({ k: 'd' + ph + p.id, kind: 'dispatch', date: m.neededBy, time: '', title: `Dispatch ${ph} needed at site`, client: p.clientName, address: p.siteAddress, teamId: p.teamId || null, staffIds: [], late: m.neededBy < today(), raw: p, go: 'orders/' + p.id }); });
+    });
+    if (seeRenew) amcs.filter((a) => a.status === 'Active' && !a.renewal?.lost).forEach((a) => out.push({ k: 'r' + a.id, kind: 'renew', date: a.end, time: '', title: `AMC ends${a.number ? ' · ' + a.number : ''}${a.free ? ' (free service)' : ''}`, client: a.clientName, phone: a.contactPhone, staffIds: [], raw: a, go: 'service/amc/' + a.id }));
+    return out;
+  }, [sites, amcs, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 const OWN_TYPES = ['To-do', 'Meeting', 'Call', 'Site visit', 'Reminder'];
 export const holidaysOf = (company) => Object.fromEntries(String(company.holidays || '').split('\n').map((l) => /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(l.trim())).filter(Boolean).map((m) => [m[1], m[2] || 'Holiday']));
 export const dayLimitOf = (company) => Number(company.dayLimit) || 4;
@@ -80,7 +118,7 @@ function usePlan(from, to, opts = {}) {
     const sortDay = (list) => [...list].sort((a, b) => (toMin(a.time) ?? 9999) - (toMin(b.time) ?? 9999) || (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
     const forPerson = (sid, d) => clash(sortDay(items.filter((x) => x.date === d && x.staffIds.includes(sid)).map((x) => ({ ...x }))));
     const load = (list) => list.filter((x) => ['ticket', 'job'].includes(x.kind) && !x.done).length;
-    return { items, staff, teamOf, onLeave, unplanned, forPerson, sortDay, clash, load, hol, limit };
+    return { items, staff, teamOf, onLeave, unplanned, forPerson, sortDay, clash, load, hol, limit, leaves };
   }, [tks, openT, visits, follows, invs, leaves, staff, company]);
 }
 
@@ -103,7 +141,7 @@ function icsFile(list, name) {
 }
 
 /* ---------- My day: one person's day in time order (phone first) ---------- */
-function MyDayCal({ user, staffAll, myTeam }) {
+function MyDayCal({ user, staffAll, myTeam, planner }) {
   const admin = isAdminU(user);
   const people = staffAll.filter((x) => x.active !== false && (x.id === user.staffId || admin || myTeam.has(x.id))).sort((a, b) => (a.id === user.staffId ? -1 : b.id === user.staffId ? 1 : a.name.localeCompare(b.name)));
   const [sid, setSid] = useState(user.staffId || people[0]?.id || '');
@@ -123,16 +161,20 @@ function MyDayCal({ user, staffAll, myTeam }) {
   const sharedRows = useCol('planner', [['staffId', '==', sid || '_'], ['shared', '==', true], ['date', '>=', days[0]], ['date', '<=', days[6]]], !mine && !!sid);
   const pending = useCol('planner', [ownKey, ['done', '==', false]], mine).filter((x) => x.date < today());
   const [ownForm, setOwnForm] = useState(null);
+  const filt = useCalFilter();
+  const comp = useCompanyDates(days[0], days[6], user);
   const ownItem = (x) => ({ k: 'o' + x.id, kind: 'own', date: x.date, time: x.time || '', hours: num(x.hours) || 0, title: x.title, typ: x.type, client: x.client, address: x.address, phone: x.phone, note: x.note, done: !!x.done, shared: !!x.shared, raw: x, go: 'calendar' });
   const own = (d) => (mine ? ownRows : sharedRows).filter((x) => x.date === d).map(ownItem);
-  const extra = (d) => [...(mine && hasAny(user, 'accounts') ? plan.items.filter((x) => x.kind === 'pay' && x.date === d) : []), ...own(d)];
-  const list = sid ? plan.clash(plan.sortDay([...plan.forPerson(sid, day), ...extra(day)])) : [];
+  const extra = (d) => [...(mine && hasAny(user, 'accounts') ? plan.items.filter((x) => x.kind === 'pay' && x.date === d) : []), ...(mine ? comp.filter((x) => x.date === d) : []), ...own(d)];
+  const all = sid ? plan.clash(plan.sortDay([...plan.forPerson(sid, day), ...extra(day)])) : [];
+  const list = all.filter(filt.show);
+  const kindsHere = [...new Set([...plan.items.filter((x) => x.staffIds.includes(sid)).map((x) => groupOf(x.kind)), ...(mine ? comp.map((x) => groupOf(x.kind)) : []), ...(mine && hasAny(user, 'accounts') ? ['pay'] : []), ...(mine ? ['own'] : [])])];
   const setOwn = (x, patch, msg) => act(() => setQuiet('planner', x.id, { ...patch, uid: user.id, updatedAt: Date.now() }), msg);
   const leave = sid && plan.onLeave(sid, day);
   const hol = plan.hol[day];
   const unplanned = plan.unplanned.filter((x) => x.assigneeStaffId === sid);
   const route = routeUrl(list.filter((x) => !x.done));
-  const count = (d) => (sid ? plan.forPerson(sid, d).filter((x) => !x.done).length + extra(d).length : 0);
+  const count = (d) => (sid ? [...plan.forPerson(sid, d).filter((x) => !x.done), ...extra(d)].filter(filt.show).length : 0);
   if (!sid) return <Card><Empty icon="calendar" title="Your login is not linked to a staff record">Ask the Admin to link your login to your name in Staff & Teams, so your tickets and jobs show here.</Empty></Card>;
   return (<>
     <div className="md-top">
@@ -153,10 +195,11 @@ function MyDayCal({ user, staffAll, myTeam }) {
         <button className="btn sm" onClick={() => setForm({ assigneeStaffId: sid, due: day })}>+ Ticket</button>
       </div>
     </div>
+    <FilterChips f={filt} kinds={kindsHere} />
     {hol && <Note tone="amber"><b>Holiday:</b> {hol}</Note>}
     {leave && <Note tone="amber"><b>On leave</b> ({leave.type || 'Leave'}{leave.from !== leave.to ? `, ${fmtDate(leave.from)} – ${fmtDate(leave.to)}` : ''}){list.some((x) => !x.done) ? ' — but has work planned. Move it to someone else.' : ''}</Note>}
     {list.some((x) => x.clash) && <Note tone="red">Two jobs at the same time — change a time or give one to someone else.</Note>}
-    {list.length === 0 ? <Card><Empty icon="calendar" title="Nothing planned">{unplanned.length ? 'Plan something from “Not planned” below.' : 'A free day.'}</Empty></Card> : (
+    {list.length === 0 ? <Card><Empty icon="calendar" title={all.length ? 'Nothing to show' : 'Nothing planned'}>{all.length ? `${all.length} item(s) hidden by the filters above. ` : ''}{unplanned.length ? 'Plan something from “Not planned” below.' : 'A free day.'}</Empty></Card> : (
       <ul className="md-list">{list.map((x) => (
         <li key={x.k} className={'md-item k-' + x.kind + (x.done ? ' done' : '') + (x.clash ? ' clash' : '') + (x.late ? ' late' : '')}>
           <div className="md-time">{x.time || '—'}{x.hours ? <span>{x.hours} h</span> : null}</div>
@@ -170,6 +213,7 @@ function MyDayCal({ user, staffAll, myTeam }) {
             {x.address && <a className="qbtn" href={mapsLink(x.address)} target="_blank" rel="noreferrer"><Icon k="compass" size={13} /> Navigate</a>}
             {x.phone && <a className="qbtn" href={'tel:' + x.phone}><Icon k="phone" size={13} /> Call</a>}
             {x.kind === 'ticket' && !x.done && <button className="qbtn" onClick={() => setOpen(x.raw.id)}><Icon k="play" size={13} /> {x.raw.status === 'In progress' ? 'Continue' : 'Open'}</button>}
+            {x.kind === 'ticket' && !x.done && planner && <button className="qbtn" onClick={() => setPlanT({ x: x.raw, date: x.date })}>Move</button>}
             {x.kind === 'own' && mine && !x.done && <button className="qbtn" onClick={() => setOwn(x.raw, { date: addDays(x.date, 1) }, 'Moved to ' + fmtDate(addDays(x.date, 1)))}>Tomorrow</button>}
             <button className="qbtn" onClick={() => icsFile([x], x.title)} title="Add to my phone calendar"><Icon k="calendar" size={13} /> Remind me</button>
           </div>
@@ -304,6 +348,7 @@ function PeopleWeek({ user, week, staffAll, myTeam }) {
   const [planT, setPlanT] = useState(null);
   const [open, setOpen] = useState(null);
   const [day, setDay] = useState(today()); // phone
+  const filt = useCalFilter();
   const pool = staffAll.filter((x) => x.active !== false && (admin || myTeam.has(x.id) || x.id === user.staffId));
   const depts = [...new Set(pool.map((x) => x.department).filter(Boolean))].sort();
   const people = pool.filter((x) => !dept || x.department === dept).sort((a, b) => (a.department || '').localeCompare(b.department || '') || a.name.localeCompare(b.name));
@@ -326,6 +371,7 @@ function PeopleWeek({ user, week, staffAll, myTeam }) {
     </button>
   );
   return (<>
+    <FilterChips f={filt} kinds={['ticket', 'job', ...(admin || hasAny(user, 'sales') ? ['follow'] : [])]} />
     <div className="pw-bar">
       {depts.length > 1 && <select value={dept} onChange={(e) => setDept(e.target.value)}><option value="">All departments</option>{depts.map((d) => <option key={d}>{d}</option>)}</select>}
       <span className="muted small"><span className="ld-key ld-ok" /> under {plan.limit} jobs <span className="ld-key ld-full" /> {plan.limit} <span className="ld-key ld-over" /> more than {plan.limit} a day (Settings → Company)</span>
@@ -341,7 +387,7 @@ function PeopleWeek({ user, week, staffAll, myTeam }) {
                 <td className="cal-team"><b>{p.name}</b><div className="muted small">{p.designation || p.department || ''}</div>
                   {p.phone && plan.forPerson(p.id, today()).some((x) => x.kind === 'ticket' && !x.done) && <a className="link small" href={waLink(p.phone, dayListText(p.name, plan.forPerson(p.id, today()).filter((x) => x.kind === 'ticket' && !x.done).map((x) => x.raw)))} target="_blank" rel="noreferrer">Send today’s list</a>}</td>
                 {days.map((d) => {
-                  const list = plan.forPerson(p.id, d); const lv = plan.onLeave(p.id, d);
+                  const list = plan.forPerson(p.id, d).filter(filt.show); const lv = plan.onLeave(p.id, d);
                   return (
                     <td key={d} className={'cal-cell add' + (d === today() ? ' today' : '') + (lv ? ' on-leave' : plan.hol[d] ? ' hol' : tone(plan.load(list)))} onDragOver={(e) => e.preventDefault()} onDrop={drop(p.id, d)}
                       onClick={(e) => { if (e.target === e.currentTarget && !lv) setForm({ assigneeStaffId: p.id, due: d }); }}>
@@ -361,11 +407,11 @@ function PeopleWeek({ user, week, staffAll, myTeam }) {
         <div className="cal-days">{days.map((d) => <button key={d} className={(d === (days.includes(day) ? day : days[0]) ? 'on ' : '') + (d === today() ? 'today' : '')} onClick={() => setDay(d)}><span>{new Date(d).toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{new Date(d).getDate()}</b></button>)}</div>
         {people.map((p) => {
           const d = days.includes(day) ? day : days[0];
-          const list = plan.forPerson(p.id, d); const lv = plan.onLeave(p.id, d);
+          const list = plan.forPerson(p.id, d).filter(filt.show); const lv = plan.onLeave(p.id, d);
           return (
             <section key={p.id} className={'card cal-p-team' + (lv ? ' on-leave' : tone(plan.load(list)))}>
               <div className="cal-p-head"><div><b>{p.name}</b> <span className="muted small">{plan.load(list)} job{plan.load(list) === 1 ? '' : 's'}{lv ? ' · on leave' : ''}</span></div><button className="btn ghost sm" onClick={() => setForm({ assigneeStaffId: p.id, due: d })}>+ Ticket</button></div>
-              {list.length > 0 && <div className="cal-p-list">{list.map(chip)}</div>}
+              {list.length > 0 && <div className="cal-p-list">{list.map((x) => (x.kind === 'ticket' && !x.done ? <div key={x.k} className="cal-move-row">{chip(x)}<button className="btn ghost sm" onClick={() => setPlanT(x.raw)} aria-label={'Move ' + x.title}>Move</button></div> : chip(x)))}</div>}
             </section>
           );
         })}
@@ -383,7 +429,7 @@ function PeopleWeek({ user, week, staffAll, myTeam }) {
       )}
     </div>
     {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
-    {planT && <PlanTicket x={planT} date={today()} staffAll={staffAll} plan={plan} onClose={() => setPlanT(null)} />}
+    {planT && <PlanTicket x={planT} date={planT.due && planT.due >= today() ? planT.due : today()} staffAll={staffAll} plan={plan} onClose={() => setPlanT(null)} />}
     {open && <TicketLoader id={open} user={user} onClose={() => setOpen(null)} />}
   </>);
 }
@@ -397,6 +443,13 @@ function TeamsWeek({ user, week, setWeek }) {
   const [newJob, setNewJob] = useState(null);
   const [day, setDay] = useState(today()); // phone view: one day at a time
   const canPlan = hasAny(user, 'projects', 'service');
+  const filt = useCalFilter();
+  const comp = useCompanyDates(days[0], days[6], user).filter((x) => x.kind !== 'renew');
+  const [moveV, setMoveV] = useState(null);
+  const compFor = (teamId, d) => (filt.show('company') ? comp.filter((x) => x.date === d && (x.teamId || null) === teamId) : []);
+  const compChip = (x) => <button key={x.k} className={'cal-co k-' + x.kind + (x.late ? ' late' : '')} onClick={() => go(x.go)} title={`${x.title} — ${x.client}`}><Icon k={x.kind === 'dispatch' ? 'inventory' : 'check'} size={12} /> {x.client}<span>{x.kind === 'dispatch' ? x.title.replace(' at site', '') : 'Target handover'}</span></button>;
+  // the stage each site is at, so next week can be planned from here
+  const siteChip = (p) => { const ns = nextStep(p); return <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={ns.sub || p.title}><Icon k="site" size={13} /> {p.clientName} · {installPct(p)}%<span className={'cal-stage' + (ns.wait ? ' wait' : '')}>{ns.text}</span></button>; };
   const working = (teamId) => sites.filter((p) => p.teamId === teamId && sent(p, 1) && !p.handoverAt);
   const waiting = (teamId) => sites.filter((p) => p.teamId === teamId && !sent(p, 1));
   const staff = useCol('staff');
@@ -414,25 +467,29 @@ function TeamsWeek({ user, week, setWeek }) {
 
   return (
     <>
+      <FilterChips f={filt} kinds={['job', 'ticket', ...(comp.length || isAdminU(user) || hasAny(user, 'projects', 'stores') ? ['company'] : [])]} />
       {/* Phone: pick a day, then each team's jobs for that day */}
       <div className="cal-phone">
         <div className="cal-days">{days.map((d) => <button key={d} className={(d === (days.includes(day) ? day : days[0]) ? 'on ' : '') + (d === today() ? 'today' : '')} onClick={() => setDay(d)}><span>{new Date(d).toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{new Date(d).getDate()}</b></button>)}</div>
         {rows.map((tm) => {
           const d = days.includes(day) ? day : days[0];
-          const dv = visits.filter((v) => (v.teamId || null) === tm.id && v.date === d);
-          const dd = diary.filter((x) => x.teamId === tm.id && x.date === d);
+          const dv = filt.show('job') ? visits.filter((v) => (v.teamId || null) === tm.id && v.date === d) : [];
+          const dd = filt.show('job') ? diary.filter((x) => x.teamId === tm.id && x.date === d) : [];
           const w = tm.id ? working(tm.id) : [];
-          const dt = tkFor(tm.id, d);
-          if (tm.id === null && !dv.length) return null;
+          const dt = filt.show('ticket') ? tkFor(tm.id, d) : [];
+          const dc = compFor(tm.id, d);
+          if (tm.id === null && !dv.length && !dc.length) return null;
           if (tm.id === '__tk' && !dt.length) return null;
           return (
             <section key={tm.id || 'none'} className="card cal-p-team">
               <div className="cal-p-head"><div><b>{tm.name}</b>{tm.type && <span className="muted small"> · {tm.type}</span>}</div>
                 {canPlan && tm.id && tm.id !== '__tk' && <button className="btn ghost sm" onClick={() => setNewJob({ teamId: tm.id, date: d })}>+ Plan job</button>}</div>
-              {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)}><Icon k="site" size={13} /> {p.clientName} · {installPct(p)}%</button>)}</div>}
-              {dv.length === 0 && dd.length === 0 && dt.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
+              {w.length > 0 && <div className="cal-sites">{w.map(siteChip)}</div>}
+              {dv.length === 0 && dd.length === 0 && dt.length === 0 && dc.length === 0 ? <p className="muted small" style={{ margin: '6px 0 0' }}>No jobs planned</p> : (
                 <div className="cal-p-list">
-                  {dv.map((v) => <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>)}
+                  {dv.map((v) => { const b = <button key={v.id} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}{v.title ? ' · ' + v.title : ''}</span></button>;
+                    return canPlan && v.status !== 'Done' ? <div key={v.id} className="cal-move-row">{b}<button className="btn ghost sm" onClick={() => setMoveV(v)} aria-label={'Move ' + v.clientName}>Move</button></div> : b; })}
+                  {dc.map(compChip)}
                   {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men · ' : ''}{x.work}</span></button>)}
                   {dt.map(tkChip)}
                 </div>
@@ -446,27 +503,28 @@ function TeamsWeek({ user, week, setWeek }) {
           <table className="cal">
             <thead><tr><th className="cal-team">Team</th>{days.map((d) => <th key={d} className={d === today() ? 'today' : ''}>{dayName(d)}</th>)}</tr></thead>
             <tbody>{rows.map((tm) => {
-              const tv = visits.filter((v) => (v.teamId || null) === tm.id);
-              if (tm.id === null && !tv.length) return null;
+              const tv = filt.show('job') ? visits.filter((v) => (v.teamId || null) === tm.id) : [];
+              if (tm.id === null && !tv.length && !days.some((d) => compFor(null, d).length)) return null;
               if (tm.id === '__tk' && !days.some((d) => tkFor('__tk', d).length)) return null;
               const w = tm.id ? working(tm.id) : [];
               const wt = tm.id ? waiting(tm.id) : [];
               return (
                 <tr key={tm.id || 'none'}>
                   <td className="cal-team"><b>{tm.name}</b>{tm.type && <div className="muted small">{tm.type}</div>}
-                    {w.length > 0 && <div className="cal-sites">{w.map((p) => <button key={p.id} className="cal-site" onClick={() => go('orders/' + p.id)} title={p.title}><Icon k="site" size={13} /> {p.clientName} · {installPct(p)}%</button>)}</div>}
-                    {wt.length > 0 && <div className="muted small">{wt.length} site(s) waiting for material</div>}
+                    {w.length > 0 && <div className="cal-sites">{w.map(siteChip)}</div>}
+                    {wt.length > 0 && <div className="cal-sites wait">{wt.map(siteChip)}</div>}
                   </td>
                   {days.map((d) => {
                     const dv = tv.filter((v) => v.date === d);
-                    const dd = diary.filter((x) => x.teamId === tm.id && x.date === d);
+                    const dd = filt.show('job') ? diary.filter((x) => x.teamId === tm.id && x.date === d) : [];
                     return (
                       <td key={d} className={(d === today() ? 'today ' : '') + (canPlan && tm.id && tm.id !== '__tk' ? 'cal-cell add' : 'cal-cell')} onClick={(e) => { if (canPlan && tm.id && tm.id !== '__tk' && e.target === e.currentTarget) setNewJob({ teamId: tm.id, date: d }); }}
                         onDragOver={(e) => { if (canPlan && tm.id && tm.id !== '__tk') e.preventDefault(); }}
                         onDrop={(e) => { const vid = e.dataTransfer.getData('text/visit'); const v = visits.find((x) => x.id === vid); if (!v || !tm.id || tm.id === '__tk') return; e.preventDefault(); if (v.date === d && v.teamId === tm.id) return; act(() => updateDoc('visits', v.id, { date: d, teamId: tm.id, teamName: tm.name }, v.title), `Moved to ${tm.name}, ${fmtDate(d)}`); }}>
                         {dv.map((v) => <button key={v.id} draggable={canPlan && v.status !== 'Done'} onDragStart={(e) => e.dataTransfer.setData('text/visit', v.id)} className={'cal-job ' + (v.type.startsWith('Breakdown') ? 'red' : v.type.startsWith('AMC') ? 'green' : v.type === 'Site Survey' ? 'purple' : 'blue') + (v.status === 'Done' ? ' done' : '')} onClick={() => go('service/visits/' + v.id)} title={v.title}>{v.status === 'Done' ? '✓ ' : ''}{v.clientName}<span>{v.type.replace(' / Complaint', '').replace('AMC Preventive Visit', 'AMC visit')}</span></button>)}
                         {dd.map((x) => <button key={x.id} className={'cal-diary' + (x.delay && x.delay !== 'No delay' ? ' late' : '')} onClick={() => go('orders/' + x.projectId)} title={x.work}><Icon k="diary" size={13} /> {x.clientName}<span>{x.men ? x.men + ' men' : ''}{x.hours ? ' · ' + x.hours + ' h' : ''}{x.delay && x.delay !== 'No delay' ? ' · ' + x.delay : ''}</span></button>)}
-                        {tkFor(tm.id, d).map(tkChip)}
+                        {filt.show('ticket') && tkFor(tm.id, d).map(tkChip)}
+                        {compFor(tm.id, d).map(compChip)}
                       </td>
                     );
                   })}
@@ -481,8 +539,100 @@ function TeamsWeek({ user, week, setWeek }) {
         {delays.length === 0 ? <Empty>No delays reported</Empty> : <ul className="list">{delays.map(([r, n]) => <li key={r}><span>{r}</span><b>{n} day{n > 1 ? 's' : ''}</b></li>)}</ul>}
       </Card>
       {newJob && <VisitForm initial={newJob} onClose={() => setNewJob(null)} />}
+      {moveV && <MoveVisit v={moveV} teams={teams} onClose={() => setMoveV(null)} />}
     </>
   );
+}
+
+/* Phone: move a site job to another day or team (drag and drop is for computers) */
+function MoveVisit({ v, teams, onClose }) {
+  const [f, setF] = useState({ date: v.date, teamId: v.teamId || '' });
+  const save = () => act(async () => {
+    const tm = teams.find((x) => x.id === f.teamId);
+    if (!tm) throw new Error('Choose the team');
+    await updateDoc('visits', v.id, { date: f.date, teamId: tm.id, teamName: tm.name }, v.title || v.clientName);
+  }, 'Job moved').then(onClose);
+  return (
+    <Modal title={'Move job — ' + v.clientName} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Move</button></>}>
+      <p className="small">{v.type}{v.title ? ' · ' + v.title : ''}</p>
+      <div className="form-grid">
+        <Field label="Day"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="Team"><Select options={teams.map((x) => ({ value: x.id, label: x.name }))} value={f.teamId} onChange={(e) => setF({ ...f, teamId: e.target.value })} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Month: everything at a glance, tap a day for the list ---------- */
+const monthStart = (d) => d.slice(0, 8) + '01';
+function MonthCal({ user, staffAll, myTeam, planner }) {
+  const admin = isAdminU(user);
+  const [month, setMonth] = useState(monthStart(today()));
+  const [day, setDay] = useState(today());
+  const [open, setOpen] = useState(null);
+  const filt = useCalFilter();
+  const start = mondayOf(month);
+  const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  const plan = usePlan(days[0], days[41], { sales: admin || hasAny(user, 'sales'), accounts: admin || hasAny(user, 'accounts') });
+  const comp = useCompanyDates(days[0], days[41], user);
+  const ownKey = user.staffId ? ['staffId', '==', user.staffId] : ['uid', '==', user.id];
+  const ownRows = useCol('planner', [ownKey, ['date', '>=', days[0]], ['date', '<=', days[41]]]);
+  // whose work: planners see their people (the Admin sees everyone); others see their own
+  const scope = admin ? null : new Set([user.staffId, ...(planner ? [...myTeam] : [])].filter(Boolean));
+  const mineOnly = (x) => !scope || x.staffIds.some((id) => scope.has(id)) || (x.kind === 'follow' && hasAny(user, 'sales') && (admin || x.staffIds.includes(user.staffId))) || (x.kind === 'pay' && hasAny(user, 'accounts'));
+  const name = (id) => staffAll.find((x) => x.id === id)?.name || '';
+  const items = useMemo(() => {
+    const out = plan.items.filter((x) => mineOnly(x)).map((x) => ({ ...x }));
+    out.push(...comp);
+    ownRows.forEach((x) => out.push({ k: 'o' + x.id, kind: 'own', date: x.date, time: x.time || '', title: x.title, staffIds: [], done: !!x.done, raw: x, go: 'calendar' }));
+    plan.leaves.filter((l) => !scope || scope.has(l.staffId)).forEach((l) => {
+      for (let d = l.from < days[0] ? days[0] : l.from; d <= l.to && d <= days[41]; d = addDays(d, 1)) out.push({ k: 'l' + l.id + d, kind: 'leave', date: d, time: '', title: (l.staffName || name(l.staffId)) + ' on leave', staffIds: [l.staffId], raw: l, go: 'staff' });
+    });
+    return out;
+  }, [plan, comp, ownRows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = items.filter(filt.show);
+  const on = (d) => plan.sortDay(shown.filter((x) => x.date === d));
+  const kinds = [...new Set(items.map((x) => groupOf(x.kind)))];
+  const mLabel = new Date(month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const list = on(day);
+  const goMonth = (n) => { const d = new Date(month); d.setMonth(d.getMonth() + n); const m = d.toISOString().slice(0, 8) + '01'; setMonth(m); setDay(m <= today() && today() < addDays(m, 31) ? today() : m); };
+  return (<>
+    <div className="mc-bar">
+      <button className="btn ghost" onClick={() => goMonth(-1)} aria-label="Previous month">‹</button>
+      <h3>{mLabel}</h3>
+      <button className="btn ghost" onClick={() => goMonth(1)} aria-label="Next month">›</button>
+      <button className="btn ghost sm" onClick={() => { setMonth(monthStart(today())); setDay(today()); }}>This month</button>
+    </div>
+    <FilterChips f={filt} kinds={kinds} />
+    <Card pad={false} className="mc-card">
+      <div className="mc-grid" role="grid" aria-label={mLabel}>
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => <div key={w} className="mc-wd" role="columnheader">{w}</div>)}
+        {days.map((d) => {
+          const l = on(d); const open2 = l.filter((x) => !x.done);
+          const cls = 'mc-day' + (d.slice(0, 7) !== month.slice(0, 7) ? ' out' : '') + (d === today() ? ' today' : '') + (d === day ? ' sel' : '') + (plan.hol[d] ? ' hol' : '');
+          return (
+            <button key={d} type="button" role="gridcell" className={cls} onClick={() => setDay(d)} aria-label={`${fmtDate(d)}: ${open2.length} item${open2.length === 1 ? '' : 's'}${plan.hol[d] ? ', holiday ' + plan.hol[d] : ''}`}>
+              <span className="mc-n">{new Date(d).getDate()}</span>
+              {plan.hol[d] && <span className="mc-hol">{plan.hol[d]}</span>}
+              <span className="mc-items">{l.slice(0, 3).map((x) => <span key={x.k} className={'mc-it k-' + x.kind + (x.done ? ' done' : '') + (x.late ? ' late' : '')}>{x.kind === 'leave' ? x.title : x.client || x.title}</span>)}{l.length > 3 && <span className="mc-more">+{l.length - 3} more</span>}</span>
+              <span className="mc-dots" aria-hidden="true">{[...new Set(l.map((x) => x.kind))].slice(0, 4).map((k) => <i key={k} className={'k-' + k} />)}{l.length > 0 && <b>{l.length}</b>}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+    <Card title={`${day === today() ? 'Today' : dayName(day)}${plan.hol[day] ? ' · ' + plan.hol[day] : ''}`}>
+      {list.length === 0 ? <p className="muted small">Nothing on this day{items.some((x) => x.date === day) ? ' (some items are hidden by the filters)' : ''}.</p> : (
+        <ul className="md-list">{list.map((x) => (
+          <li key={x.k} className={'md-item k-' + x.kind + (x.done ? ' done' : '') + (x.late ? ' late' : '')} onClick={() => (x.kind === 'ticket' ? setOpen(x.raw.id) : go(x.go))}>
+            <div className="md-time">{x.time || '—'}</div>
+            <div className="grow"><div className="md-kind">{KIND[x.kind]}{x.no ? ' · ' + x.no : ''}{x.who ? ' · ' + x.who : ''}{x.late ? ' · Overdue' : ''}{x.done ? ' · Done' : ''}</div><b>{x.title}</b>{x.client && <div className="small">{x.client}</div>}</div>
+          </li>
+        ))}</ul>
+      )}
+    </Card>
+    {open && <TicketLoader id={open} user={user} onClose={() => setOpen(null)} />}
+  </>);
 }
 
 /* ---------- Daily site diary ---------- */

@@ -6,6 +6,8 @@ One system for the whole company. Every client gets a **client tab** that moves 
 Quotation → Order → Advance → Drawing → Site Ready → Dispatch 1 → Stages 1–4 → Client & civil work → Dispatch 2 → Stages 5–6 → Stage 7 Handover
 ```
 
+**Calendar (v2.35)** — Month view (`MonthCal`), company dates (`useCompanyDates`: projects.expectedHandover, material/material2.neededBy, amcs.end), filters saved in user prefs `calOff`, phone Move (`PlanTicket`, `MoveVisit`), site stage on Teams via SiteWork `nextStep`.
+
 **v2.34 improvements** — pages load on demand (`LOADERS` / `lazyPage` in App.jsx, warmed in the background for offline use; a missing chunk after a deploy reloads once). Quotation drafts in localStorage `dc_qdraft_<uid>_<project|new>` (21 days). Hindi: every `t()` string must have an entry in i18n.js (toasts are translated in `toast()`). Order page tabs (`dc_order_tab` in sessionStorage) with `OrderGlance`. `orderDiff` / `DiffList` show revision changes. Quick quotation mode (`quick`) after picking a preset.
 
 **Shaft construction (v2.33)** — `proposal.shaftType` / `proposal.shaftNote` print as “Shaft Construction” in the technical table; an MS pipe shaft by the client adds a line to the client's scope on the print.

@@ -1648,3 +1648,53 @@ select.mo-month { width: auto; }
 .cost-bar.near > span { background: var(--amber, #b26b00); }
 .cost-bar.over > span { background: var(--red, #c62828); }
 .cost-sum { grid-template-columns: repeat(2, 1fr); }
+/* calendar: filters, company dates, month */
+.cal-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.cal-filter { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.cal-filter i { width: 9px; height: 9px; border-radius: 50%; background: #c5c9d1; }
+.cal-filter.on { color: var(--text, #1d2433); border-color: #b9c3d6; background: #f5f8ff; font-weight: 600; }
+.cal-filter.on.f-ticket i, .mc-dots .k-ticket, .mc-it.k-ticket { background: #2f6fde; }
+.cal-filter.on.f-job i, .mc-dots .k-job, .mc-it.k-job, .mc-dots .k-diary { background: #1a9e50; }
+.cal-filter.on.f-follow i, .mc-dots .k-follow, .mc-it.k-follow { background: #7c4dff; }
+.cal-filter.on.f-pay i, .mc-dots .k-pay, .mc-it.k-pay { background: #e08a00; }
+.cal-filter.on.f-company i, .mc-dots .k-handover, .mc-it.k-handover, .mc-dots .k-dispatch, .mc-it.k-dispatch { background: #0e7c86; }
+.cal-filter.on.f-renew i, .mc-dots .k-renew, .mc-it.k-renew { background: #c2185b; }
+.cal-filter.on.f-leave i, .mc-dots .k-leave, .mc-it.k-leave { background: #8a8f99; }
+.cal-filter.on.f-own i, .mc-dots .k-own, .mc-it.k-own { background: #5b6170; }
+.md-item.k-handover, .md-item.k-dispatch { border-left-color: #0e7c86; }
+.md-item.k-renew { border-left-color: #c2185b; }
+.md-item.k-leave { border-left-color: #8a8f99; }
+.md-item.late .md-kind { color: var(--red, #c62828); }
+.cal-co { display: block; width: 100%; text-align: left; border: 1px dashed #7fb8bd; background: #effafa; color: #0b5d64; border-radius: 6px; padding: 4px 6px; margin-bottom: 4px; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.cal-co.late { border-color: #f3a5a5; background: #fff4f4; color: #a12020; }
+.cal-co span, .cal-stage { display: block; font-weight: 400; font-size: 11px; opacity: .9; }
+.cal-stage.wait { color: #a35f00; }
+.cal-move-row { display: flex; gap: 6px; align-items: flex-start; }
+.cal-move-row > :first-child { flex: 1; min-width: 0; }
+.mc-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mc-bar h3 { margin: 0 6px; min-width: 150px; text-align: center; }
+.mc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mc-wd { padding: 8px; font-size: 12px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+.mc-day { min-height: 96px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; text-align: left; padding: 6px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.mc-day:nth-child(7n+7) { border-right: 0; }
+.mc-day.out { background: #fafbfc; color: #a0a6b1; }
+.mc-day.hol { background: #fff8ec; }
+.mc-day.today .mc-n { background: var(--brand, #0a5bd3); color: #fff; border-radius: 50%; }
+.mc-day.sel { box-shadow: inset 0 0 0 2px var(--brand, #0a5bd3); }
+.mc-n { font-weight: 700; font-size: 13px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+.mc-hol { font-size: 10.5px; color: #a35f00; }
+.mc-items { display: flex; flex-direction: column; gap: 2px; }
+.mc-it { display: block; font-size: 11px; line-height: 1.3; color: #fff; border-radius: 4px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-it.done { opacity: .45; text-decoration: line-through; }
+.mc-it.late { box-shadow: inset 3px 0 0 #c62828; }
+.mc-more { font-size: 11px; color: var(--muted); }
+.mc-dots { display: none; }
+@media (max-width: 760px) {
+  .mc-day { min-height: 58px; padding: 4px; align-items: center; }
+  .mc-items, .mc-hol { display: none; }
+  .mc-dots { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .mc-dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+  .mc-dots b { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .mc-bar h3 { min-width: 0; flex: 1; font-size: 16px; }
+}
+.cal-sites.wait .cal-site { background: #f6f6f8; color: #4a5160; }

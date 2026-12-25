@@ -1,6 +1,13 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.35.0', date: '2026-12-25', items: [
+    'Calendar → Month: the whole month at a glance with coloured items per day; tap a day for its full list. On a phone each day shows coloured dots and a count.',
+    'Company dates on the calendar: target handovers, material needed at site (dispatch 1 and 2) and AMC contracts ending — each shown to the teams that act on them.',
+    'Teams view shows the stage each site is at (e.g. “Stage 4: Door frame installation”, “Waiting for material”), and the sites waiting for material are listed by name.',
+    'Planning on a phone: a Move button on tickets (People and My day) and on site jobs (Teams) to change the day, person or team.',
+    'Filters on every calendar view: switch Tickets, Site jobs, Follow-ups, Payments, Handover & dispatch, AMC renewals, Leave and My diary on or off. Each person\'s choice is remembered.',
+  ] },
   { version: '2.34.1', date: '2026-12-22', items: [
     'One “Cost & profit” card on confirmed orders: planned cost (set while quoting) with expected profit, money spent so far with how much of the plan is used, and a bar that turns amber near the plan and red when spending goes over it.',
     'Profit no longer shows “100%” before any cost is entered — it says “No costs yet”.',
