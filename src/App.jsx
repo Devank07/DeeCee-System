@@ -16,7 +16,7 @@ import { DeviceWatch } from './devices';
 import { NAV, ROLES, OFFICE_ROLES } from './constants';
 import { useRoute, go, Toaster, useSettings, act, useCol, logoUrl, dropLiveCache } from './ui';
 import { openTasks } from './workflow';
-import { rolesOf, hasAny, isOfficeU, isClientU, techOnly, roleLabel } from './roles';
+import { rolesOf, hasAny, isAdminU, isOfficeU, isClientU, techOnly, roleLabel } from './roles';
 import { toLoginId, phoneLoginEmail, waLink, loginLabel } from './utils';
 import { COMPANY_DEFAULTS } from './proposal';
 import { InstallButton, OfflineBanner } from './pwa';
@@ -75,6 +75,13 @@ export default function App() {
     return () => unsub?.();
   }, []);
   useEffect(() => { if (user) warmPages(); }, [!!user]); // eslint-disable-line react-hooks/exhaustive-deps
+  // one-time: records where a company was typed now show the company name (Admin's login does it once)
+  useEffect(() => {
+    if (!user || !isAdminU(user)) return;
+    try { if (localStorage.getItem('dc_coname_v1')) return; } catch { return; }
+    const tm = setTimeout(() => import('./clientName').then((m) => m.fixCompanyNames()).then(() => { try { localStorage.setItem('dc_coname_v1', '1'); } catch { /* ignore */ } }).catch(() => {}), 6000);
+    return () => clearTimeout(tm);
+  }, [!!user]); // eslint-disable-line react-hooks/exhaustive-deps
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const h = () => setHash(location.hash); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
   if (err) return <div className="center-screen"><div className="card card-body">Could not start: {err}</div></div>;

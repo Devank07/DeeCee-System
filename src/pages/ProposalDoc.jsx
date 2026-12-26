@@ -1,3 +1,4 @@
+import { personOf, personTitleOf } from '../clientName';
 import { orderGstOf, orderValueEx } from '../workflow';
 import { warrantyLines } from '../proposal';
 import { waText } from '../prefs';
@@ -50,7 +51,7 @@ function ClientBlock({ p, x, name }) {
   return (
     <div className="pp-client">
       {coLine(p) && <b>{coLine(p)}</b>}
-      <b>{up(name || p.clientName)}</b>
+      {(name || !coLine(p)) && <b>{up(name || p.clientName)}</b>}
       {x.buildingType && <span>{up(x.buildingType)}</span>}
       {(p.siteAddress || '').split('\n').filter(Boolean).map((l, i) => <span key={i}>{up(l)}</span>)}
       {city && <span>{city} ({dotted(stateAbbr(p.siteState))}) INDIA</span>}
@@ -69,7 +70,8 @@ export default function ProposalDoc({ p, onClose, clientView }) {
   const q = p.quote || {};
   // Mr. / Mrs. / M/s. before the name: from the enquiry, else the client record
   const cl = useDoc('clients', p.clientTitle === undefined ? p.clientId || null : null);
-  const cName = titled(p.clientTitle ?? cl?.title, p.clientName);
+  // the person prints under the company (M/s. line); without a company the client's own name prints
+  const cName = titled(p.clientTitle === undefined ? cl?.title : personTitleOf(p), personOf(p));
   const aName = titled(x.architectTitle === 'None' ? '' : x.architectTitle, x.architect);
   const refNo = q.refNo || p.quoteNo;
   const items = (q.items || []).filter((it) => it.desc || num(it.rate));

@@ -1,3 +1,4 @@
+import { clientFields, clientPersonOf, clientPersonTitleOf, renameClientEverywhere } from '../clientName';
 import { ClientNo, Phone } from '../clientRef';
 import PortalInvite from './PortalInvite';
 import { TaskForm } from './Team';
@@ -12,26 +13,19 @@ import { hasAny, isAdminU } from '../roles';
 
 export function ClientForm({ client, onClose, onSaved }) {
   const company = useSettings();
-  const { f, bind, setF } = useForm(client || { name: '', contactPerson: '', phone: '', email: '', address: '', city: '', state: '', gstin: '' });
+  const { f, bind, setF } = useForm(client ? { ...client, person: clientPersonOf(client), personTitle: clientPersonTitleOf(client) } : { name: '', person: '', personTitle: '', contactPerson: '', phone: '', email: '', address: '', city: '', state: '', gstin: '' });
   const save = async () => {
-    if (!f.name.trim()) return act(async () => { throw new Error('Client name is required'); });
-    const data = { company: (f.company || '').trim(), name: f.name.trim(), contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', title: f.title || '', ...(f.office ? { office: f.office } : {}) };
+    if (!(f.company || '').trim() && !(f.person || '').trim()) return act(async () => { throw new Error('Enter the company name or the person\'s name'); });
+    const cf = clientFields(f.company, f.person, f.personTitle);
+    const data = { ...cf, contactPerson: f.contactPerson || '', phone: f.phone || '', email: f.email || '', address: f.address || '', city: f.city || '', state: f.state || stateFromGstin(f.gstin), gstin: (f.gstin || '').toUpperCase(), notes: f.notes || '', ...(f.office ? { office: f.office } : {}) };
     const id = client?.id
       ? (await act(() => updateDoc('clients', client.id, data, data.name), 'Client updated'), client.id)
       : await act(() => addDoc('clients', data, data.name), 'Client added');
     // a renamed client / new phone shows on their orders and AMCs too (issued invoices keep the old copy)
-    if (client?.id && (client.name !== data.name || client.phone !== data.phone || (client.title || '') !== data.title || (client.company || '') !== data.company)) {
-      for (const col of ['projects', 'amcs']) {
-        const rows = await queryOnce(col, [['clientId', '==', client.id]]).catch(() => []);
-        for (const r of rows) {
-          const patch = {};
-          if (client.name !== data.name && r.clientName === client.name) patch.clientName = data.name;
-          if ((client.title || '') !== data.title && col === 'projects') patch.clientTitle = data.title;
-          if ((client.company || '') !== data.company && col === 'projects' && (r.clientCompany || '') === (client.company || '')) patch.clientCompany = data.company;
-          if (client.phone !== data.phone && col === 'projects' && (!r.contactPhone || r.contactPhone === client.phone)) patch.contactPhone = data.phone;
-          if (Object.keys(patch).length) await updateDoc(col, r.id, patch, data.name).catch(() => {});
-        }
-      }
+    if (client?.id && (client.name !== data.name || (client.title || '') !== data.title || (client.company || '') !== data.company || clientPersonOf(client) !== data.person || clientPersonTitleOf(client) !== data.personTitle)) await renameClientEverywhere(client.id, client.name, { ...client, ...data });
+    if (client?.id && client.phone !== data.phone) {
+      const rows = await queryOnce('projects', [['clientId', '==', client.id]]).catch(() => []);
+      for (const r of rows) if (!r.contactPhone || r.contactPhone === client.phone) await updateDoc('projects', r.id, { contactPhone: data.phone }, data.name).catch(() => {});
     }
     onSaved?.(id, data);
     onClose();
@@ -39,8 +33,8 @@ export function ClientForm({ client, onClose, onSaved }) {
   return (
     <Modal title={client?.id ? 'Edit client' : 'New client'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
       <div className="form-grid">
-        <Field label="Company name (if any)" span={2} hint="Prints first on quotations, above the person's name"><input {...bind('company')} placeholder="Leave blank for a person" /></Field>
-        <Field label="Client name *" span={2} hint="Mr. / Mrs. / Ms. / Dr. / M/s. prints before the name on quotations, invoices and PDFs"><div className="title-row"><select className="title-sel" value={f.title || ''} onChange={(e) => setF((s) => ({ ...s, title: e.target.value }))} aria-label="Title"><option value="">None</option>{TITLES.map((t) => <option key={t}>{t}</option>)}</select><input {...bind('name')} autoFocus /></div></Field>
+        <Field label="Company name (if any)" span={2} hint="When filled, the client is shown by the company name everywhere"><input {...bind('company')} placeholder="Leave blank for a person" autoFocus /></Field>
+        <Field label={(f.company || '').trim() ? "Person's name" : "Client name *"} span={2} hint={(f.company || '').trim() ? 'Prints under the company name on quotations' : 'Mr. / Mrs. / Ms. / Dr. prints before the name on quotations, invoices and PDFs'}><div className="title-row"><select className="title-sel" value={f.personTitle || ''} onChange={(e) => setF((s) => ({ ...s, personTitle: e.target.value }))} aria-label="Title"><option value="">None</option>{TITLES.filter((t) => !/^m\/s/i.test(t)).map((t) => <option key={t}>{t}</option>)}</select><input {...bind('person')} /></div></Field>
         <Field label="Contact person"><input {...bind('contactPerson')} /></Field>
         <Field label="Phone"><input {...bind('phone')} inputMode="tel" /></Field>
         <Field label="Email"><input {...bind('email')} type="email" /></Field>
@@ -145,7 +139,7 @@ function ClientDetail({ c, user, onEdit, form, setForm }) {
             <dt>Email</dt><dd>{c.email || '—'}</dd>
             <dt>Address</dt><dd>{c.address ? <a href={mapsLink(c.address)} target="_blank" rel="noreferrer">{c.address}</a> : '—'}</dd>
             <dt>State</dt><dd>{c.state || '—'}</dd>
-            {c.company && <><dt>Company</dt><dd>{c.company}</dd></>}
+            {c.company && clientPersonOf(c) && <><dt>Person</dt><dd>{[clientPersonTitleOf(c), clientPersonOf(c)].filter(Boolean).join(' ')}</dd></>}
             <dt>GSTIN</dt><dd>{c.gstin || '—'}</dd>
             {c.notes && <><dt>Notes</dt><dd>{c.notes}</dd></>}
             {isAdminU(user) && <><dt>Portal access</dt><dd>{users.length ? users.map((u) => u.email).join(', ') : <span className="muted">Not set up</span>}</dd></>}

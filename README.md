@@ -6,6 +6,8 @@ One system for the whole company. Every client gets a **client tab** that moves 
 Quotation → Order → Advance → Drawing → Site Ready → Dispatch 1 → Stages 1–4 → Client & civil work → Dispatch 2 → Stages 5–6 → Stage 7 Handover
 ```
 
+**Client company name (v2.37)** — `src/clientName.js`: with a company, `clientName` / `clients.name` = company, the person is in `clientPerson` / `clients.person` with `personTitle`, and `clientTitle` = 'M/s.'. `renameClientEverywhere` updates projects, AMCs, open visits and complaints. `fixCompanyNames` converts older records once (Admin login, flag `dc_coname_v1`).
+
 **Cancel order (v2.36)** — `pages/CancelOrder.jsx`: Admin / Sales / Accounts / Projects. Saves `projects.cancel {reason, at, by, prevStatus, received}`; removes Scheduled visits, closes open tasks, cancels active AMCs and (Accounts / Service / Admin) unpaid invoices. Rules: Projects may set status Cancelled / Order / On Hold; Sales & Accounts may delete Scheduled visits and set an AMC to Cancelled.
 
 **Calendar (v2.35)** — Month view (`MonthCal`), company dates (`useCompanyDates`: projects.expectedHandover, material/material2.neededBy, amcs.end), filters saved in user prefs `calOff`, phone Move (`PlanTicket`, `MoveVisit`), site stage on Teams via SiteWork `nextStep`.

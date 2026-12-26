@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.37.0', date: '2026-12-26', items: [
+    'When a company name is entered, the client is shown by the company name everywhere in the software — orders, enquiries, clients, search, AMCs, jobs, calendar, portal. The person is kept as the contact.',
+    'The quotation still prints “M/s. Company” with the person’s name under it.',
+    'Clients → Edit: “Company name” and “Person’s name” are separate. Adding or removing a company updates the client’s orders, AMCs, open jobs and complaints (issued invoices keep their copy).',
+    'Clients already saved with a company are switched over automatically the first time the Admin opens the app.',
+  ] },
   { version: '2.36.0', date: '2026-12-25', items: [
     'New “Cancel order” button on the order page for Admin, Sales, Accounts and the Installation manager. It asks for the reason and shows what is linked to the order.',
     'In one go it can remove the planned site jobs, close open tickets, cancel the AMC / free service and (for Accounts / Admin) cancel unpaid invoices. Partly paid invoices and money already received are flagged for Accounts.',
