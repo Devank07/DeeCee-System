@@ -1,6 +1,17 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.38.0', date: '2026-12-30', items: [
+    'Order page: Back, WhatsApp and + Ticket stay at the top; Client portal, Edit details, Order value & terms and Cancel order (in red, last) are under “More”.',
+    'New complaint alerts are a small pop-up instead of a red bar over every page. “Later” hides it for this visit (it stays in the bell and My day); ordinary complaints tuck away after 15 seconds, critical ones stay until opened.',
+    'My day is grouped by kind — Payment overdue, AMC renewal, Price to enter, Complaint… — worst first, each with a count. Groups open and close; closed ones show the first names.',
+    'On a computer, My day shows the to-do list beside the numbers and today’s field jobs.',
+    'Phone: the order progress shows the current step large (“Step 7 of 11”) with a bar; “All steps” opens the full list.',
+    'Phone lists: tighter cards with the client no. on the same line as the name; search and CSV on one line; filter chips scroll in one row.',
+    'Buttons: secondary buttons are outlined so the one main (blue) action stands out; danger actions are red.',
+    'Grey placeholders while lists load, instead of “Nothing here yet” for a moment.',
+    'My settings → Phone bottom bar: choose your own four tabs.',
+  ] },
   { version: '2.37.0', date: '2026-12-26', items: [
     'When a company name is entered, the client is shown by the company name everywhere in the software — orders, enquiries, clients, search, AMCs, jobs, calendar, portal. The person is kept as the contact.',
     'The quotation still prints “M/s. Company” with the person’s name under it.',

@@ -34,12 +34,23 @@ const scoped = (filters, teamId) => (teamId ? [...filters, ['teamId', '==', team
 const LINGER = 4 * 60 * 1000;
 const EMPTY = [];
 const live = new Map();
+// lists still loading for the first time — screens show grey placeholders instead of "Nothing here yet"
+const loadSubs = new Set();
+let pingT = null;
+const ping = () => { clearTimeout(pingT); pingT = setTimeout(() => loadSubs.forEach((f) => f()), 30); };
+const anyWaiting = () => { for (const e of live.values()) if (e.data === undefined && e.cbs.size) return true; return false; };
+export function useLoading() {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((x) => x + 1); loadSubs.add(f); return () => { loadSubs.delete(f); }; }, []);
+  return anyWaiting();
+}
 function share(key, start, cb) {
   let e = live.get(key);
   if (!e) {
     e = { data: undefined, cbs: new Set(), unsub: null, timer: null, start };
     live.set(key, e);
-    e.unsub = start((data) => { e.data = data; e.cbs.forEach((f) => f(data)); });
+    e.unsub = start((data) => { const first = e.data === undefined; e.data = data; e.cbs.forEach((f) => f(data)); if (first) ping(); });
+    ping();
   }
   clearTimeout(e.timer);
   e.cbs.add(cb);
@@ -151,7 +162,7 @@ export const Select = ({ options, placeholder, ...p }) => (
 export const PageHeader = ({ title, sub, actions }) => (
   <div className="page-head">
     <div><h1>{title}</h1>{sub && <div className="muted sub">{sub}</div>}</div>
-    {actions && <div className="row gap wrap">{actions}</div>}
+    {actions && <div className="row gap wrap actions">{actions}</div>}
   </div>
 );
 export const Card = ({ title, actions, children, className = '', pad = true, id }) => (
@@ -238,10 +249,11 @@ export function Modal({ title, onClose, children, footer, wide }) {
 
 /* ---------- data table with search + CSV ---------- */
 // on phones each row becomes a card: column.mobile = 'title' (card heading), 'sub' (under the heading), 'hide'
-const mClass = (c) => { const m = c.mobile || (c.key === 'clientNo' ? 'sub' : ''); return m ? ' m-' + m : ''; };
+const mClass = (c) => { const m = c.mobile || (c.key === 'clientNo' ? 'cno' : ''); return m ? ' m-' + m : ''; };
 const rowPhone = (r) => r.phone || r.contactPhone || r.clientPhone || '';
 export function DataTable({ columns, rows, onRow, csvName, searchable = true, empty, toolbar, initialSort, phoneOf = rowPhone, waText }) {
   const [q, setQ] = useState('');
+  const loading = useLoading();
   // the sort you pick is remembered for this list, so it opens the same way next time
   const sortStore = csvName ? 'dc_sort_' + csvName : null;
   const [sort, setSortState] = useState(() => {
@@ -266,11 +278,12 @@ export function DataTable({ columns, rows, onRow, csvName, searchable = true, em
     <div className="table-wrap">
       {(searchable || csvName || toolbar) && (
         <div className="table-tools">
-          {searchable && <input className="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />}
-          <div className="row gap">{toolbar}{csvName && <button className="btn ghost sm" onClick={() => downloadFile(csvName + '.csv', toCSV(filtered, columns.filter((c) => !c.noExport)), 'text/csv')}>Export CSV</button>}</div>
+          {searchable && <input className="search" type="search" placeholder="Search…" aria-label="Search this list" value={q} onChange={(e) => setQ(e.target.value)} />}
+          {q && <span className="muted small tl-count">{filtered.length} found</span>}
+          <div className="row gap">{toolbar}{csvName && <button className="btn ghost sm" title="Download this list for Excel" aria-label="Export CSV — download this list for Excel" onClick={() => downloadFile(csvName + '.csv', toCSV(filtered, columns.filter((c) => !c.noExport)), 'text/csv')}><span className="tl-long">Export CSV</span><span className="tl-short" aria-hidden="true">CSV ⤓</span></button>}</div>
         </div>
       )}
-      {filtered.length === 0 ? (q ? <Empty>No matches for “{q}”. <button className="link" onClick={() => setQ('')}>Clear search</button></Empty> : empty && typeof empty === 'object' && !React.isValidElement(empty) ? <Empty {...empty} /> : <Empty>{empty || 'Nothing here yet'}</Empty>) : (
+      {filtered.length === 0 && !q && loading ? <Skeleton rows={5} /> : filtered.length === 0 ? (q ? <Empty>No matches for “{q}”. <button className="link" onClick={() => setQ('')}>Clear search</button></Empty> : empty && typeof empty === 'object' && !React.isValidElement(empty) ? <Empty {...empty} /> : <Empty>{empty || 'Nothing here yet'}</Empty>) : (
         <div className="table-scroll">
           <table>
             <thead><tr>{columns.map((c) => (
@@ -308,7 +321,10 @@ export function Pipeline({ p, compact }) {
     const li = ol?.children[cur];
     if (ol && li && !compact) ol.scrollLeft = Math.max(0, li.offsetLeft - ol.clientWidth / 2 + li.clientWidth / 2);
   }, [cur, compact]);
-  return (
+  const [all, setAll] = useState(false);
+  const done = list.filter((x) => x.done).length;
+  const now = list[cur];
+  const ol = (
     <ol ref={ref} className={'pipeline' + (compact ? ' compact' : '')}>
       {list.map((s, i) => (
         <li key={s.key} className={s.done ? 'done' : s.open ? 'open' : 'wait'}>
@@ -321,6 +337,22 @@ export function Pipeline({ p, compact }) {
         </li>
       ))}
     </ol>
+  );
+  if (compact) return ol;
+  // phone: the step the order is at, large, with a bar — tap to see every step
+  return (
+    <div className={'pipe-wrap' + (all ? ' all' : '')}>
+      <button type="button" className="pipe-sum" aria-expanded={all} onClick={() => setAll(!all)}>
+        {now ? <>
+          <span className="pipe-step">Step {cur + 1} of {list.length}</span>
+          <b>{now.label}</b>
+          <span className="pipe-det">{now.team}{(now.open ? now.detail || 'Action needed' : now.waiting || now.detail) ? ' · ' + (now.open ? now.detail || 'Action needed' : now.waiting || now.detail) : ''}</span>
+        </> : <><span className="pipe-step">All {list.length} steps</span><b>Completed</b></>}
+        <span className="pipe-bar" aria-hidden="true"><i style={{ width: (done / Math.max(1, list.length)) * 100 + '%' }} /></span>
+        <span className="pipe-toggle">{all ? 'Hide steps ▴' : 'All steps ▾'}</span>
+      </button>
+      {ol}
+    </div>
   );
 }
 export function MiniPipeline({ p }) {
@@ -860,5 +892,46 @@ export function ShareSheet({ title, fileName, phone, text, getFile, onClose }) {
         </div>
       )}
     </Modal>
+  );
+}
+
+// "More" menu for actions that are not needed every time; danger items go last, in red
+export function MoreMenu({ items, label = 'More' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const list = items.filter(Boolean).filter((it, i, arr) => it !== '-' || (i > 0 && i < arr.length - 1 && arr[i - 1] !== '-'));
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('touchstart', close); document.addEventListener('keydown', close);
+    setTimeout(() => ref.current?.querySelector('[role=menuitem]')?.focus(), 0);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('touchstart', close); document.removeEventListener('keydown', close); };
+  }, [open]);
+  if (!list.length) return null;
+  const keyNav = (e) => {
+    const els = [...ref.current.querySelectorAll('[role=menuitem]')]; const i = els.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); els[(i + 1) % els.length]?.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); els[(i - 1 + els.length) % els.length]?.focus(); }
+  };
+  return (
+    <div className="more-menu" ref={ref}>
+      <button type="button" className="btn ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{label} <span aria-hidden="true">▾</span></button>
+      {open && (
+        <div className="more-pop" role="menu" onKeyDown={keyNav}>
+          {list.map((it, i) => (it === '-' ? <hr key={i} /> : it.href
+            ? <a key={i} role="menuitem" href={it.href} target="_blank" rel="noreferrer" className={it.danger ? 'danger' : ''} onClick={() => setOpen(false)}>{it.label}</a>
+            : <button key={i} type="button" role="menuitem" className={it.danger ? 'danger' : ''} onClick={() => { setOpen(false); it.onClick(); }}>{it.label}</button>))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// grey placeholder rows while a list loads
+export function Skeleton({ rows = 4 }) {
+  return (
+    <div className="skel" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="skel-row"><i style={{ width: 28 + ((i * 17) % 30) + '%' }} /><i style={{ width: 12 + ((i * 11) % 14) + '%' }} /><i style={{ width: 16 + ((i * 7) % 12) + '%' }} /></div>)}
+    </div>
   );
 }

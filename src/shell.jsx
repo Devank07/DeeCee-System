@@ -3,7 +3,7 @@ import { quoteClientNo } from './utils';
 // and "My day" — the one list of things waiting for this person, shared by the bell and the home page.
 import { PROBLEMS } from './pages/SiteWork';
 const PROBLEM_ROLES = Object.fromEntries(PROBLEMS.map((x) => [x.k, x.roles]));
-import { getPrefs, onPrefs } from './prefs';
+import { getPrefs, onPrefs, pref } from './prefs';
 import { setOfficeList, initOfficeView, setOfficeView, useOfficeView } from './office';
 import { officesOf } from './proposal';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -199,12 +199,17 @@ const PHONE_TABS = {
 };
 const SHORT = { dashboard: 'My day', enquiries: 'Enquiries', orders: 'Orders', clients: 'Clients', billing: 'Billing', calendar: 'Calendar', tech: 'Field app', service: 'Service', tasks: 'Tasks', inventory: 'Material', staff: 'Staff', reports: 'Reports', gallery: 'Gallery' };
 export function phoneTabsFor(user, allowed) {
+  // each person can choose their own four tabs in My settings
+  const own = pref('phoneTabs');
+  if (Array.isArray(own) && own.length) { const t = [...new Set(own)].map((k) => allowed.find((n) => n.key === k)).filter(Boolean).slice(0, 4); if (t.length) return t; }
   const r = rolesOf(user);
   const key = ['admin', 'sales', 'projects', 'service', 'accounts', 'stores', 'drawing'].find((k) => r.includes(k));
   const want = [...(PHONE_TABS[key] || []), ...r.flatMap((k) => PHONE_TABS[k] || []), 'tasks', 'orders'];
   return [...new Set(want)].map((k) => allowed.find((n) => n.key === k)).filter(Boolean).slice(0, 4);
 }
 export function PhoneNav({ user, allowed, current, badges, onMenu }) {
+  const [, redraw] = useState(0);
+  useEffect(() => onPrefs(() => redraw((x) => x + 1)), []);
   const tabs = phoneTabsFor(user, allowed);
   const inTabs = tabs.some((n) => n.key === current);
   return (

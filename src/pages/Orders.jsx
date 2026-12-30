@@ -16,7 +16,7 @@ import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { LicenceCard } from './Reminders';
 import { CancelOrder, RestoreOrder, canCancelOrder } from './CancelOrder';
 import React, { useEffect, useState } from 'react';
-import { goReplace, useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
+import { goReplace, useCol, useDoc, MoreMenu, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Pipeline, MiniPipeline, ProgressBar, ActivityFeed, PhotoUploader, PhotoGrid, FileList, FileUpload, Empty, Stat, Note, PrintDoc, useSettings, OfficeTabs, officeColumn, OrderAmount } from '../ui';
 import { updateDoc, deleteDoc, postActivity, restampTeam, me, setDoc } from '../data';
 import { SITE_CHECKLIST, STATE_NAMES, LEAD_SOURCES } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, num, sum, waLink, mapsLink, daysUntil, shortRef, refSortKey, addrLine, pct, quoteClientNo, addMonths, addDays } from '../utils';
@@ -141,7 +141,7 @@ function OrderList({ user }) {
             // the short quotation number (…/2866A → 2866A) is how the office refers to a client
             { key: 'clientNo', label: 'Client no.', render: (r) => <span className="qno">{shortRef(r.quote?.refNo || r.quoteNo) || '—'}</span>, sortValue: (r) => refSortKey(r.quote?.refNo || r.quoteNo), csv: (r) => shortRef(r.quote?.refNo || r.quoteNo) },
             { mobile: 'title', key: 'code', label: 'Order', render: (r) => <><b>{r.clientName}</b><div className="muted small">{[addrLine(r.siteAddress, r.siteCity), r.contactPhone].filter(Boolean).join(' · ')}</div><div className="muted small">{r.title}</div></>, csv: (r) => `${r.code} ${r.clientName} / ${r.title}` },
-            { key: 'orderAt', label: 'Order date', sortValue: orderAt, render: (r) => orderAt(r) ? <><span>{fmtDate(orderAt(r))}</span><div className="muted small">{MON[new Date(orderAt(r)).getMonth()]} {new Date(orderAt(r)).getFullYear()}</div></> : <span className="muted">—</span>, csv: (r) => (orderAt(r) ? fmtDate(orderAt(r)) : '') },
+            { mobile: 'hide', key: 'orderAt', label: 'Order date', sortValue: orderAt, render: (r) => orderAt(r) ? <><span>{fmtDate(orderAt(r))}</span><div className="muted small">{MON[new Date(orderAt(r)).getMonth()]} {new Date(orderAt(r)).getFullYear()}</div></> : <span className="muted">—</span>, csv: (r) => (orderAt(r) ? fmtDate(orderAt(r)) : '') },
             { mobile: 'hide', key: 'progress', label: 'Progress', render: (r) => <div className="stage-cell"><MiniPipeline p={r} /><span className="muted small">{progressPct(r)}%</span></div>, sortValue: progressPct, csv: progressPct },
             { key: 'next', label: 'Next step', render: (r) => <span className="small">{nextText(r)}</span>, csv: nextText },
             { key: 'teamName', label: 'Site team', value: (r) => r.teamName || '—' },
@@ -225,10 +225,13 @@ export function ClientTab({ id, user }) {
           <button className="btn ghost" onClick={() => go(enquiry ? 'enquiries' : 'orders')}>← Back</button>
           {p.contactPhone && <a className="btn ghost" target="_blank" rel="noreferrer" href={waLink(p.contactPhone, `Dear ${p.contactPerson || p.clientName}, update on your lift ${p.code || ''}: ${nextText(p)}. — ${company.name}`)}>WhatsApp</a>}
           <button className="btn ghost" onClick={() => setModal({ t: 'task' })}>+ Ticket</button>
-          {p.clientId && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'invite' })}>Client portal</button>}
-          {can(user, 'sales', 'projects') && <button className="btn ghost" onClick={() => setModal({ t: 'edit' })}>Edit details</button>}
-          {p.orderConfirmedAt && can(user, 'sales', 'accounts') && <button className="btn ghost" onClick={() => setModal({ t: 'terms' })}>Order value & terms</button>}
-          {['Order', 'On Hold'].includes(p.status) && canCancelOrder(user) && <button className="btn ghost danger-text" onClick={() => setModal({ t: 'cancelOrder' })}>Cancel order</button>}
+          <MoreMenu items={[
+            p.clientId && can(user, 'sales', 'accounts') && { label: 'Client portal', onClick: () => setModal({ t: 'invite' }) },
+            can(user, 'sales', 'projects') && { label: 'Edit details', onClick: () => setModal({ t: 'edit' }) },
+            p.orderConfirmedAt && can(user, 'sales', 'accounts') && { label: 'Order value & terms', onClick: () => setModal({ t: 'terms' }) },
+            ['Order', 'On Hold'].includes(p.status) && canCancelOrder(user) && '-',
+            ['Order', 'On Hold'].includes(p.status) && canCancelOrder(user) && { label: 'Cancel order', danger: true, onClick: () => setModal({ t: 'cancelOrder' }) },
+          ]} />
         </>}
       />
 

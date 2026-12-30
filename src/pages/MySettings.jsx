@@ -1,3 +1,4 @@
+import { phoneTabsFor } from '../shell';
 import React, { useEffect, useState } from 'react';
 import { backend, updateDoc, setQuiet, queryOnce, audit, DEMO, addDoc } from '../data';
 import { useDoc, PageHeader, Card, Field, act, useSettings, Modal, Badge, Note } from '../ui';
@@ -59,6 +60,9 @@ export default function MySettings({ user }) {
               <option value="">{techOnly(user) ? 'Field app' : 'Dashboard / My day'} (normal)</option>
               {pages.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
             </select>
+          </Field>
+          <Field label="Phone bottom bar" span={2} hint="The four pages at the bottom of your phone screen. Everything else is under More.">
+            <PhoneTabsPick user={user} pages={pages} value={p.phoneTabs} onChange={(v) => save({ phoneTabs: v })} />
           </Field>
           {ov.multi && <Field label="Office shown" hint="Which office's lists open first. You can still switch at the top.">
             <select value={ov.view} onChange={(e) => { setOfficeView(e.target.value); save({ officeView: e.target.value }); }}>
@@ -287,6 +291,23 @@ function AddMeAsStaff({ user }) {
       {offices.length > 1 && <Field label="Office"><select value={f.office} onChange={set('office')}><option value="">All offices</option>{offices.map((o) => <option key={o}>{o}</option>)}</select></Field>}
       <p className="muted small" style={{ gridColumn: '1 / -1' }}>You'll show in Staff & Teams as Director (Management), at the top of the organisation chart. Your login keeps Admin and everything else it has now.</p>
       <div className="row gap"><button className="btn" onClick={save}>Add me</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></div>
+    </div>
+  );
+}
+
+function PhoneTabsPick({ user, pages, value, onChange }) {
+  const cur = phoneTabsFor(user, pages).map((n) => n.key);
+  const list = [0, 1, 2, 3].map((i) => cur[i] || '');
+  const set = (i, k) => { const n = [...list]; n[i] = k; onChange(n.filter(Boolean)); };
+  return (
+    <div className="ptab-pick">
+      {list.map((k, i) => (
+        <select key={i} value={k} onChange={(e) => set(i, e.target.value)} aria-label={'Tab ' + (i + 1)}>
+          <option value="">— none —</option>
+          {pages.map((n) => <option key={n.key} value={n.key} disabled={n.key !== k && list.includes(n.key)}>{n.label}</option>)}
+        </select>
+      ))}
+      {Array.isArray(value) && value.length > 0 && <button type="button" className="link small" onClick={() => onChange(null)}>Back to the normal tabs</button>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { MyTasksCard, TeamLeaveCard } from './Team';
 import { Reminders } from './Reminders';
 import { DailySummaryCard } from './DailySummary';
 import React from 'react';
-import { useCol, PageHeader, Card, Stat, go, ActivityFeed, Badge, Empty } from '../ui';
+import { useCol, PageHeader, Card, Stat, go, ActivityFeed, Badge, Empty, Skeleton, useLoading } from '../ui';
 import { inr, sum, today, daysUntil, fmtDate, num } from '../utils';
 import { STEPS, openTasks, quoteTotal } from '../workflow';
 import { ROLES } from '../constants';
@@ -45,8 +45,9 @@ export default function Dashboard({ user }) {
   return (
     <div className="page">
       <PageHeader title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${(user.name || '').split(' ')[0]}`} sub={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${roleLabel(user)}`} />
+      <div className="md-top">
       <MyDayCard user={user} />
-      {isAdminU(user) && <DailySummaryCard />}
+      <div className="md-side">
       <div className="stats">
         {orderStats(user, [
           ['money', money && <Stat key="money" label="Received this month" value={inr(sum(payments, 'amount'))} sub={`${payments.length} payments`} tone="green" onClick={has(user, 'accounts') ? () => go('billing/payments') : undefined} />],
@@ -60,6 +61,17 @@ export default function Dashboard({ user }) {
           ['staff', <Stat key="staff" label="Staff present" value={`${present}/${activeStaff}`} sub="Today" onClick={has(user, 'accounts') ? () => go('staff/attendance') : undefined} />],
         ])}
       </div>
+      {visits.length > 0 && (
+        <Card title={`Field jobs today (${visits.length})`} className="md-jobs">
+          <ul className="attention">{visits.slice().sort((a, b) => (a.time || '').localeCompare(b.time || '')).slice(0, 6).map((v) => (
+            <li key={v.id} onClick={() => go('service/visits/' + v.id)}><Badge tone={v.status === 'Done' ? 'green' : v.type?.startsWith('Breakdown') ? 'red' : 'blue'}>{v.status === 'Done' ? 'Done' : v.time || 'Today'}</Badge><span>{v.clientName}<span className="muted small"> · {v.type?.replace(' / Complaint', '')}{v.teamName ? ' · ' + v.teamName : ''}</span></span><span className="chev">›</span></li>
+          ))}</ul>
+          {visits.length > 6 && <button className="link small" onClick={() => go('calendar/teams')}>See all on the calendar</button>}
+        </Card>
+      )}
+      </div>
+      </div>
+      {isAdminU(user) && <DailySummaryCard />}
 
       <DashboardRequests user={user} />
       <MyTasksCard user={user} />
@@ -109,10 +121,45 @@ function orderStats(user, list) {
   return list.filter(([, el]) => el).sort((a, b) => rank(a[0]) - rank(b[0])).map(([, el]) => el);
 }
 
+/* My day grouped by kind (Payment overdue, AMC renewal, Complaint…), worst first; each group opens and closes */
+const TONE_RANK = { red: 0, amber: 1, blue: 2, green: 3 };
+const groupName = (x) => String(x.tag || 'Other').split(' — ')[0].replace(/\s+\d+ days late$/, ' late').trim();
+function MyDayGroups({ items }) {
+  const groups = [];
+  items.forEach((x) => { const g = groupName(x); let e = groups.find((y) => y.g === g); if (!e) { e = { g, list: [] }; groups.push(e); } e.list.push(x); });
+  groups.forEach((e) => { e.tone = e.list.reduce((t, x) => (TONE_RANK[x.tone] ?? 9) < (TONE_RANK[t] ?? 9) ? x.tone : t, 'green'); });
+  groups.sort((a, b) => (TONE_RANK[a.tone] ?? 9) - (TONE_RANK[b.tone] ?? 9) || b.list.length - a.list.length);
+  const key = 'dc_myday_open';
+  const [open, setOpenS] = React.useState(() => { try { const v = JSON.parse(sessionStorage.getItem(key) || 'null'); if (v) return v; } catch { /* ignore */ } return groups.slice(0, 3).map((e) => e.g); });
+  const setOpen = (v) => { setOpenS(v); try { sessionStorage.setItem(key, JSON.stringify(v)); } catch { /* ignore */ } };
+  const [all, setAll] = React.useState([]);
+  if (groups.length === 1) return <MyDayList items={items} limit={60} />;
+  return (
+    <div className="md-groups">
+      {groups.map((e) => {
+        const isOpen = open.includes(e.g); const many = e.list.length > 4 && !all.includes(e.g);
+        return (
+          <section key={e.g} className={'md-group ' + e.tone}>
+            <button type="button" className="md-ghead" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter((x) => x !== e.g) : [...open, e.g])}>
+              <span className={'md-dot ' + e.tone} aria-hidden="true" /><b>{e.g}</b><span className="md-gcount">{e.list.length}</span>
+              {!isOpen && <span className="md-gpeek">{e.list.slice(0, 2).map((x) => x.text.split(/ owes | · |: /)[0]).join(', ')}{e.list.length > 2 ? '…' : ''}</span>}
+              <span className="chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
+            </button>
+            {isOpen && <>
+              <MyDayList items={e.list.map((x) => ({ ...x, tag: x.tag && x.tag.includes(' — ') ? x.tag.split(' — ').slice(1).join(' — ') : '' }))} limit={many ? 4 : 60} />
+              {many && <button className="link small md-more" onClick={() => setAll([...all, e.g])}>Show all {e.list.length}</button>}
+            </>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 /* The short list at the top: what needs this person today (client requests, tasks and team leave have their own cards below) */
 function MyDayCard({ user }) {
   const all = useMyDay();
-  const [more, setMore] = React.useState(false);
+  const loading = useLoading();
   const below = (x) => x.k.startsWith('req') ? 'from clients' : x.k.startsWith('task') ? 'tasks due' : x.k.startsWith('leave') && x.go === 'dashboard' ? 'leave to approve' : x.k.startsWith('w') ? 'order steps for your team' : null;
   const own = all.filter((x) => !below(x));
   const counts = {};
@@ -120,10 +167,9 @@ function MyDayCard({ user }) {
   const red = all.filter((x) => x.tone === 'red').length;
   return (
     <Card className="myday-card" title={<>Your day {all.length > 0 && <Badge tone={red ? 'red' : 'amber'}>{all.length} waiting</Badge>}</>}>
-      {all.length === 0 ? <Empty>Nothing is waiting for you right now</Empty> : (<>
+      {all.length === 0 && loading ? <Skeleton rows={4} /> : all.length === 0 ? <Empty>Nothing is waiting for you right now</Empty> : (<>
         {Object.keys(counts).length > 0 && <p className="myday-sum">{Object.entries(counts).map(([k, n]) => <span key={k}><b>{n}</b> {k}</span>)}<span className="muted small">— see below</span></p>}
-        {own.length > 0 && <MyDayList items={own} limit={more ? 60 : 8} />}
-        {own.length > 8 && <button className="link" onClick={() => setMore(!more)}>{more ? 'Show less' : `Show all ${own.length}`}</button>}
+        {own.length > 0 && <MyDayGroups items={own} />}
       </>)}
     </Card>
   );

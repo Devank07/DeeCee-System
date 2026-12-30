@@ -186,16 +186,28 @@ function ComplaintAlerts() {
     prev.current = fresh.map((c) => c.id);
   }, [ids]);
   const dismiss = (id) => { const s = [...seen, id]; setSeen(s); try { localStorage.setItem('dc_seen_cmp', JSON.stringify(s.slice(-300))); } catch { /* ignore */ } };
-  if (!fresh.length || pref('alertBar', true) === false) return null;
-  const c = fresh[0];
+  // a small pop-up instead of a bar over every page: "Later" hides it for this visit (it stays in the bell and My day);
+  // ordinary complaints tuck away by themselves after 15 seconds, critical ones stay until opened
+  const [later, setLater] = useState(() => { try { return JSON.parse(sessionStorage.getItem('dc_later_cmp') || '[]'); } catch { return []; } });
+  const snooze = (id) => { const l = [...later, id]; setLater(l); try { sessionStorage.setItem('dc_later_cmp', JSON.stringify(l)); } catch { /* ignore */ } };
+  const shown = fresh.filter((x) => !later.includes(x.id));
+  const top = shown[0];
+  useEffect(() => {
+    if (!top || top.priority?.startsWith('Critical')) return undefined;
+    const tm = setTimeout(() => snooze(top.id), 15000);
+    return () => clearTimeout(tm);
+  }, [top?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!top || pref('alertBar', true) === false) return null;
+  const c = top;
   return (
-    <div className={'alert-bar' + (c.priority?.startsWith('Critical') ? ' critical' : '')} role="alert">
+    <div className={'alert-bar alert-pop' + (c.priority?.startsWith('Critical') ? ' critical' : '')} role="alert">
       <span className="alert-ico"><Icon k="alert" size={18} /></span>
-      <span className="alert-text"><b>New complaint{fresh.length > 1 ? ` (${fresh.length})` : ''}:</b> {c.clientName} — {c.issue} <span className="muted-inv">· {c.priority}</span></span>
+      <span className="alert-text"><b>New complaint{shown.length > 1 ? ` (${shown.length})` : ''}:</b> {c.clientName} — {c.issue} <span className="muted-inv">· {c.priority}</span></span>
       <span className="row gap">
         {perm === 'default' && <button className="btn sm ghost-inv" onClick={() => Notification.requestPermission().then(setPerm)}>Turn on desktop alerts</button>}
         <button className="btn sm ghost-inv" onClick={() => { dismiss(c.id); go('service/complaints/' + c.id); }}>Open</button>
-        <button className="btn sm ghost-inv" onClick={() => dismiss(c.id)}>Dismiss</button>
+        <button className="btn sm ghost-inv" onClick={() => snooze(c.id)}>Later</button>
+        <button className="btn sm ghost-inv" onClick={() => dismiss(c.id)} aria-label="Dismiss — I have seen it">✕</button>
       </span>
     </div>
   );
