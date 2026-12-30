@@ -1,3 +1,4 @@
+# Preview of the new website — not indexed until it moves to www.deeceeelevators.in.
+# At launch, replace this file with: User-agent: *  Allow: /  and the Sitemap line.
 User-agent: *
-Allow: /
-Sitemap: https://www.deeceeelevators.in/sitemap.xml
+Disallow: /
