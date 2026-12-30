@@ -1,6 +1,8 @@
-// Company website. Real photos and videos come from the company's Cloudinary (media.js); photos the office
-// pins in the client gallery in the system are added to "Our work". Forms land in the Company OS
-// (collection webRequests, see firestore.rules). Client names per sector: galleryConfig/site (Settings → Website).
+// Company website. The page is a building: each section is a floor, and the lift panel (COP) on the left — at the
+// bottom on phones — shows the floor you are on and takes you to any floor.
+// Real photos and videos come from the company's Cloudinary (media.js); photos pinned in the system's client gallery
+// are added to "Our work". Forms land in the Company OS (collection webRequests, see firestore.rules).
+// Client names per sector: galleryConfig/site (Settings → Website). WhatsApp number: galleryConfig/main.
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, limit, addDoc, serverTimestamp } from 'firebase/firestore/lite';
 import { firebaseConfig } from '../src/firebaseConfig';
@@ -9,148 +11,163 @@ import { PHOTOS, P, VIDEOS, img, vid, poster } from './media';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const small = matchMedia('(max-width: 760px)').matches;
+const phone = () => innerWidth <= 760;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const db = getFirestore(initializeApp(firebaseConfig));
 $('yr').textContent = new Date().getFullYear();
 
-/* ---------- one scroll loop for everything that follows the scroll ---------- */
+/* ---------- one loop for everything that follows the scroll ---------- */
 const onFrame = [];
 let ticking = false;
 const frame = () => { ticking = false; onFrame.forEach((f) => f()); };
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
-addEventListener('resize', frame);
+const onResize = [];
+addEventListener('resize', () => { onResize.forEach((f) => f()); frame(); });
 
-/* ---------- top bar: solid after the hero, hides while scrolling down, back when scrolling up ---------- */
-const top = $('top'), waBtn = document.querySelector('.wa-float'), nav = $('nav'), menuBtn = $('menuBtn');
+/* ---------- top bar ---------- */
+const top = $('top');
 let lastY = scrollY;
 onFrame.push(() => {
   const y = scrollY;
-  top.classList.toggle('solid', y > innerHeight * 0.8 || nav.classList.contains('open'));
-  if (y > innerHeight && y > lastY + 4 && !nav.classList.contains('open')) top.classList.add('hide');
-  if (y < lastY - 4 || y < innerHeight) top.classList.remove('hide');
+  top.classList.toggle('solid', y > innerHeight * 0.85);
+  if (y > innerHeight && y > lastY + 6) top.classList.add('hide');
+  else if (y < lastY - 6 || y < innerHeight) top.classList.remove('hide');
   lastY = y;
-  waBtn.classList.toggle('show', y > innerHeight * 0.5);
 });
-menuBtn.addEventListener('click', () => { const o = !nav.classList.contains('open'); nav.classList.toggle('open', o); menuBtn.setAttribute('aria-expanded', o); top.classList.toggle('solid', o || scrollY > innerHeight * 0.8); });
-nav.addEventListener('click', (e) => { if (e.target.closest('a')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
-const navIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) nav.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
-['craft', 'journey', 'design', 'sectors', 'work', 'service', 'offices'].forEach((id) => $(id) && navIo.observe($(id)));
 
-/* ---------- door reveal: photos open from the centre when they come into view ---------- */
-const revealIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealIo.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-const reveal = (el) => { if (calm) return; el.classList.add('reveal'); revealIo.observe(el); };
+/* ---------- the lift panel: the display rides from floor to floor ---------- */
+const floors = [...document.querySelectorAll('main > section[data-floor]')];
+const ORDER = floors.map((s) => s.dataset.floor);
+const cop = $('cop'), copNo = $('copNo'), copArw = $('copArw'), copName = $('copName'), copToggle = $('copToggle');
+const btns = [...cop.querySelectorAll('.cop-btns a')];
+let shown = 0, target = 0, riding = false;
+async function rideTo(i) {
+  target = i; if (riding) return; riding = true;
+  while (shown !== target) {
+    copArw.className = 'arw ' + (target > shown ? 'up' : 'down');
+    await wait(110);
+    shown += target > shown ? 1 : -1;
+    copNo.textContent = ORDER[shown];
+  }
+  copArw.className = 'arw';
+  copName.textContent = floors[shown].dataset.name;
+  btns.forEach((b) => b.classList.toggle('on', b.dataset.to === floors[shown].id));
+  riding = false;
+}
+onFrame.push(() => {
+  let on = 0;
+  floors.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) on = i; });
+  if (on !== target) rideTo(on);
+});
+// pressing a floor button lights it until the page arrives
+btns.forEach((b) => b.addEventListener('click', () => {
+  btns.forEach((x) => x.classList.remove('call')); b.classList.add('call');
+  setTimeout(() => b.classList.remove('call'), 1400);
+  cop.classList.remove('open'); copToggle.setAttribute('aria-expanded', 'false');
+}));
+copToggle.addEventListener('click', () => { const o = !cop.classList.contains('open'); cop.classList.toggle('open', o); copToggle.setAttribute('aria-expanded', o); });
+document.addEventListener('click', (e) => { if (cop.classList.contains('open') && !cop.contains(e.target)) { cop.classList.remove('open'); copToggle.setAttribute('aria-expanded', 'false'); } });
 
 /* ---------- numbers count up once ---------- */
 const countIo = new IntersectionObserver((es) => es.forEach((e) => {
   if (!e.isIntersecting) return; countIo.unobserve(e.target);
   const el = e.target, to = Number(el.dataset.count); if (calm) return;
-  const t0 = performance.now();
-  const step = (t) => { const k = Math.min(1, (t - t0) / 1800); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  const t0 = performance.now() + 1700;
+  const step = (t) => { const k = clamp((t - t0) / 1600); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  el.textContent = '0'; requestAnimationFrame(step);
 }));
 document.querySelectorAll('[data-count]').forEach((el) => countIo.observe(el));
 
-/* ---------- hero ---------- */
-const hero = document.querySelector('.hero');
-document.querySelectorAll('.hero h1 .ln').forEach((l) => { l.innerHTML = `<span>${l.innerHTML}</span>`; });
-$('heroBg').style.backgroundImage = `url(${img(P(23).p, 1200, 800)})`;
-requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.add('go')));
-onFrame.push(() => { if (scrollY < innerHeight * 1.2 && !calm) $('heroBg').style.transform = `scale(1.08) translateY(${(scrollY * 0.25).toFixed(1)}px)`; });
-
-// the landing door: the display counts down to G, then the doors open on a real lift — the call button rides to the next one
+/* ---------- G · lobby: the panel counts down to G, the landing doors open on one of our lifts ---------- */
+const lobby = $('lobby'), hv = $('heroVid'), hi = $('heroImg'), callBtn = $('callBtn'), callCap = $('callCap');
 const STOPS = [
   { v: VIDEOS.goldHall, cap: 'Gold landing doors in a stone lobby' },
   { v: VIDEOS.goldCabin, cap: 'Champagne-gold cabin' },
-  { p: 27, cap: 'Gold cabin with wooden floor' },
+  { p: 26, cap: 'Gold cabin under a lattice dome ceiling' },
   { v: VIDEOS.capsule, cap: 'Glass capsule lift' },
   { p: 0, cap: 'Etched back wall and inlaid stone floor' },
-  { p: 22, cap: 'Carved mandala ceiling' },
   { v: VIDEOS.glassHome, cap: 'Glass home lift' },
-  { p: 24, cap: 'Etched gold doors' },
-  { p: 13, cap: 'Home lift with panelled walls' },
+  { p: 24, cap: 'Etched gold doors with backlit panels' },
 ];
-const landing = $('landing'), cabin = $('cabin'), cv = $('cabinVid'), ci = $('cabinImg'), capEl = $('cabinCap');
-const indNo = $('indNo'), arrow = $('indArrow'), callBtn = $('callBtn');
-let floor = 9, busy = false, at = -1;
-const label = (n) => (n === 0 ? 'G' : String(n));
-async function ride(to) {
-  const dir = to > floor ? 'up' : 'down';
-  arrow.className = 'arw ' + dir;
-  while (floor !== to) { await wait(240); floor += dir === 'up' ? 1 : -1; indNo.textContent = label(floor); }
-  arrow.className = 'arw';
-}
+let at = 0, busy = false;
+const big = () => (phone() ? [720, 1280] : [1600, 1000]);
 function load(stop) {
   return new Promise((res) => {
-    let t = 0; const done = () => { clearTimeout(t); res(); }; t = setTimeout(done, 3500);
-    capEl.textContent = stop.cap;
+    let t = 0; const done = () => { clearTimeout(t); res(); }; t = setTimeout(done, 4000);
+    callCap.textContent = stop.cap;
+    const [w, h] = big();
     if (stop.v && !calm) {
-      ci.hidden = true; cv.hidden = false;
-      cv.poster = poster(stop.v, 540, 900);
-      cv.oncanplay = () => { cv.play().catch(() => {}); done(); };
-      cv.onerror = done;
-      cv.src = vid(stop.v, small ? 480 : 720); cv.load();
+      hi.hidden = true; hv.hidden = false;
+      hv.poster = poster(stop.v, w, h);
+      hv.oncanplay = () => { hv.play().catch(() => {}); done(); };
+      hv.onerror = () => { hv.hidden = true; hi.hidden = false; hi.onload = hi.onerror = done; hi.src = poster(stop.v, w, h); };
+      hv.src = vid(stop.v, phone() ? 720 : 1280); hv.load();
     } else {
-      cv.pause(); cv.hidden = true; ci.hidden = false;
-      ci.onload = ci.onerror = done;
-      ci.src = stop.v ? poster(stop.v, 540, 900) : img(P(stop.p).p, 540, 900); ci.alt = stop.cap;
+      hv.pause(); hv.hidden = true; hi.hidden = false;
+      hi.onload = hi.onerror = done;
+      hi.src = stop.v ? poster(stop.v, w, h) : img(P(stop.p).p, w, h);
     }
   });
 }
-async function goTo(i, first) {
-  busy = true; callBtn.classList.add('on');
-  if (!first) { landing.classList.remove('open'); cabin.classList.remove('lit'); await wait(1300); }
-  at = i % STOPS.length;
-  const target = first ? 0 : ((at * 3) % 9) + 1;
-  await Promise.all([ride(target), load(STOPS[at])]);
-  await wait(200);
-  landing.classList.add('open'); requestAnimationFrame(() => cabin.classList.add('lit'));
-  callBtn.classList.remove('on'); busy = false;
-}
-callBtn.addEventListener('click', () => { if (!busy) goTo(at + 1); });
-goTo(0, true);
-new IntersectionObserver(([e]) => { if (!cv.hidden) { if (e.isIntersecting) cv.play().catch(() => {}); else cv.pause(); } }).observe(landing);
+(async () => {
+  // the display starts on the top floor and rides down to G while the first lift loads
+  copNo.textContent = '7';
+  const count = (async () => { for (let f = 6; f >= 0; f--) { copArw.className = 'arw down'; await wait(130); copNo.textContent = f ? String(f) : 'G'; } copArw.className = 'arw'; })();
+  await Promise.all([load(STOPS[0]), count]);
+  lobby.classList.add('open', 'ready');
+})();
+callBtn.addEventListener('click', async () => {
+  if (busy) return; busy = true; callBtn.classList.add('on');
+  lobby.classList.remove('open'); await wait(1150);
+  at = (at + 1) % STOPS.length;
+  await load(STOPS[at]); await wait(150);
+  lobby.classList.add('open'); callBtn.classList.remove('on'); busy = false;
+});
+new IntersectionObserver(([e]) => { if (!hv.hidden) { if (e.isIntersecting) hv.play().catch(() => {}); else hv.pause(); } }).observe(lobby);
 
-/* ---------- craft: two strips drifting in opposite directions with the scroll ---------- */
-const A = [7, 3, 22, 1, 26, 24, 9, 28, 8], B = [10, 17, 5, 27, 11, 19, 29, 15, 20];
-const fig = (i) => `<figure><img loading="lazy" src="${img(P(i).p, 560, 700)}" alt="${esc(P(i).alt)}" /><figcaption>${esc(P(i).alt)}</figcaption></figure>`;
-$('stripA').innerHTML = [...A, ...A.slice(0, 3)].map(fig).join('');
-$('stripB').innerHTML = [...B, ...B.slice(0, 3)].map(fig).join('');
-const craft = $('craft');
-const drift = () => {
-  const r = craft.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-  const k = (innerHeight - r.top) / (innerHeight + r.height);
-  document.querySelectorAll('.strip').forEach((s) => {
-    const max = Math.max(0, s.scrollWidth - innerWidth); const d = Number(s.dataset.drift);
-    const x = d < 0 ? -k * max * 0.6 : -(1 - k) * max * 0.6;
-    s.style.transform = `translateX(${x.toFixed(1)}px)`;
-  });
+/* ---------- 1 · cabins: scroll down, walk sideways past our work ---------- */
+const CHAPTERS = [
+  ['Ceilings', 'Backlit, carved, domed — the part everyone looks up at.', [[7, 'tall'], [26, ''], [22, 'low'], [8, 'wide']]],
+  ['Doors', 'The first thing seen on every floor.', [[3, 'tall'], [24, ''], [17, 'low'], [19, '']]],
+  ['Floors', 'Stone cut and inlaid for each cabin.', [[1, 'wide'], [5, 'low']]],
+  ['Cabins', 'Gold, mirror, steel, wood — finished to suit the building.', [[23, 'tall'], [0, ''], [2, 'low'], [27, 'wide'], [15, '']]],
+];
+const track = $('hsTrack'), hs = $('hs'), hsBar = $('hsBar');
+track.insertAdjacentHTML('beforeend', CHAPTERS.map(([t, d, ps]) => `<div class="hs-ch"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>` +
+  ps.map(([i, k]) => `<figure class="hs-p ${k}"><img loading="lazy" src="${img(P(i).p, k === 'wide' ? 900 : 640, k === 'wide' ? 720 : 800)}" alt="${esc(P(i).alt)}" /><figcaption>${esc(P(i).alt)}</figcaption></figure>`).join('')).join(''));
+let hsOn = false;
+const sizeHs = () => {
+  hsOn = !calm && !phone();
+  hs.style.height = hsOn ? `${track.scrollWidth - innerWidth + innerHeight}px` : '';
 };
-if (!calm) onFrame.push(drift);
-
-/* ---------- journey: the cabin rides the shaft; the photo changes with each milestone ---------- */
-const jb = document.querySelector('.journey-body'), car = $('shaftCar'), rail = document.querySelector('.shaft-rail'), yearEl = $('shaftYear');
-const stones = [...document.querySelectorAll('#milestones li')];
-const picA = $('jPicA'), picB = $('jPicB'); let front = picA, cur = -1;
-stones.forEach((li) => { li.style.setProperty('--pic', `url(${img(P(Number(li.dataset.img)).p, 900, 560)})`); });
-picA.classList.add('off'); picB.classList.add('off');
-const showPic = (i) => {
-  if (i === cur) return; cur = i;
-  const back = front === picA ? picB : picA;
-  back.src = img(P(Number(stones[i].dataset.img)).p, 760, 980);
-  back.classList.remove('off'); front.classList.add('off'); front = back;
-};
+onResize.push(sizeHs); sizeHs();
+track.querySelectorAll('img').forEach((im) => im.addEventListener('load', sizeHs, { once: true }));
 onFrame.push(() => {
-  const r = jb.getBoundingClientRect();
-  const k = Math.min(1, Math.max(0, (innerHeight * 0.45 - r.top) / Math.max(1, r.height - innerHeight * 0.5)));
-  if (rail && car) car.style.transform = `translateY(${(k * (rail.clientHeight - car.offsetHeight)).toFixed(1)}px)`;
-  let on = 0; stones.forEach((li, i) => { if (li.getBoundingClientRect().top < innerHeight * 0.6) on = i; });
-  stones.forEach((li, i) => li.classList.toggle('on', i === on));
-  yearEl.textContent = stones[on].dataset.year.replace(/^Before /, 'Pre ');
-  if (r.top < innerHeight && r.bottom > 0) showPic(on);
+  if (!hsOn) return;
+  const r = hs.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+  const k = clamp(-r.top / (r.height - innerHeight));
+  track.style.transform = `translate3d(${(-k * (track.scrollWidth - innerWidth)).toFixed(1)}px,0,0)`;
+  hsBar.style.transform = `scaleX(${k.toFixed(4)})`;
 });
 
-/* ---------- build your lift ---------- */
+/* ---------- 2 · journey: the photo and the display follow the milestone you are reading ---------- */
+const jr = [...document.querySelectorAll('#jrList li')], jrA = $('jrA'), jrB = $('jrB'), jrYear = $('jrYear');
+let jrFront = jrA, jrCur = -1;
+jr.forEach((li) => li.insertAdjacentHTML('afterbegin', `<img loading="lazy" src="${img(P(Number(li.dataset.img)).p, 900, 675)}" alt="" />`));
+jrA.classList.add('off'); jrB.classList.add('off');
+onFrame.push(() => {
+  const sec = $('journey').getBoundingClientRect(); if (sec.bottom < 0 || sec.top > innerHeight) return;
+  let on = 0; jr.forEach((li, i) => { if (li.getBoundingClientRect().top < innerHeight * 0.55) on = i; });
+  jr.forEach((li, i) => li.classList.toggle('on', i === on));
+  if (on === jrCur) return; jrCur = on;
+  jrYear.textContent = jr[on].dataset.year;
+  const back = jrFront === jrA ? jrB : jrA;
+  back.src = img(P(Number(jr[on].dataset.img)).p, 900, 1100);
+  back.classList.remove('off'); jrFront.classList.add('off'); jrFront = back;
+});
+
+/* ---------- 3 · build your lift ---------- */
 const TYPES = {
   passenger: { name: 'Passenger lift', caps: [4, 6, 8, 10, 13, 15, 20], unit: 'persons', def: 8, max: 20, speed: '1.0 m/s' },
   home: { name: 'Home lift', caps: [3, 4, 5, 6], unit: 'persons', def: 4, max: 6, speed: '0.5 m/s' },
@@ -160,18 +177,18 @@ const TYPES = {
   car: { name: 'Car lift', caps: [2500, 3000, 4000], unit: 'kg', def: 3000, max: 6, speed: '0.3 m/s' },
 };
 const DOORS = { centre: 'Auto centre opening', tele: 'Auto telescopic', glass: 'Glass auto door', swing: 'Manual swing' };
-const FIN = { steel: 'Steel hairline', gold: 'Champagne gold', rose: 'Rose gold & bronze', black: 'Black mirror', glass: 'Panoramic glass' };
+const FIN = { steel: 'Steel hairline', gold: 'Champagne gold', rose: 'Rose gold and bronze', black: 'Black mirror', glass: 'Panoramic glass' };
 const FIN_PIC = { steel: 25, gold: 23, rose: 17, black: 2, glass: 4 };
 const TYPE_PIC = { hospital: 16, home: 13, goods: 6, capsule: 20 };
-const cf = $('configForm'), pv = $('pvShaft'), pvA = $('pvImgA'), pvB = $('pvImgB');
+const cf = $('configForm'), pv = $('pvShaft'), pvA = $('pvImgA'), pvB = $('pvImgB'), range = $('floors');
 let capV = 8, openT = null, pvFront = pvA, pvSrc = '';
 pvB.style.opacity = 0;
 const val = (n) => cf.querySelector(`input[name="${n}"]:checked`)?.value;
-function capChips(t) {
+function capKeys(t) {
   const T = TYPES[t]; if (!T.caps.includes(capV)) capV = T.def;
   $('capLegend').textContent = T.unit === 'kg' ? 'Load' : 'Persons';
   $('cCap').innerHTML = T.caps.map((c) => `<label><input type="radio" name="cap" value="${c}" ${c === capV ? 'checked' : ''} /><span>${c} ${T.unit === 'kg' ? 'kg' : 'persons'}</span></label>`).join('');
-  const fl = $('floors'); fl.max = T.max; if (Number(fl.value) > T.max) fl.value = T.max;
+  range.max = T.max; if (Number(range.value) > T.max) range.value = T.max;
   if (t === 'capsule') cf.querySelector('input[name="finish"][value="glass"]').checked = true;
   if ((t === 'goods' || t === 'car') && val('door') === 'glass') cf.querySelector('input[name="door"][value="centre"]').checked = true;
 }
@@ -182,96 +199,104 @@ function setPv(src) {
   back.src = src;
 }
 function render(animate) {
-  const t = val('type'), T = TYPES[t], d = val('door'), f = val('finish'), fl = Number($('floors').value), drive = val('drive');
+  const t = val('type'), T = TYPES[t], d = val('door'), f = val('finish'), fl = Number(range.value), drive = val('drive');
+  range.style.setProperty('--p', `${((fl - 1) / Math.max(1, T.max - 1)) * 100}%`);
   $('floorsOut').textContent = 'G+' + fl; $('pvInd').textContent = 'G+' + fl; $('pvName').textContent = T.name;
-  pv.dataset.finish = f; pv.dataset.door = d;
+  pv.dataset.door = d;
   const pi = (t === 'passenger' || t === 'car') ? FIN_PIC[f] : (f === 'glass' ? FIN_PIC.glass : TYPE_PIC[t] ?? FIN_PIC[f]);
-  setPv(img(P(pi).p, 720, 900));
-  $('pvTag').textContent = P(pi).alt;
+  const swap = () => { setPv(img(P(pi).p, 800, 1000)); $('pvTag').textContent = 'Shown: ' + P(pi).alt.charAt(0).toLowerCase() + P(pi).alt.slice(1) + ', one of ours'; };
   const kg = T.unit === 'kg' ? capV : Math.round(capV * 68);
   $('pvSpec').innerHTML = [
-    ['Capacity', T.unit === 'kg' ? capV + ' kg' : `${capV} persons · ${kg} kg`], ['Floors', `G+${fl} · ${fl + 1} stops`],
+    ['Capacity', T.unit === 'kg' ? capV + ' kg' : `${capV} persons, ${kg} kg`], ['Floors', `G+${fl}, ${fl + 1} stops`],
     ['Drive', drive], ['Speed', T.speed], ['Doors', DOORS[d]], ['Finish', FIN[f]],
-  ].map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join('');
-  if (animate && !calm) { pv.classList.remove('open'); clearTimeout(openT); openT = setTimeout(() => pv.classList.add('open'), 750); }
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  if (animate && !calm) { pv.classList.remove('open'); clearTimeout(openT); openT = setTimeout(() => { swap(); setTimeout(() => pv.classList.add('open'), 250); }, 1000); }
+  else swap();
 }
-cf.addEventListener('change', (e) => { if (e.target.name === 'type') capChips(e.target.value); if (e.target.name === 'cap') capV = Number(e.target.value); render(true); });
-$('floors').addEventListener('input', () => render(false));
-capChips('passenger'); render(false);
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => pv.classList.add('open'), 450); } }, { threshold: 0.45 }).observe(pv);
+cf.addEventListener('change', (e) => { if (e.target.name === 'type') capKeys(e.target.value); if (e.target.name === 'cap') capV = Number(e.target.value); render(true); });
+range.addEventListener('input', () => render(false));
+capKeys('passenger'); render(false);
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => pv.classList.add('open'), 400); } }, { threshold: 0.5 }).observe(pv);
+if (calm) pv.classList.add('open');
 $('useConfig').addEventListener('click', () => {
   const t = val('type'), T = TYPES[t], ef = $('enquiryForm'); if (!ef) return;
   const map = { passenger: 'Passenger lift', home: 'Home lift', hospital: 'Hospital / stretcher lift', capsule: 'Capsule / glass lift', goods: 'Goods lift', car: 'Car lift' };
-  ef.liftType.value = map[t]; ef.floors.value = 'G+' + $('floors').value;
+  ef.liftType.value = map[t]; ef.floors.value = 'G+' + range.value;
   ef.message.value = `${T.name}: ${T.unit === 'kg' ? capV + ' kg' : capV + ' persons'}, ${val('drive')}, ${DOORS[val('door')]}, ${FIN[val('finish')]} finish.`;
-  setTimeout(() => ef.name.focus({ preventScroll: true }), 800);
+  setTimeout(() => ef.name.focus({ preventScroll: true }), 900);
 });
 
-/* ---------- see them move: clips play while on screen ---------- */
-const CLIPS = [[VIDEOS.goldCabin, 'Gold cabin'], [VIDEOS.capsule, 'Glass capsule'], [VIDEOS.button, 'Touch panel'], [VIDEOS.scissor, 'Goods platform']];
-$('vids').innerHTML = CLIPS.map(([v, c]) => `<figure><video muted playsinline loop preload="none" poster="${poster(v, 480, 852)}" data-src="${vid(v, small ? 480 : 640)}" aria-label="${esc(c)}"></video><figcaption>${esc(c)}</figcaption></figure>`).join('');
+/* ---------- 4 · clients: the lobby directory ---------- */
+const I = (p) => `<svg viewBox="0 0 48 48" aria-hidden="true">${p}</svg>`;
+const SECTORS = [
+  { k: 'hospitals', n: 'Hospitals and clinics', pic: 16, d: 'Stretcher and bed lifts with deep cabins, soft start and stop, and battery rescue to the nearest floor.', i: I('<rect x="8" y="10" width="32" height="30" rx="2"/><path d="M24 17v12M18 23h12M8 40h32"/>') },
+  { k: 'hotels', n: 'Hotels and hospitality', pic: 26, d: 'Quiet designer cabins for guests, and sturdy service lifts for housekeeping and kitchens.', i: I('<path d="M6 36h36M10 36V22h28v14M10 26h28"/><path d="M14 22v-4a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v4"/>') },
+  { k: 'showrooms', n: 'Showrooms and jewellers', pic: 28, d: 'Glass capsules and gold or rose-gold cabins that belong to the showroom, not just serve it.', i: I('<path d="M12 18l6-8h12l6 8-12 20z"/><path d="M12 18h24M18 10l6 8 6-8M24 18v20"/>') },
+  { k: 'factories', n: 'Factories and warehouses', pic: 6, d: 'Goods lifts and platforms from 500 kg to several tonnes, built for trolleys, pallets and machinery.', i: I('<path d="M6 40V20l10 6v-6l10 6v-6l10 6V8h6v32z"/><path d="M14 34h4M24 34h4M34 34h4"/>') },
+  { k: 'homes', n: 'Homes and villas', pic: 13, d: 'Compact home lifts that fit small shafts and low pits, with a ride quiet enough for a bedroom floor.', i: I('<path d="M8 22L24 9l16 13"/><path d="M12 19v20h24V19"/><path d="M21 39V28h6v11"/>') },
+  { k: 'apartments', n: 'Apartments and societies', pic: 21, d: 'Passenger lifts for heavy daily use, with AMC so the building is never left without a lift.', i: I('<rect x="10" y="6" width="28" height="36" rx="1"/><path d="M16 12h4M28 12h4M16 19h4M28 19h4M16 26h4M28 26h4M21 42v-8h6v8"/>') },
+  { k: 'offices', n: 'Offices and commercial', pic: 2, d: 'Fast, reliable passenger lifts for office towers, banks and commercial complexes.', i: I('<rect x="12" y="8" width="24" height="34"/><path d="M18 14h12M18 20h12M18 26h12M18 32h12M6 42h36"/>') },
+  { k: 'public', n: 'Malls, schools and public places', pic: 4, d: 'Panoramic and passenger lifts for malls, schools, temples and buildings open to all.', i: I('<path d="M6 40h36M10 40V18M38 40V18M24 6l18 10H6z"/><path d="M17 40V22M24 40V22M31 40V22"/>') },
+];
+let sectorClients = {};
+const dirList = $('dirList'), dirA = $('dirA'), dirB = $('dirB'), dirCap = $('dirCap');
+let dirFront = dirA, dirCur = '';
+dirB.classList.add('off');
+function showSector(k) {
+  if (k === dirCur) return; dirCur = k;
+  const s = SECTORS.find((x) => x.k === k);
+  const back = dirFront === dirA ? dirB : dirA;
+  back.src = img(P(s.pic).p, 800, 1000);
+  back.classList.remove('off'); dirFront.classList.add('off'); dirFront = back;
+  dirCap.textContent = P(s.pic).alt;
+}
+function drawDir() {
+  const open = dirList.querySelector('.dir-row.open')?.dataset.k;
+  dirList.innerHTML = SECTORS.map((s) => {
+    const list = sectorClients[s.k] || [];
+    return `<li class="dir-row" data-k="${s.k}"><button type="button" class="dir-btn" aria-expanded="false" aria-controls="dm-${s.k}">${s.i}<h3>${esc(s.n)}</h3>${list.length ? `<span class="n">${list.length} clients</span>` : '<span class="n plus" aria-hidden="true">+</span>'}</button>
+      <div class="dir-more" id="dm-${s.k}"><div><img loading="lazy" src="${img(P(s.pic).p, 900, 560)}" alt="" /><p>${esc(s.d)}</p>${list.length
+        ? `<ul>${list.map((c) => { const [name, city] = String(c).split('|').map((x) => x.trim()); return `<li>${esc(name)}${city ? `<span>${esc(city)}</span>` : ''}</li>`; }).join('')}</ul>`
+        : '<a class="btn" href="#contact">Ask about a lift for your building</a>'}</div></div></li>`;
+  }).join('');
+  if (open) toggleRow(dirList.querySelector(`.dir-row[data-k="${open}"]`), true);
+}
+function toggleRow(row, force) {
+  const o = force ?? !row.classList.contains('open');
+  dirList.querySelectorAll('.dir-row').forEach((r) => { r.classList.remove('open'); r.querySelector('.dir-btn').setAttribute('aria-expanded', 'false'); });
+  if (o) { row.classList.add('open'); row.querySelector('.dir-btn').setAttribute('aria-expanded', 'true'); }
+}
+dirList.addEventListener('click', (e) => { const b = e.target.closest('.dir-btn'); if (b) { toggleRow(b.parentElement); showSector(b.parentElement.dataset.k); } });
+const hoverRow = (e) => { const r = e.target.closest('.dir-row'); if (!r) return; dirList.querySelectorAll('.dir-row').forEach((x) => x.classList.toggle('on', x === r)); showSector(r.dataset.k); };
+dirList.addEventListener('mouseover', hoverRow);
+dirList.addEventListener('focusin', hoverRow);
+drawDir(); dirCur = ''; showSector(SECTORS[0].k);
+getDoc(doc(db, 'galleryConfig', 'site')).then((d) => { const x = d.data(); if (x?.sectors) { sectorClients = x.sectors; drawDir(); } }).catch(() => {});
+
+/* ---------- 5 · our work: clips, filters, photos, viewer ---------- */
+const CLIPS = [[VIDEOS.goldCabin, 'Gold cabin'], [VIDEOS.capsule, 'Glass capsule'], [VIDEOS.doors, 'Landing doors'], [VIDEOS.button, 'Touch panel'], [VIDEOS.glassHome, 'Glass home lift'], [VIDEOS.scissor, 'Goods platform']];
+$('vids').innerHTML = CLIPS.map(([v, c]) => `<figure><video muted playsinline loop preload="none" poster="${poster(v, 480, 852)}" data-src="${vid(v, 540)}" aria-label="${esc(c)}"></video><figcaption>${esc(c)}</figcaption></figure>`).join('');
 const vidIo = new IntersectionObserver((es) => es.forEach((e) => {
   const v = e.target;
   if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; if (!calm) v.play().catch(() => {}); } else v.pause();
-}), { threshold: 0.35 });
+}), { threshold: 0.4 });
 document.querySelectorAll('#vids video').forEach((v) => vidIo.observe(v));
-document.querySelectorAll('#vids figure').forEach(reveal);
 
-/* ---------- clients by sector ---------- */
-const I = (p) => `<svg viewBox="0 0 48 48" aria-hidden="true">${p}</svg>`;
-const SECTORS = [
-  { k: 'hospitals', n: 'Hospitals & clinics', pic: 16, d: 'Stretcher and bed lifts with deep cabins, soft start and stop, and battery rescue to the nearest floor.', i: I('<rect x="8" y="10" width="32" height="30" rx="2"/><path d="M24 17v12M18 23h12M8 40h32"/>') },
-  { k: 'hotels', n: 'Hotels & hospitality', pic: 26, d: 'Quiet designer cabins for guests and sturdy service lifts for housekeeping and kitchens.', i: I('<path d="M6 36h36M10 36V22h28v14M10 26h28"/><path d="M14 22v-4a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v4"/>') },
-  { k: 'showrooms', n: 'Showrooms & jewellers', pic: 28, d: 'Glass capsules and gold or rose-gold cabins that belong to the showroom, not just serve it.', i: I('<path d="M12 18l6-8h12l6 8-12 20z"/><path d="M12 18h24M18 10l6 8 6-8M24 18v20"/>') },
-  { k: 'factories', n: 'Factories & warehouses', pic: 6, d: 'Goods lifts and platforms from 500 kg to several tonnes, built for trolleys, pallets and machinery.', i: I('<path d="M6 40V20l10 6v-6l10 6v-6l10 6V8h6v32z"/><path d="M14 34h4M24 34h4M34 34h4"/>') },
-  { k: 'homes', n: 'Homes & villas', pic: 13, d: 'Compact home lifts that fit small shafts and low pits, with a ride quiet enough for a bedroom floor.', i: I('<path d="M8 22L24 9l16 13"/><path d="M12 19v20h24V19"/><path d="M21 39V28h6v11"/>') },
-  { k: 'apartments', n: 'Apartments & societies', pic: 21, d: 'Passenger lifts for heavy daily use, with AMC so the building is never left without a lift.', i: I('<rect x="10" y="6" width="28" height="36" rx="1"/><path d="M16 12h4M28 12h4M16 19h4M28 19h4M16 26h4M28 26h4M21 42v-8h6v8"/>') },
-  { k: 'offices', n: 'Offices & commercial', pic: 2, d: 'Fast, reliable passenger lifts for office towers, banks and commercial complexes.', i: I('<rect x="12" y="8" width="24" height="34"/><path d="M18 14h12M18 20h12M18 26h12M18 32h12M6 42h36"/>') },
-  { k: 'public', n: 'Malls, schools & public places', pic: 4, d: 'Panoramic and passenger lifts for malls, schools, temples and buildings open to all.', i: I('<path d="M6 40h36M10 40V18M38 40V18M24 6l18 10H6z"/><path d="M17 40V22M24 40V22M31 40V22"/>') },
-];
-let sectorClients = {};
-const grid = $('sectorGrid');
-function drawSectors() {
-  grid.innerHTML = SECTORS.map((s) => {
-    const n = (sectorClients[s.k] || []).length;
-    return `<button type="button" class="sector" data-k="${s.k}" aria-expanded="false" aria-controls="sd-${s.k}"><span class="bg" style="background-image:url(${img(P(s.pic).p, 600, 720)})"></span>${s.i}<h3>${esc(s.n)}</h3><p>${esc(s.d)}</p><span class="more">${n ? `See ${n} of our clients` : 'What we build'}</span></button>`;
-  }).join('');
-  grid.querySelectorAll('.sector').forEach(reveal);
-}
-grid.addEventListener('click', (e) => {
-  const b = e.target.closest('.sector'); if (!b) return;
-  const was = b.getAttribute('aria-expanded') === 'true';
-  grid.querySelectorAll('.sector').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-  grid.querySelector('.sector-detail')?.remove();
-  if (was) return;
-  b.setAttribute('aria-expanded', 'true');
-  const s = SECTORS.find((x) => x.k === b.dataset.k); const list = sectorClients[s.k] || [];
-  const det = document.createElement('div'); det.className = 'sector-detail'; det.id = 'sd-' + s.k;
-  det.innerHTML = `<h4>${esc(s.n)}</h4><p class="lifts">${esc(s.d)}</p>${list.length
-    ? `<ul>${list.map((c) => { const [name, city] = String(c).split('|').map((x) => x.trim()); return `<li>${esc(name)}${city ? `<span>${esc(city)}</span>` : ''}</li>`; }).join('')}</ul>`
-    : '<a class="btn gold" href="#contact">Ask about a lift for your building</a>'}`;
-  const tiles = [...grid.querySelectorAll('.sector')]; const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-  const idx = tiles.indexOf(b); tiles[Math.min(tiles.length - 1, Math.floor(idx / cols) * cols + cols - 1)].after(det);
-  requestAnimationFrame(() => det.classList.add('open'));
-});
-drawSectors();
-getDoc(doc(db, 'galleryConfig', 'site')).then((d) => { const x = d.data(); if (x?.sectors) { sectorClients = x.sectors; drawSectors(); } }).catch(() => {});
-
-/* ---------- our work: filter, masonry, lightbox ---------- */
 const TAGS = [['all', 'All'], ['cabin', 'Cabins'], ['ceiling', 'Ceilings'], ['door', 'Doors'], ['glass', 'Glass lifts'], ['floor', 'Floors'], ['panel', 'Panels'], ['special', 'Special lifts']];
-let work = PHOTOS.map((p, i) => ({ src: img(p.p, 640, Math.round([0.8, 1.05, 1.3][i % 3] * 640)), big: img(p.p, 1400, 1750, 'c_limit'), alt: p.alt, tag: p.tag }));
+const RATIO = [1.25, 1, 1.4, 0.8, 1.2, 1.5];
+let work = PHOTOS.map((p, i) => ({ src: img(p.p, 640, Math.round(RATIO[i % RATIO.length] * 640)), big: img(p.p, 1400, 1750, 'c_limit'), alt: p.alt, tag: p.tag }));
 const mas = $('masonry');
-const drawWork = () => {
-  mas.innerHTML = work.map((w, i) => `<a href="${w.big}" data-i="${i}" data-tag="${w.tag}"><img loading="lazy" src="${w.src}" alt="${esc(w.alt)}" /><span>${esc(w.alt)}</span></a>`).join('');
-  mas.querySelectorAll('a').forEach(reveal);
-};
+const drawWork = () => { mas.innerHTML = work.map((w, i) => `<a href="${w.big}" data-i="${i}" data-tag="${w.tag}"><img loading="lazy" src="${w.src}" alt="${esc(w.alt)}" /><span>${esc(w.alt)}</span></a>`).join(''); };
 $('workFilter').innerHTML = TAGS.map(([k, n], i) => `<label><input type="radio" name="wf" value="${k}" ${i === 0 ? 'checked' : ''} /><span>${n}</span></label>`).join('');
-$('workFilter').addEventListener('change', (e) => { const k = e.target.value; mas.querySelectorAll('a').forEach((a) => a.classList.toggle('gone', k !== 'all' && a.dataset.tag !== k)); });
+$('workFilter').addEventListener('change', (e) => {
+  const k = e.target.value;
+  mas.querySelectorAll('a').forEach((a, i) => { const show = k === 'all' || a.dataset.tag === k; a.classList.toggle('gone', !show); a.classList.remove('pop'); if (show && !calm) { void a.offsetWidth; a.style.animationDelay = `${Math.min(i, 12) * 30}ms`; a.classList.add('pop'); } });
+});
 drawWork();
 (async () => {
   try {
     const q = await getDocs(query(collection(db, 'gallery'), where('hidden', '==', false), where('pin', '==', true), limit(24)));
-    const tagOf = (c) => ({ doors: 'door', cabins: 'cabin', capsule: 'glass', panels: 'panel', finishes: 'cabin' }[c] || 'cabin');
+    const tagOf = (c) => ({ doors: 'door', cabins: 'cabin', capsule: 'glass', panels: 'panel' }[c] || 'cabin');
     const extra = q.docs.map((d) => d.data()).filter((p) => p.type !== 'video' && typeof p.thumb === 'string' && p.thumb.startsWith('data:image/'));
     if (extra.length) { work = [...work, ...extra.map((p) => ({ src: p.thumb, big: p.thumb, alt: p.title || 'Installation photo ' + (p.code || ''), tag: tagOf(p.cat) }))]; drawWork(); }
   } catch { /* the system gallery is optional here */ }
@@ -284,16 +309,24 @@ mas.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) 
 const lbClose = () => { lb.hidden = true; document.body.style.overflow = ''; lbBack?.focus(); };
 $('lbClose').onclick = lbClose; $('lbPrev').onclick = () => lbStep(-1); $('lbNext').onclick = () => lbStep(1);
 lb.addEventListener('click', (e) => { if (e.target === lb) lbClose(); });
-addEventListener('keydown', (e) => { if (lb.hidden) return; if (e.key === 'Escape') lbClose(); if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && cop.classList.contains('open')) { cop.classList.remove('open'); copToggle.setAttribute('aria-expanded', 'false'); copToggle.focus(); }
+  if (lb.hidden) return;
+  if (e.key === 'Escape') lbClose(); if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1);
+  if (e.key === 'Tab') { const f = [$('lbClose'), $('lbPrev'), $('lbNext')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[2].focus(); } else if (!e.shiftKey && i === 2) { e.preventDefault(); f[0].focus(); } }
+});
 let tx = 0;
 lb.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
 lb.addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) lbStep(d < 0 ? 1 : -1); });
 
-/* ---------- process: the line fills as you scroll ---------- */
-const steps = $('steps');
-onFrame.push(() => { const r = steps.getBoundingClientRect(); const k = Math.min(1, Math.max(0, (innerHeight * 0.8 - r.top) / (r.height + innerHeight * 0.3))); steps.style.setProperty('--fill', calm ? 1 : k.toFixed(3)); });
-
-$('contactBg').style.backgroundImage = `url(${img(P(3).p, 1400, 900)})`;
+/* ---------- 6 · service: the steps light up in order ---------- */
+const steps = $('steps'), stepLis = [...steps.children];
+onFrame.push(() => {
+  const r = steps.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight) return;
+  const k = calm ? 1 : clamp((innerHeight * 0.75 - r.top) / (r.height + innerHeight * 0.25));
+  steps.style.setProperty('--fill', k.toFixed(3));
+  stepLis.forEach((li, i) => li.classList.toggle('lit', k >= i / (stepLis.length - 1) - 0.02));
+});
 
 // the WhatsApp number the office keeps in the gallery settings
 getDoc(doc(db, 'galleryConfig', 'main')).then((d) => {

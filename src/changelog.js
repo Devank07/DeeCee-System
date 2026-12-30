@@ -1,6 +1,11 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.42.0', date: '2026-12-30', items: [
+    'Company website redesigned from scratch. The page is a building: a lift button panel on the side (at the bottom on phones) shows the floor you are on and takes you to any floor.',
+    'The website opens with steel landing doors that part on a real Dee Cee lift video; the call button shows another lift. Cabins are a sideways walk past our ceilings, doors, floors and cabins; clients are shown as a lobby directory board.',
+    'New look: Jaipur blue, marble and steel, with an amber floor display; fonts are now part of the website (no outside font service).',
+  ] },
   { version: '2.41.0', date: '2026-12-30', items: [
     'Company website rebuilt around our real installation photos and videos: the hero landing door opens on real lift videos, scrolling strips of our ceilings, doors and floors, the journey shows a photo for each milestone, and “Build your lift” shows a real cabin for each finish.',
     'New on the website: “See them move” lift videos that play as you scroll, client sectors shown on real photos, and “Our work” with filters (cabins, ceilings, doors, glass lifts, floors, panels) and a full-screen photo viewer.',

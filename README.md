@@ -10,6 +10,8 @@ Quotation → Order → Advance → Drawing → Site Ready → Dispatch 1 → St
 
 **Website photos (v2.41)** — the website's photos and videos are the company's own, served from the Cloudinary account `dknsjvavr` (list in `site/media.js`). Do not delete those files on Cloudinary, or the website loses them. Photos pinned in the system's client gallery are added at the end of *Our work*.
 
+**Website design (v2.42)** — the page is a building: sections are floors G–7 (`data-floor` on each `main > section`), and the lift panel `.cop` is the navigation. Colours: marble, steel, ink, cobalt (Jaipur blue), LED amber for the floor display only. Fonts Archivo (width axis) and Doto are bundled from `@fontsource`.
+
 **Company website (v2.39)** — `site/` (index.html, site.css, site.js), built by `vite build -c vite.site.config.js` into `dist-site/` and served as Firebase Hosting target `site` (site id `deeceeelevators-in`, see `.firebaserc`). The app stays target `app`. Photos come from the public gallery (`gallery` where hidden == false, pinned first). Forms write to `webRequests` (public create, validated in firestore.rules; office reads) — shown by `pages/WebRequests.jsx` in Enquiries and Service, and on My day.
 
 **Client company name (v2.37)** — `src/clientName.js`: with a company, `clientName` / `clients.name` = company, the person is in `clientPerson` / `clients.person` with `personTitle`, and `clientTitle` = 'M/s.'. `renameClientEverywhere` updates projects, AMCs, open visits and complaints. `fixCompanyNames` converts older records once (Admin login, flag `dc_coname_v1`).
