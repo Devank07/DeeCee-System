@@ -234,7 +234,7 @@ const HI = {
   'Send back': 'वापस भेजें', 'Cancel ticket': 'टिकट रद्द करें', 'Close': 'बंद करें', 'Client': 'ग्राहक', 'Address': 'पता', 'Phone': 'फ़ोन',
   'open client tab': 'ग्राहक का पेज खोलें', 'Assigned to': 'किसको दिया', 'Given by': 'किसने दिया', 'Due': 'कब तक', 'Work report': 'काम की रिपोर्ट', 'Back': 'वापस',
   'What was done? *': 'क्या काम किया? *', 'What you found, what you did, anything still pending — the person who gave the work reads this': 'क्या मिला, क्या किया, क्या बाकी है — काम देने वाला यह पढ़ेगा',
-  'Work done and findings': 'किया गया काम और जानकारी', 'Write what was done before completing': 'पूरा करने से पहले लिखें कि क्या काम किया', 'Completed — sent to': 'पूरा हुआ — भेजा गया',
+  'Work done and findings': 'किया गया काम और जानकारी', 'Write what was done before completing': 'पूरा करने से पहले लिखें कि क्या काम किया', 'Completed — sent to': 'पूरा हुआ — भेजा गया', 'to check': 'जाँच के लिए', 'Completed and closed': 'पूरा हुआ और बंद हो गया', 'Close — work done': 'बंद करें — काम हो गया', 'Write what was done': 'लिखें कि क्या काम हुआ', 'e.g. done on the phone with the client': 'जैसे क्लाइंट से फ़ोन पर हो गया',
   'Could not read the photo': 'फ़ोटो नहीं खुली',
   'Lift height the client wants': 'ग्राहक को कितनी ऊँची लिफ्ट चाहिए', 'Not decided': 'तय नहीं',
   'UTR no.': 'UTR नंबर', 'UPI transaction ID': 'UPI ट्रांज़ैक्शन ID', 'Cheque no.': 'चेक नंबर', 'Received by (optional)': 'किसने लिया (वैकल्पिक)', 'Reference (optional)': 'रेफ़रेंस (वैकल्पिक)',

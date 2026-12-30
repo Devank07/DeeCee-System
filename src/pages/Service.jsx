@@ -2,12 +2,12 @@ import { WebProblems } from './WebRequests';
 import { ClientNo, Phone } from '../clientRef';
 import { AskRating } from './Ratings';
 import { LiftRegister } from './Lifts';
-import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel } from './Team';
+import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel, closeTicketsOf } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
 import { freeMonthsOf } from '../proposal';
 import React, { useState } from 'react';
-import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings } from '../ui';
+import { useCol, useDoc, PageHeader, Card, DataTable, Modal, Field, Select, useForm, act, go, Badge, Tabs, Stat, PhotoGrid, Empty, Note, useSettings, toast } from '../ui';
 import { addDoc, updateDoc, deleteDoc, nextNumber, postActivity, getOne, me, queryOnce } from '../data';
 import { COMPLAINT_STATUSES, PRIORITIES, AMC_TYPES, AMC_CHECKLIST } from '../constants';
 import { inr, fmtDate, fmtDateTime, today, addDays, addMonths, daysUntil, waLink, sum, addrLine, num } from '../utils';
@@ -199,10 +199,14 @@ function ComplaintView({ id, user, onClose }) {
   const save = async () => {
     const patch = { status: st, resolution: res };
     if (['Resolved', 'Closed'].includes(st) && !c.resolvedAt) patch.resolvedAt = Date.now();
+    let n = 0;
     await act(async () => {
       await updateDoc('complaints', c.id, patch, c.number);
       if (st !== c.status) await postActivity({ clientId: c.clientId, projectId: c.projectId || null, text: `Complaint ${c.number} is now ${st}${res && st === 'Resolved' ? ': ' + res : ''}.`, visibleToClient: true, kind: 'service' });
+      // its tickets close with it, so nobody is left with work that is already finished
+      if (['Resolved', 'Closed'].includes(st) && !['Resolved', 'Closed'].includes(c.status)) n = await closeTicketsOf('complaintId', c.id, `complaint ${c.number} ${st.toLowerCase()}${res ? ': ' + res : ''}`);
     }, 'Complaint updated');
+    if (n) toast(`${n} ticket${n > 1 ? 's' : ''} closed with it`);
     onClose();
   };
   return (

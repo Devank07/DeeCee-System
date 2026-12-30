@@ -1,10 +1,10 @@
 import { reportsUnder } from '../org';
 import { Icon } from '../icons';
 // Team tools: tasks between staff, leave requests, salary slips, monthly performance.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { logoUrl, useDoc, useCol, PageHeader, Card, Badge, Modal, Field, Select, useForm, act, go, Empty, DataTable, Tabs, PrintFrame, useSettings, Stat, Note, SignaturePad, WaIcon, PhotoViewer } from '../ui';
-import { addDoc, updateDoc, setDoc, deleteDoc, getOne, me, nextNumber } from '../data';
+import { addDoc, updateDoc, setDoc, deleteDoc, getOne, queryOnce, me, nextNumber } from '../data';
 import { today, addDays, fmtDate, fmtDateTime, num, inr, daysUntil, amountInWords, mapsLink, compressImage, addrLine, waLink, addMonths } from '../utils';
 import { COMPANY_DEFAULTS } from '../proposal';
 import { Letterhead } from './HandoverPack';
@@ -66,6 +66,7 @@ export default function Tasks({ user, params }) {
   const closedT = useCol('tasks', since ? [['status', '==', 'Closed'], ['closedAt', '>=', cut]] : [['status', '==', 'Closed']], state === 'closed');
   const doneToday = useCol('tasks', [['doneAt', '>=', new Date(today() + 'T00:00:00').getTime()]]);
   const tasks = state === 'closed' ? [...openT, ...closedT] : openT;
+  const linked = useDoc('tasks', params[1] || null);
   const staffAll = useCol('staff');
   const repeats = useCol('taskRepeats');
   const myTeam = reportsUnder(user.staffId, staffAll);
@@ -77,6 +78,11 @@ export default function Tasks({ user, params }) {
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [urgent, setUrgent] = useState(false);
+  const route = params.join('/');
+  useEffect(() => {
+    if (['mine', 'by-me', 'team', 'repeat'].includes(params[0]) || (params[0] === 'all' && admin)) setView(params[0]);
+    if (params[1]) { setOpen(params[1]); setState('active'); }
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   const lists = {
     mine: tasks.filter((x) => mine(x, user)),
     'by-me': tasks.filter((x) => x.byUid === user.id),
@@ -94,7 +100,7 @@ export default function Tasks({ user, params }) {
     .sort(state === 'active' ? (a, b) => (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || 0) - (a.createdAt || 0) : (a, b) => (b.closedAt || b.doneAt || 0) - (a.closedAt || a.doneAt || 0));
   const myOpen = lists.mine.filter(isActive);
   const toCheck = lists['by-me'].filter((x) => x.status === 'Done' && !x.cancelled);
-  const openTicket = tasks.find((x) => x.id === open);
+  const openTicket = tasks.find((x) => x.id === open) || (linked?.status === 'Closed' && open === params[1] ? { ...linked, id: params[1] } : null);
   const myRepeats = repeats.filter((r) => admin || r.byUid === user.id);
   const manage = (x) => canManage(x, user) || (seeLoad && (admin || myTeam.has(x.assigneeStaffId)));
   const types = [...new Set(tasks.map((x) => x.type || 'General'))];
@@ -141,7 +147,7 @@ export default function Tasks({ user, params }) {
         </Card>
       </>)}
       {form && <TaskForm initial={form} user={user} onClose={() => setForm(null)} />}
-      {openTicket && <TicketView x={openTicket} user={user} onClose={() => setOpen(null)} onEdit={(x) => { setOpen(null); setForm(x); }} />}
+      {openTicket && open && <TicketView x={openTicket} user={user} canAct={manage(openTicket)} onClose={() => setOpen(null)} onEdit={(x) => { setOpen(null); setForm(x); }} />}
     </div>
   );
 }
@@ -199,16 +205,18 @@ export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff 
   const pick = (x) => (onOpen ? onOpen(x) : setView(x.id));
   const cur = rows.find((x) => x.id === view);
   const act1 = canAct || (() => false);
-  const selectable = !!canAct && rows.some((x) => act1(x) && isActive(x));
+  const pickable = (x) => act1(x) && (isActive(x) || (x.status === 'Done' && !x.cancelled));
+  const selectable = !!canAct && rows.some(pickable);
   const toggle = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const picked = rows.filter((x) => sel.has(x.id));
   const stop = (e) => e.stopPropagation();
   const item = (x) => {
     const can = act1(x) && isActive(x);
+    const canPick = pickable(x);
     const ph = staffPhone(staff, x.assigneeStaffId);
     return (
       <li key={x.id} className={(x.status === 'Closed' || x.cancelled ? 'done ' : '') + (isLate(x) ? 'late' : '')} onClick={() => pick(x)}>
-        {selectable && <input type="checkbox" className="tk-sel" disabled={!can} checked={sel.has(x.id)} onClick={stop} onChange={() => toggle(x.id)} aria-label="Select ticket" />}
+        {selectable && <input type="checkbox" className="tk-sel" disabled={!canPick} checked={sel.has(x.id)} onClick={stop} onChange={() => toggle(x.id)} aria-label="Select ticket" />}
         <div className="grow">
           <div className="tk-top"><span className="tk-no">{x.number || 'Task'}</span><Badge tone={x.cancelled ? 'grey' : TONE[x.status || 'Open']}>{t(statusLabel(x))}</Badge>{x.type && x.type !== 'General' && <span className="tk-type">{x.type}</span>}{x.priority === 'High' && <Badge tone="red">{t('Urgent')}</Badge>}{x.repeatId && <span className="tk-type">{t('Repeating')}</span>}</div>
           <b>{x.title}</b>
@@ -237,8 +245,9 @@ export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff 
     {picked.length > 0 && (
       <div className="tk-bulk">
         <b>{picked.length} selected</b>
-        <button className="btn sm" onClick={() => setQuick({ k: 'give', rows: picked })}>Give to…</button>
-        <button className="btn sm" onClick={() => setQuick({ k: 'move', rows: picked })}>Move date…</button>
+        {picked.some(isActive) && <button className="btn sm" onClick={() => setQuick({ k: 'give', rows: picked.filter(isActive) })}>Give to…</button>}
+        {picked.some(isActive) && <button className="btn sm" onClick={() => setQuick({ k: 'move', rows: picked.filter(isActive) })}>Move date…</button>}
+        <button className="btn sm" onClick={() => setQuick({ k: 'close', rows: picked })}>Close {picked.length > 1 ? 'all' : ''}</button>
         <button className="btn ghost sm" onClick={() => setSel(new Set())}>Clear</button>
       </div>
     )}
@@ -247,8 +256,9 @@ export function TaskList({ rows, user, onOpen, showWho, compact, grouped, staff 
       if (!g.length) return null;
       return <div key={k} className={'tk-group tk-g-' + k}><div className="tk-gh">{label} <span>{g.length}</span></div><ul className="task-list ticket-list">{g.map(item)}</ul></div>;
     }) : <ul className="task-list ticket-list">{rows.map(item)}</ul>}
-    {cur && <TicketView x={cur} user={user} onClose={() => setView(null)} />}
-    {quick && <QuickChange k={quick.k} rows={quick.rows} staff={staff} onClose={(done) => { setQuick(null); if (done) setSel(new Set()); }} />}
+    {cur && <TicketView x={cur} user={user} canAct={act1(cur)} onClose={() => setView(null)} />}
+    {quick && quick.k === 'close' && <CloseTickets rows={quick.rows} onClose={(done) => { setQuick(null); if (done) setSel(new Set()); }} />}
+    {quick && quick.k !== 'close' && <QuickChange k={quick.k} rows={quick.rows} staff={staff} onClose={(done) => { setQuick(null); if (done) setSel(new Set()); }} />}
   </>);
 }
 
@@ -281,21 +291,22 @@ function QuickChange({ k, rows, staff, onClose }) {
 }
 
 /* One ticket: details, what happened, and the next action for whoever is looking */
-export function TicketView({ x, user, onClose, onEdit }) {
+export function TicketView({ x, user, onClose, onEdit, canAct }) {
   const [doing, setDoing] = useState(null); // complete | reopen | report
   const [photo, setPhoto] = useState(null);
   const [busy, setBusy] = useState(false);
   const assignee = mine(x, user);
-  const manage = canManage(x, user);
+  const manage = canManage(x, user) || !!canAct;
   const start = async () => {
     setBusy(true);
     const loc = await here();
     await act(() => updateDoc('tasks', x.id, { status: 'In progress', startedAt: Date.now(), ...(loc ? { startLoc: loc } : {}), history: [...(x.history || []), step(loc ? 'Started the work (location saved)' : 'Started the work (no location)')] }, x.number || x.title), t('Started'));
     setBusy(false);
   };
-  const closeT = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Checked and closed')] }, x.number || x.title), 'Ticket closed').then(onClose);
+  const closeT = () => act(async () => { await updateDoc('tasks', x.id, { status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Checked and closed')] }, x.number || x.title); await resolveComplaint(x, x.report); }, 'Ticket closed').then(onClose);
   const cancel = () => act(() => updateDoc('tasks', x.id, { status: 'Closed', cancelled: true, closedAt: Date.now(), closedBy: me()?.name || '', history: [...(x.history || []), step('Cancelled')] }, x.number || x.title), 'Ticket cancelled').then(onClose);
-  if (doing === 'complete') return <CompleteTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
+  if (doing === 'complete') return <CompleteTicket x={x} user={user} onClose={() => setDoing(null)} onDone={onClose} />;
+  if (doing === 'closeDone') return <CloseTickets rows={[x]} onClose={(done) => (done ? onClose() : setDoing(null))} />;
   if (doing === 'reopen') return <ReopenTicket x={x} onClose={() => setDoing(null)} onDone={onClose} />;
   if (doing === 'report') return <TicketReport x={x} onClose={() => setDoing(null)} />;
   if (doing === 'invoice') return <TicketInvoice x={x} onClose={() => setDoing(null)} />;
@@ -309,6 +320,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
       {hasReport && !x.invoiceId && (x.chargeable || x.parts?.length > 0) && isOfficeU(user) && hasAny(user, 'accounts', 'service') && <button className="btn ghost" onClick={() => setDoing('invoice')}>{t('Make invoice')}</button>}
       <span className="spacer" />
       {assignee && (x.status || 'Open') === 'Open' && <button className="btn ghost" disabled={busy} onClick={start}>{busy ? t('Getting your location…') : t('Start work')}</button>}
+      {manage && !assignee && isActive(x) && <button className="btn" onClick={() => setDoing('closeDone')}>{t('Close — work done')}</button>}
       {assignee && isActive(x) && <button className="btn" onClick={() => setDoing('complete')}>{t('Complete & report')}</button>}
       {manage && x.status === 'Done' && <><button className="btn ghost" onClick={() => setDoing('reopen')}>{t('Send back')}</button><button className="btn" onClick={closeT}>Close ticket</button></>}
       {manage && x.status === 'Closed' && !x.cancelled && <button className="btn ghost" onClick={() => setDoing('reopen')}>Reopen</button>}
@@ -351,7 +363,7 @@ export function TicketView({ x, user, onClose, onEdit }) {
   );
 }
 
-function CompleteTicket({ x, onClose, onDone }) {
+function CompleteTicket({ x, user, onClose, onDone }) {
   const [report, setReport] = useState('');
   const [photos, setPhotos] = useState([]);
   const [list, setList] = useState(() => (x.checklist || []).map((c) => ({ ...c })));
@@ -376,12 +388,14 @@ function CompleteTicket({ x, onClose, onDone }) {
     if (x.needSign && !sign && noSign.trim().length < 3) return act(async () => { throw new Error(t('Take the client’s signature, or write why it could not be taken')); });
     setBusy(true);
     const loc = await here();
+    // the ticket closes when the work is reported, unless the person who gave it wants to read the report first
+    const check = x.needCheck && x.byUid !== user?.id;
     await act(() => updateDoc('tasks', x.id, {
-      status: 'Done', report: report.trim(), photos, checklist: list, doneAt: Date.now(), doneBy: me()?.name || '', ...(loc ? { doneLoc: loc } : {}),
+      status: check ? 'Done' : 'Closed', ...(check ? {} : { closedAt: Date.now(), closedBy: me()?.name || '' }), report: report.trim(), photos, checklist: list, doneAt: Date.now(), doneBy: me()?.name || '', ...(loc ? { doneLoc: loc } : {}),
       ...(sign ? { signature: sign, signedBy: signedBy.trim() } : {}),
       ...(parts.some((p) => p.name.trim()) ? { parts: parts.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), qty: Number(p.qty) || 1 })) } : {}), ...(chargeable ? { chargeable: true } : {}), ...(!sign && noSign.trim() ? { noSignReason: noSign.trim() } : {}),
-      history: [...(x.history || []), step('Completed: ' + report.trim())],
-    }, x.number || x.title), t('Completed — sent to') + ' ' + (x.byName || '')).then(onDone).catch(() => {});
+      history: [...(x.history || []), step('Completed: ' + report.trim()), ...(check ? [] : [step('Closed')])],
+    }, x.number || x.title).then(() => (check || !isOfficeU(user) ? null : resolveComplaint(x, report.trim()))), check ? t('Completed — sent to') + ' ' + (x.byName || '') + ' ' + t('to check') : t('Completed and closed')).then(onDone).catch(() => {});
     setBusy(false);
   };
   if (signing) return (
@@ -517,7 +531,7 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
     const old = new Map((f.checklist || []).map((c) => [c.t, c.done]));
     Object.assign(data, {
       time: f.time || '', hours: num(f.hours) || '', title: f.title.trim(), clientName: (f.clientName || '').trim(), address: (f.address || '').trim(), phone: (f.phone || '').trim(), assigneeName: s.name,
-      checklist: String(steps || '').split('\n').map((x) => x.trim()).filter(Boolean).map((t2) => ({ t: t2, done: !!old.get(t2) })), needPhoto: !!f.needPhoto, needSign: !!f.needSign,
+      checklist: String(steps || '').split('\n').map((x) => x.trim()).filter(Boolean).map((t2) => ({ t: t2, done: !!old.get(t2) })), needPhoto: !!f.needPhoto, needSign: !!f.needSign, needCheck: !!f.needCheck,
     });
     if (id) {
       await act(() => updateDoc('tasks', id, { ...data, history: [...(f.history || []), step(f.assigneeStaffId !== initial.assigneeStaffId ? 'Given to ' + s.name : 'Details changed')] }, data.number || data.title), 'Ticket updated');
@@ -567,6 +581,7 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
       <div className="row gap wrap">
         <label className="check"><input type="checkbox" checked={!!f.needPhoto} onChange={(e) => setF((s) => ({ ...s, needPhoto: e.target.checked }))} /> Photo required to complete</label>
         <label className="check"><input type="checkbox" checked={!!f.needSign} onChange={(e) => setF((s) => ({ ...s, needSign: e.target.checked }))} /> Client signature required</label>
+        <label className="check"><input type="checkbox" checked={!!f.needCheck} onChange={(e) => setF((s) => ({ ...s, needCheck: e.target.checked }))} /> I will check the report before it closes</label>
       </div>
       {onLeave && <Note tone="red"><b>{onLeave.staffName || 'This person'} is on leave</b> on {fmtDate(f.due)}. Give it to someone else or change the date.</Note>}
       {holName && <Note tone="amber">{fmtDate(f.due)} is a holiday: {holName}.</Note>}
@@ -576,6 +591,59 @@ export function TaskForm({ initial = {}, user, project, onClose }) {
       {!staff.length && <p className="muted small">Add people in Staff & Teams first.</p>}
     </Modal>
   );
+}
+
+/* Close one or more tickets as done — by the person who gave them, a team lead or Admin.
+   Done tickets waiting for a check close with their report; open ones close with this note as the report. */
+function CloseTickets({ rows, onClose }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const open = rows.filter(isActive);
+  const save = async () => {
+    if (open.length && note.trim().length < 3) return act(async () => { throw new Error(t('Write what was done')); });
+    setBusy(true);
+    await act(async () => {
+      for (const x of rows) {
+        const wasOpen = isActive(x);
+        const report = wasOpen ? note.trim() : x.report;
+        await updateDoc('tasks', x.id, {
+          status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '',
+          ...(wasOpen ? { report, doneAt: Date.now(), doneBy: me()?.name || '' } : {}),
+          history: [...(x.history || []), step(wasOpen ? 'Closed — work done: ' + report : 'Checked and closed')],
+        }, x.number || x.title);
+        await resolveComplaint(x, report);
+      }
+    }, rows.length > 1 ? `${rows.length} tickets closed` : 'Ticket closed').then(() => onClose(true)).catch(() => setBusy(false));
+  };
+  return (
+    <Modal title={rows.length > 1 ? `Close ${rows.length} tickets` : 'Close ' + (rows[0].number || 'ticket')} onClose={() => onClose(false)} footer={<><button className="btn ghost" onClick={() => onClose(false)}>{t('Back')}</button><button className="btn" disabled={busy} onClick={save}>{busy ? t('Saving…') : rows.length > 1 ? 'Close all' : 'Close ticket'}</button></>}>
+      {rows.length > 1 && <p className="small">{rows.map((x) => x.number || x.title).join(', ')}</p>}
+      {open.length > 0 ? (
+        <Field label={t('What was done? *')} hint={open.length < rows.length ? 'Saved as the report on the tickets that had none. Tickets already reported keep their own report.' : 'Saved as the report on the ticket.'}>
+          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus placeholder={t('e.g. done on the phone with the client')} />
+        </Field>
+      ) : <p className="muted small">{rows.length > 1 ? 'Each ticket keeps its work report.' : 'The work report stays on the ticket.'}</p>}
+    </Modal>
+  );
+}
+
+// a ticket made from a complaint closes the complaint too, when it is still open
+async function resolveComplaint(x, text) {
+  if (!x.complaintId) return;
+  try {
+    const c = await getOne('complaints', x.complaintId);
+    if (!c || ['Resolved', 'Closed'].includes(c.status)) return;
+    await updateDoc('complaints', x.complaintId, { status: 'Resolved', resolution: c.resolution || text || 'Closed with ticket ' + (x.number || ''), resolvedAt: Date.now() }, c.number);
+  } catch { /* the ticket is closed; the complaint can still be resolved on its own page */ }
+}
+
+// when a complaint is resolved or closed, its open tickets close too
+export async function closeTicketsOf(field, id, why) {
+  const rows = (await queryOnce('tasks', [[field, '==', id]])).filter((x) => x.status !== 'Closed');
+  for (const x of rows) {
+    await updateDoc('tasks', x.id, { status: 'Closed', closedAt: Date.now(), closedBy: me()?.name || '', ...(isActive(x) ? { report: x.report || why, doneAt: Date.now(), doneBy: me()?.name || '' } : {}), history: [...(x.history || []), step('Closed — ' + why)] }, x.number || x.title);
+  }
+  return rows.length;
 }
 
 // make a ticket with the next TKT number (also used by repeating tickets and complaints)

@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.43.0', date: '2026-12-30', items: [
+    'Tickets now close when the work is completed and reported. Tick “I will check the report before it closes” on a ticket if you want to read the report first.',
+    'The person who gave a ticket, their team lead or Admin can close an open ticket with “Close — work done” (for work finished on the phone or without the app), and can close several done tickets together.',
+    'Resolving or closing a complaint closes its tickets too, and closing a ticket made from a complaint marks the complaint resolved.',
+    'Links from My day now open the right ticket even when the Tasks page is already open.',
+  ] },
   { version: '2.42.0', date: '2026-12-30', items: [
     'Company website redesigned from scratch. The page is a building: a lift button panel on the side (at the bottom on phones) shows the floor you are on and takes you to any floor.',
     'The website opens with steel landing doors that part on a real Dee Cee lift video; the call button shows another lift. Cabins are a sideways walk past our ceilings, doors, floors and cabins; clients are shown as a lobby directory board.',
