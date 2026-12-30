@@ -1,6 +1,11 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.41.0', date: '2026-12-30', items: [
+    'Company website rebuilt around our real installation photos and videos: the hero landing door opens on real lift videos, scrolling strips of our ceilings, doors and floors, the journey shows a photo for each milestone, and “Build your lift” shows a real cabin for each finish.',
+    'New on the website: “See them move” lift videos that play as you scroll, client sectors shown on real photos, and “Our work” with filters (cabins, ceilings, doors, glass lifts, floors, panels) and a full-screen photo viewer.',
+    'Website on phones: cleaner sector tiles, a top bar that hides while you scroll down, and smaller videos to save data.',
+  ] },
   { version: '2.40.0', date: '2026-12-30', items: [
     'Company website redesigned: a working lift landing door in the hero (the display counts down to G and the doors open on our real cabin photos; the call button rides to the next one), our journey told as a lift shaft you ride while scrolling, a live “Design your lift” tool, 900+ clients shown by sector, a draggable photo reel, leadership, and both offices with hours and email.',
     'Settings → Website: add the client names shown under each sector on the website (one per line, “Name | City”).',

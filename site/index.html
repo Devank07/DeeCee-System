@@ -47,8 +47,9 @@
       <span><b>Dee Cee</b> Elevators</span>
     </a>
     <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#craft">Design</a>
       <a href="#journey">Our journey</a>
-      <a href="#design">Design your lift</a>
+      <a href="#design">Build your lift</a>
       <a href="#sectors">Clients</a>
       <a href="#work">Our work</a>
       <a href="#service">Service</a>
@@ -63,14 +64,16 @@
 
   <main id="main">
 
-    <!-- ============ HERO: a working landing door. The display counts down to G and the doors open on a real cabin. ============ -->
-    <section class="hero dark" aria-labelledby="h-hero">
+    <!-- HERO: a working landing door with one of our cabins behind it -->
+    <section class="hero" aria-labelledby="h-hero">
+      <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+      <div class="hero-grain" aria-hidden="true"></div>
       <div class="hero-in">
         <div class="hero-copy">
-          <h1 id="h-hero">Lifts made for the building they move in.</h1>
+          <h1 id="h-hero"><span class="ln">Lifts made</span> <span class="ln">for the building</span> <span class="ln">they move in.</span></h1>
           <p class="lead">Designer passenger, home, hospital, capsule and goods lifts — surveyed, drawn, installed and maintained by our own team for more than 15 years.</p>
           <div class="hero-cta">
-            <a class="btn gold big" href="#design">Design your lift</a>
+            <a class="btn gold big" href="#design">Build your lift</a>
             <a class="btn line big" href="#contact">Book a free site survey</a>
           </div>
           <dl class="hero-stats">
@@ -81,12 +84,11 @@
         </div>
 
         <div class="landing" id="landing">
-          <div class="landing-head">
-            <div class="ind" aria-hidden="true"><i id="indArrow" class="arw"></i><b id="indNo">7</b></div>
-          </div>
+          <div class="landing-head"><div class="ind" aria-hidden="true"><i id="indArrow" class="arw"></i><b id="indNo">9</b></div></div>
           <div class="landing-frame">
             <div class="cabin" id="cabin">
-              <img id="cabinImg" alt="" />
+              <video id="cabinVid" muted playsinline loop preload="metadata" aria-label="Video of a Dee Cee lift"></video>
+              <img id="cabinImg" alt="" hidden />
               <div class="cabin-light" aria-hidden="true"></div>
               <p class="cabin-cap" id="cabinCap"></p>
             </div>
@@ -94,81 +96,67 @@
             <div class="door dr" aria-hidden="true"></div>
           </div>
           <div class="landing-foot">
-            <button class="call" id="callBtn" aria-label="Call the lift to see another of our cabins"><span aria-hidden="true">▲</span></button>
-            <span class="call-hint">Press to ride to the next cabin</span>
+            <button class="call" id="callBtn" aria-label="Call the lift to see another of our lifts"><span aria-hidden="true">▲</span></button>
+            <span class="call-hint">Press — ride to the next lift</span>
           </div>
         </div>
       </div>
-      <a class="scroll-cue" href="#journey" aria-label="Scroll to our journey"><span></span></a>
+      <a class="scroll-cue" href="#craft" aria-label="Scroll down"><span></span></a>
     </section>
 
-    <!-- ============ JOURNEY: a shaft on the left; the cabin travels as you scroll through the years ============ -->
+    <!-- CRAFT: two strips of real ceilings, doors and floors that drift as you scroll -->
+    <section class="craft" id="craft" aria-labelledby="h-craft">
+      <div class="wrap craft-head">
+        <h2 id="h-craft">Designed, not picked from a catalogue.</h2>
+        <p class="intro">Every cabin is drawn for its building — the ceiling, the doors, the panel, even the stone on the floor. These are all ours.</p>
+      </div>
+      <div class="strip" data-drift="-1" id="stripA"></div>
+      <div class="strip" data-drift="1" id="stripB"></div>
+    </section>
+
+    <!-- JOURNEY: the cabin rides the shaft through the years -->
     <section class="journey" id="journey" aria-labelledby="h-journey">
-      <div class="journey-in">
+      <div class="wrap">
         <div class="journey-head">
           <h2 id="h-journey">Our journey</h2>
           <p class="intro">From a small team of lift engineers in Jaipur to more than 900 clients across Rajasthan, Western Uttar Pradesh and Delhi NCR.</p>
         </div>
         <div class="journey-body">
           <div class="shaft" aria-hidden="true">
-            <div class="shaft-rail"></div>
-            <div class="shaft-car" id="shaftCar"><span id="shaftYear">2012</span></div>
+            <div class="shaft-rail"><div class="shaft-car" id="shaftCar"><span id="shaftYear">2012</span></div></div>
           </div>
           <ol class="milestones" id="milestones">
-            <li data-year="Before 2012">
-              <h3>Years on site first</h3>
-              <p>Our founders spent years installing and servicing lifts before starting their own company — Mr. Dinesh Choudhary brings more than 15 years in the elevator industry.</p>
-            </li>
-            <li data-year="2012">
-              <h3>Dee Cee Elevators is founded in Jaipur</h3>
-              <p>A small team of engineers with one idea: a lift should be designed for its building, not forced into it.</p>
-            </li>
-            <li data-year="Growing">
-              <h3>Designer lifts become our signature</h3>
-              <p>Glass doors, gold and rose-gold cabins, panoramic capsules — made to match showrooms, hotels and homes, not just to carry people.</p>
-            </li>
-            <li data-year="Agra">
-              <h3>Our Agra office opens</h3>
-              <p>Sales and consultation in Civil Lines, Agra, so clients across Western U.P. — Agra, Mathura, Aligarh and beyond — have us close by.</p>
-            </li>
-            <li data-year="900+">
-              <h3>More than 900 clients</h3>
-              <p>Hospitals, hotels, jewellery showrooms, factories, offices and homes now ride on Dee Cee lifts, many under our annual maintenance.</p>
-            </li>
-            <li data-year="Today">
-              <h3>Every lift, followed online</h3>
-              <p>Our clients see their drawings, photos, payments and installation progress in the Dee Cee client app, and every new lift gets a QR sticker for one-scan service requests.</p>
-            </li>
+            <li data-year="Before 2012" data-img="15"><h3>Years on site first</h3><p>Our founders spent years installing and servicing lifts before starting their own company — Mr. Dinesh Choudhary brings more than 15 years in the elevator industry.</p></li>
+            <li data-year="2012" data-img="3"><h3>Dee Cee Elevators is founded in Jaipur</h3><p>A small team of engineers with one idea: a lift should be designed for its building, not forced into it.</p></li>
+            <li data-year="Designer lifts" data-img="27"><h3>Cabins become our signature</h3><p>Etched gold doors, carved ceilings, stone floors and glass capsules — made to match showrooms, hotels and homes, not just to carry people.</p></li>
+            <li data-year="Agra" data-img="28"><h3>Our Agra office opens</h3><p>Sales and consultation in Civil Lines, Agra, so clients across Western U.P. — Agra, Mathura, Aligarh and beyond — have us close by.</p></li>
+            <li data-year="900+" data-img="0"><h3>More than 900 clients</h3><p>Hospitals, hotels, jewellery showrooms, factories, offices and homes now ride on Dee Cee lifts, many under our annual maintenance.</p></li>
+            <li data-year="Today" data-img="4"><h3>Every lift, followed online</h3><p>Clients see their drawings, photos, payments and installation progress in the Dee Cee client app, and every new lift gets a QR sticker for one-scan service.</p></li>
           </ol>
+          <figure class="journey-pic" aria-hidden="true"><div class="jp"><img id="jPicA" alt="" /><img id="jPicB" alt="" /></div></figure>
         </div>
       </div>
     </section>
 
-    <!-- ============ DESIGN YOUR LIFT: a live configurator ============ -->
-    <section class="design" id="design" aria-labelledby="h-design">
+    <!-- BUILD YOUR LIFT -->
+    <section class="design dark" id="design" aria-labelledby="h-design">
       <div class="wrap">
         <div class="design-head">
-          <h2 id="h-design">Design your lift</h2>
+          <h2 id="h-design">Build your lift</h2>
           <p class="intro">Pick the type, floors, doors and finish. The cabin changes as you choose, and we prepare the quotation for exactly this lift.</p>
         </div>
         <div class="config">
           <div class="config-preview" aria-live="polite">
             <div class="pv-head"><span class="pv-ind" id="pvInd">G+4</span><span class="pv-name" id="pvName">Passenger lift</span></div>
             <div class="pv-shaft" id="pvShaft" data-finish="gold" data-door="centre">
-              <div class="pv-cabin">
-                <div class="pv-wall"></div>
-                <div class="pv-rail"></div>
-                <div class="pv-cop"><i></i><i></i><i></i><i></i></div>
-                <div class="pv-people" id="pvPeople"></div>
-              </div>
+              <div class="pv-cabin"><img id="pvImgA" alt="" /><img id="pvImgB" alt="" /></div>
               <div class="pv-door l"></div><div class="pv-door r"></div>
+              <span class="pv-tag" id="pvTag"></span>
             </div>
             <ul class="pv-spec" id="pvSpec"></ul>
           </div>
-
           <form class="config-form" id="configForm" onsubmit="return false">
-            <fieldset>
-              <legend>Type of lift</legend>
+            <fieldset><legend>Type of lift</legend>
               <div class="chips" id="cType">
                 <label><input type="radio" name="type" value="passenger" checked /><span>Passenger</span></label>
                 <label><input type="radio" name="type" value="home" /><span>Home</span></label>
@@ -178,16 +166,11 @@
                 <label><input type="radio" name="type" value="car" /><span>Car</span></label>
               </div>
             </fieldset>
-            <fieldset>
-              <legend>Floors <output id="floorsOut">G+4</output></legend>
+            <fieldset><legend>Floors <output id="floorsOut">G+4</output></legend>
               <input type="range" id="floors" min="1" max="20" value="4" aria-label="Number of floors above ground" />
             </fieldset>
-            <fieldset>
-              <legend id="capLegend">Capacity</legend>
-              <div class="chips" id="cCap"></div>
-            </fieldset>
-            <fieldset>
-              <legend>Doors</legend>
+            <fieldset><legend id="capLegend">Persons</legend><div class="chips" id="cCap"></div></fieldset>
+            <fieldset><legend>Doors</legend>
               <div class="chips" id="cDoor">
                 <label><input type="radio" name="door" value="centre" checked /><span>Auto centre opening</span></label>
                 <label><input type="radio" name="door" value="tele" /><span>Auto telescopic</span></label>
@@ -195,18 +178,16 @@
                 <label><input type="radio" name="door" value="swing" /><span>Manual swing</span></label>
               </div>
             </fieldset>
-            <fieldset>
-              <legend>Cabin finish</legend>
+            <fieldset><legend>Cabin finish</legend>
               <div class="swatches" id="cFinish">
                 <label><input type="radio" name="finish" value="steel" /><span class="sw steel"></span><em>Steel hairline</em></label>
                 <label><input type="radio" name="finish" value="gold" checked /><span class="sw gold"></span><em>Champagne gold</em></label>
-                <label><input type="radio" name="finish" value="rose" /><span class="sw rose"></span><em>Rose gold</em></label>
+                <label><input type="radio" name="finish" value="rose" /><span class="sw rose"></span><em>Rose gold &amp; bronze</em></label>
                 <label><input type="radio" name="finish" value="black" /><span class="sw black"></span><em>Black mirror</em></label>
                 <label><input type="radio" name="finish" value="glass" /><span class="sw glass"></span><em>Panoramic glass</em></label>
               </div>
             </fieldset>
-            <fieldset>
-              <legend>Drive</legend>
+            <fieldset><legend>Drive</legend>
               <div class="chips" id="cDrive">
                 <label><input type="radio" name="drive" value="MRL" checked /><span>Machine-room-less</span></label>
                 <label><input type="radio" name="drive" value="Machine room" /><span>Machine room</span></label>
@@ -219,47 +200,57 @@
       </div>
     </section>
 
-    <!-- ============ CLIENTS BY SECTOR ============ -->
+    <!-- SEE THEM MOVE -->
+    <section class="moving" aria-labelledby="h-moving">
+      <div class="wrap">
+        <h2 id="h-moving">See them move</h2>
+        <p class="intro">Short clips from our sites. They play as you scroll past.</p>
+      </div>
+      <div class="vids" id="vids"></div>
+    </section>
+
+    <!-- CLIENTS BY SECTOR -->
     <section class="sectors dark" id="sectors" aria-labelledby="h-sectors">
       <div class="wrap">
         <div class="sectors-head">
           <h2 id="h-sectors">900+ clients, every kind of building</h2>
-          <p class="intro">Each sector asks something different of a lift. Tap a sector to see what we build for it.</p>
+          <p class="intro">Each sector asks something different of a lift. Tap one to see what we build for it.</p>
         </div>
         <div class="sector-grid" id="sectorGrid"></div>
       </div>
     </section>
 
-    <!-- ============ OUR WORK: live from the client gallery ============ -->
+    <!-- OUR WORK -->
     <section class="work" id="work" aria-labelledby="h-work">
       <div class="wrap">
         <div class="work-head">
           <div>
             <h2 id="h-work">Our work</h2>
-            <p class="intro">Real cabins, doors and finished sites — every photo is from our own installations. Drag to browse; send us the codes you like on WhatsApp.</p>
+            <p class="intro">Every photo is from our own installations. Tap one to see it large; send us the ones you like on WhatsApp.</p>
           </div>
-          <a class="btn line-dark" href="/gallery" target="_blank" rel="noopener">Open the full gallery</a>
+          <div class="chips filt" id="workFilter" role="group" aria-label="Show"></div>
         </div>
+        <div class="masonry" id="masonry"></div>
+        <p class="work-more"><a class="btn line-dark" href="/gallery" target="_blank" rel="noopener">Open the full gallery</a></p>
       </div>
-      <div class="reel" id="reel" tabindex="0" aria-label="Photos of our installations — scroll sideways"></div>
     </section>
 
-    <!-- ============ PROCESS ============ -->
-    <section class="process" aria-labelledby="h-process">
+    <!-- PROCESS -->
+    <section class="process" id="process" aria-labelledby="h-process">
       <div class="wrap">
         <h2 id="h-process">From first call to handover</h2>
-        <ol class="steps">
+        <ol class="steps" id="steps">
           <li><b>Free site survey</b><p>We measure the shaft, pit, overhead and floor heights.</p></li>
           <li><b>Clear quotation</b><p>Lift, cabin, doors, payment stages and what the building must prepare — in writing.</p></li>
           <li><b>Drawing for approval</b><p>Nothing is made until you approve the layout drawing.</p></li>
           <li><b>Installation by our team</b><p>Material in two lots; rails, machine, doors, cabin and wiring by our own crew.</p></li>
-          <li><b>Testing &amp; handover</b><p>Load and safety tests, signed handover, free maintenance as agreed.</p></li>
+          <li><b>Testing &amp; handover</b><p>Load and safety tests, a signed handover, free maintenance as agreed.</p></li>
           <li><b>Service for life</b><p>Planned visits, breakdown support and AMC for as long as the lift runs.</p></li>
         </ol>
       </div>
     </section>
 
-    <!-- ============ SERVICE ============ -->
+    <!-- SERVICE -->
     <section class="service" id="service" aria-labelledby="h-service">
       <div class="wrap service-in">
         <div>
@@ -296,25 +287,20 @@
       </div>
     </section>
 
-    <!-- ============ LEADERSHIP ============ -->
+    <!-- LEADERSHIP -->
     <section class="people" aria-labelledby="h-people">
       <div class="wrap">
         <h2 id="h-people">The people behind Dee Cee</h2>
         <div class="people-row">
-          <article class="person">
-            <div class="mono" aria-hidden="true">DC</div>
-            <div><h3>Mr. Dinesh Choudhary</h3><p class="role">Founder &amp; Director</p><p>More than 15 years in the elevator industry. Leads design, engineering and growth.</p></div>
-          </article>
-          <article class="person">
-            <div class="mono" aria-hidden="true">VA</div>
-            <div><h3>Mr. Vivek Agarwal</h3><p class="role">Founder &amp; Director</p><p>Leads operations and planning — from quotation to handover, on time and on budget.</p></div>
-          </article>
+          <article class="person"><div class="mono" aria-hidden="true">DC</div><div><h3>Mr. Dinesh Choudhary</h3><p class="role">Founder &amp; Director</p><p>More than 15 years in the elevator industry. Leads design, engineering and growth.</p></div></article>
+          <article class="person"><div class="mono" aria-hidden="true">VA</div><div><h3>Mr. Vivek Agarwal</h3><p class="role">Founder &amp; Director</p><p>Leads operations and planning — from quotation to handover, on time and on budget.</p></div></article>
         </div>
       </div>
     </section>
 
-    <!-- ============ CONTACT ============ -->
+    <!-- CONTACT -->
     <section class="contact dark" id="contact" aria-labelledby="h-contact">
+      <div class="contact-bg" id="contactBg" aria-hidden="true"></div>
       <div class="wrap contact-in">
         <div>
           <h2 id="h-contact">Get a quotation</h2>
@@ -325,7 +311,7 @@
             <a class="btn line big" href="tel:+919837221980">Call Agra</a>
           </div>
         </div>
-        <form class="form" id="enquiryForm" novalidate>
+        <form class="form glass-card" id="enquiryForm" novalidate>
           <input type="hidden" name="kind" value="enquiry" />
           <div class="two">
             <label>Your name<input name="name" required maxlength="80" autocomplete="name" /></label>
@@ -355,22 +341,20 @@
       </div>
     </section>
 
-    <!-- ============ OFFICES ============ -->
+    <!-- OFFICES -->
     <section class="offices" id="offices" aria-labelledby="h-offices">
       <div class="wrap">
         <h2 id="h-offices">Visit us</h2>
         <div class="office-row">
           <address class="office">
-            <p class="otag">Head office</p>
-            <h3>Jaipur</h3>
+            <p class="otag">Head office</p><h3>Jaipur</h3>
             <p>342, Vardhman Nagar, Badarwas, Ajmer Road<br />Jaipur, Rajasthan 302019</p>
             <p><a href="tel:+919887772727">+91 98877 72727</a><br /><a href="mailto:info@deeceeelevators.com">info@deeceeelevators.com</a></p>
             <p class="hours">Monday – Saturday, 9 am – 6 pm</p>
             <a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=342+Vardhman+Nagar+Badarwas+Ajmer+Road+Jaipur" target="_blank" rel="noopener">Get directions</a>
           </address>
           <address class="office">
-            <p class="otag">Sales &amp; consultation</p>
-            <h3>Agra</h3>
+            <p class="otag">Sales &amp; consultation</p><h3>Agra</h3>
             <p>2/49, Ramnagar Colony, Civil Lines<br />Agra, Uttar Pradesh 282002</p>
             <p><a href="tel:+919837221980">+91 98372 21980</a><br /><a href="mailto:info@deeceeelevators.in">info@deeceeelevators.in</a></p>
             <p class="hours">Monday – Friday, 10 am – 5 pm</p>
@@ -383,10 +367,7 @@
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <div>
-        <b>Dee Cee Elevators Pvt. Ltd.</b>
-        <p>Designer lifts — installed and serviced across Rajasthan, Uttar Pradesh and Delhi NCR.</p>
-      </div>
+      <div><b>Dee Cee Elevators Pvt. Ltd.</b><p>Designer lifts — installed and serviced across Rajasthan, Uttar Pradesh and Delhi NCR.</p></div>
       <nav aria-label="More">
         <a href="https://deecee-elevators.web.app/?client" rel="noopener">Client login</a>
         <a href="/gallery" target="_blank" rel="noopener">Photo gallery</a>
@@ -396,6 +377,13 @@
       <p class="small">© <span id="yr">2026</span> Dee Cee Elevators Pvt. Ltd.</p>
     </div>
   </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+    <button class="lb-x" id="lbClose" aria-label="Close">✕</button>
+    <button class="lb-nav prev" id="lbPrev" aria-label="Previous photo">‹</button>
+    <figure><img id="lbImg" alt="" /><figcaption id="lbCap"></figcaption></figure>
+    <button class="lb-nav next" id="lbNext" aria-label="Next photo">›</button>
+  </div>
 
   <a class="wa-float js-wa" href="https://wa.me/919837221980" target="_blank" rel="noopener" aria-label="WhatsApp us">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.2z"/></svg>
