@@ -1,9 +1,16 @@
 // Real photos and videos of Dee Cee installations, served from the company's Cloudinary account
 // (the same files the old website used). Sizes and formats are chosen per use with Cloudinary URLs.
 const CL = 'https://res.cloudinary.com/dknsjvavr/';
-export const img = (p, w = 800, h = 1000, extra = '') => `${CL}image/upload/c_fill,g_auto,w_${w},h_${h},q_auto,f_auto${extra ? ',' + extra : ''}/${p}.jpg`;
-export const vid = (p, w = 720) => `${CL}video/upload/q_auto,vc_auto,w_${w}/${p}.mp4`;
-export const poster = (p, w = 720, h = 1280) => `${CL}video/upload/so_1,c_fill,w_${w},h_${h},q_auto,f_auto/${p}.jpg`;
+// Enhancement, done by Cloudinary as it delivers each file: auto-improve for indoor light, a little colour, a light
+// sharpen for photos; colour and contrast for videos. If Cloudinary ever refuses one of these, the page falls back to
+// the plain file (see plain() and the error handler in site.js), so nothing goes missing.
+export const ENH_IMG = 'e_improve:indoor:50/e_vibrance:15/e_sharpen:60/';
+export const ENH_VID = 'e_saturation:12/e_contrast:8/';
+export const plain = (u) => String(u).replace(ENH_IMG, '').replace(ENH_VID, '');
+export const img = (p, w = 800, h = 1000, extra = '') => `${CL}image/upload/c_fill,g_auto,w_${w},h_${h}${extra ? ',' + extra : ''}/${ENH_IMG}q_auto,f_auto/${p}.jpg`;
+export const imgBig = (p, side = 1600) => `${CL}image/upload/c_limit,w_${side},h_${side}/${ENH_IMG}q_auto,f_auto/${p}.jpg`;
+export const vid = (p, w = 720) => `${CL}video/upload/${ENH_VID}q_auto,vc_auto,w_${w}/${p}.mp4`;
+export const poster = (p, w = 720, h = 1280) => `${CL}video/upload/so_1,c_fill,w_${w},h_${h}/${ENH_IMG}q_auto,f_auto/${p}.jpg`;
 
 // tags: cabin, ceiling, door, glass, floor, panel, special
 export const PHOTOS = [

@@ -1,12 +1,13 @@
 // Company website. The page is a building: each section is a floor, and the lift panel (COP) on the left — at the
 // bottom on phones — shows the floor you are on and takes you to any floor.
-// Real photos and videos come from the company's Cloudinary (media.js); photos pinned in the system's client gallery
-// are added to "Our work". Forms land in the Company OS (collection webRequests, see firestore.rules).
+// Photos come from two places: the system's client gallery (system.js — the office's own uploads, used first, enhanced
+// in the browser) and the company's Cloudinary (media.js — enhanced by Cloudinary). Videos come from Cloudinary. Forms land in the Company OS (collection webRequests, see firestore.rules).
 // Client names per sector: galleryConfig/site (Settings → Website). WhatsApp number: galleryConfig/main.
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, doc, getDoc, getDocs, query, where, limit, addDoc, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore, collection, doc, getDoc, addDoc, serverTimestamp } from 'firebase/firestore/lite';
 import { firebaseConfig } from '../src/firebaseConfig';
-import { PHOTOS, P, VIDEOS, img, vid, poster } from './media';
+import { PHOTOS, P, VIDEOS, img, imgBig, vid, poster, plain } from './media';
+import { systemPhotos, enhanceAll, fullOf } from './system';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,6 +17,34 @@ const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const db = getFirestore(initializeApp(firebaseConfig));
 $('yr').textContent = new Date().getFullYear();
+// if Cloudinary ever refuses an enhancement, show the plain photo or video instead
+document.addEventListener('error', (e) => {
+  const el = e.target; if (!el || !['IMG', 'VIDEO'].includes(el.tagName)) return;
+  const u = el.currentSrc || el.src; if (u && plain(u) !== u) { el.src = plain(u); if (el.poster) el.poster = plain(el.poster); }
+}, true);
+
+/* ---------- the photo pool: the office's own photos first, then ours on Cloudinary ---------- */
+let SYS = [];
+const used = new Set();
+const cloud = (i) => ({ cl: i, alt: P(i).alt, tag: P(i).tag });
+// the first system photo that fits and is not shown elsewhere yet
+const pickSys = (test) => { const p = SYS.find((x) => !used.has(x.id) && test(x)); if (p) used.add(p.id); return p || null; };
+const srcOf = (it, w, h) => (it.sys ? it.src : img(P(it.cl).p, w, h));
+// put a photo in an <img>; system photos are swapped for their full-size copy once it arrives
+function put(el, it, w, h, sharp) {
+  el.src = srcOf(it, w, h);
+  if (it.sys && sharp) fullOf(db, it).then((u) => { if (el.dataset.for === it.id) el.src = u; });
+  el.dataset.for = it.sys ? it.id : '';
+}
+// photos waiting for their full-size copy until they come near the screen
+const sharpIo = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return; sharpIo.unobserve(e.target);
+  const it = SYS.find((x) => x.id === e.target.dataset.for); if (it) fullOf(db, it).then((u) => { e.target.src = u; });
+}), { rootMargin: '0px 400px 300px 400px' });
+const ready = Promise.race([
+  systemPhotos(db).then(async (list) => { SYS = list; await enhanceAll(list.slice(0, 16)); enhanceAll(list.slice(16), (p) => document.querySelectorAll(`img[data-for="${p.id}"][data-small]`).forEach((im) => { if (im.src === p.raw) im.src = p.src; })); }).catch(() => {}),
+  new Promise((r) => setTimeout(r, 5000)),
+]);
 
 /* ---------- one loop for everything that follows the scroll ---------- */
 const onFrame = [];
@@ -133,16 +162,30 @@ const CHAPTERS = [
   ['Floors', 'Stone cut and inlaid for each cabin.', [[1, 'wide'], [5, 'low']]],
   ['Cabins', 'Gold, mirror, steel, wood — finished to suit the building.', [[23, 'tall'], [0, ''], [2, 'low'], [27, 'wide'], [15, '']]],
 ];
+// the office's own photos join each chapter: doors with doors, cabins with cabins, panels with panels
+const CH_SYS = { Doors: (x) => x.cat === 'doors', Cabins: (x) => ['cabins', 'projects', 'finishes', 'home'].includes(x.cat), Panels: (x) => x.cat === 'panels' };
+const SHAPES = ['tall', '', 'low', 'wide', ''];
 const track = $('hsTrack'), hs = $('hs'), hsBar = $('hsBar');
-track.insertAdjacentHTML('beforeend', CHAPTERS.map(([t, d, ps]) => `<div class="hs-ch"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>` +
-  ps.map(([i, k]) => `<figure class="hs-p ${k}"><img loading="lazy" src="${img(P(i).p, k === 'wide' ? 900 : 640, k === 'wide' ? 720 : 800)}" alt="${esc(P(i).alt)}" /><figcaption>${esc(P(i).alt)}</figcaption></figure>`).join('')).join(''));
+function buildCabins() {
+  const chapters = [...CHAPTERS, ['Panels', 'Touch, push and fingerprint — the part every rider uses.', []]].map(([t, d, ps]) => {
+    const own = [];
+    if (CH_SYS[t]) for (let i = 0; i < (t === 'Cabins' ? 4 : 3); i++) { const p = pickSys(CH_SYS[t]); if (p) own.push([p, SHAPES[i % SHAPES.length]]); }
+    const ours = (t === 'Panels' ? [[15, '']] : ps).map(([i, k]) => [cloud(i), k]);
+    return [t, d, [...own, ...ours].slice(0, t === 'Cabins' ? 7 : 5)];
+  }).filter(([t, , list]) => t !== 'Panels' || list.length);
+  if (chapters.find(([t]) => t === 'Cabins') && chapters.find(([t]) => t === 'Panels')) chapters.find(([t]) => t === 'Cabins')[2] = chapters.find(([t]) => t === 'Cabins')[2].filter(([it]) => it.cl !== 15);
+  track.querySelectorAll('.hs-ch, .hs-p').forEach((n) => n.remove());
+  track.insertAdjacentHTML('beforeend', chapters.map(([t, d, list]) => `<div class="hs-ch"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>` +
+    list.map(([it, k]) => { const cap = it.alt || 'From our sites' + (it.code ? ', ' + it.code : ''); return `<figure class="hs-p ${k}"><img loading="lazy" src="${srcOf(it, k === 'wide' ? 900 : 640, k === 'wide' ? 720 : 800)}" alt="${esc(cap)}"${it.sys ? ` data-for="${it.id}" data-small` : ''} /><figcaption>${esc(cap)}</figcaption></figure>`; }).join('')).join(''));
+  track.querySelectorAll('img').forEach((im) => { im.addEventListener('load', sizeHs, { once: true }); if (im.dataset.for) sharpIo.observe(im); });
+  sizeHs();
+}
 let hsOn = false;
 const sizeHs = () => {
   hsOn = !calm && !phone();
   hs.style.height = hsOn ? `${track.scrollWidth - innerWidth + innerHeight}px` : '';
 };
 onResize.push(sizeHs); sizeHs();
-track.querySelectorAll('img').forEach((im) => im.addEventListener('load', sizeHs, { once: true }));
 onFrame.push(() => {
   if (!hsOn) return;
   const r = hs.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
@@ -180,6 +223,16 @@ const DOORS = { centre: 'Auto centre opening', tele: 'Auto telescopic', glass: '
 const FIN = { steel: 'Steel hairline', gold: 'Champagne gold', rose: 'Rose gold and bronze', black: 'Black mirror', glass: 'Panoramic glass' };
 const FIN_PIC = { steel: 25, gold: 23, rose: 17, black: 2, glass: 4 };
 const TYPE_PIC = { hospital: 16, home: 13, goods: 6, capsule: 20 };
+// the office's own photo for this lift, when the gallery has one: by type, else by finish
+const SYS_TYPE = { home: 'home', hospital: 'hospital', capsule: 'capsule', goods: 'goods', car: 'goods' };
+const SYS_FIN = { steel: 'steel', gold: 'gold', rose: 'rosegold' };
+const cfgPick = {};
+function cfgPhoto(t, f) {
+  const key = t + '|' + f; if (key in cfgPick) return cfgPick[key];
+  const byType = SYS_TYPE[t] && SYS.find((x) => x.cat === SYS_TYPE[t] && (!SYS_FIN[f] || !x.finish || x.finish === SYS_FIN[f]));
+  const byFin = !byType && (t === 'passenger' || t === 'car' || !TYPE_PIC[t]) && SYS_FIN[f] && SYS.find((x) => x.finish === SYS_FIN[f] && ['cabins', 'projects', 'finishes'].includes(x.cat));
+  return (cfgPick[key] = byType || byFin || null);
+}
 const cf = $('configForm'), pv = $('pvShaft'), pvA = $('pvImgA'), pvB = $('pvImgB'), range = $('floors');
 let capV = 8, openT = null, pvFront = pvA, pvSrc = '';
 pvB.style.opacity = 0;
@@ -204,7 +257,11 @@ function render(animate) {
   $('floorsOut').textContent = 'G+' + fl; $('pvInd').textContent = 'G+' + fl; $('pvName').textContent = T.name;
   pv.dataset.door = d;
   const pi = (t === 'passenger' || t === 'car') ? FIN_PIC[f] : (f === 'glass' ? FIN_PIC.glass : TYPE_PIC[t] ?? FIN_PIC[f]);
-  const swap = () => { setPv(img(P(pi).p, 800, 1000)); $('pvTag').textContent = 'Shown: ' + P(pi).alt.charAt(0).toLowerCase() + P(pi).alt.slice(1) + ', one of ours'; };
+  const own = cfgPhoto(t, f);
+  const swap = () => {
+    if (own) { setPv(own.src); fullOf(db, own).then((u) => { if (pvSrc === own.src || pvSrc === u) { pvSrc = ''; setPv(u); } }); $('pvTag').textContent = 'Shown: ' + (own.alt ? own.alt.charAt(0).toLowerCase() + own.alt.slice(1) + ', ' : '') + 'one of our lifts'; return; }
+    setPv(img(P(pi).p, 800, 1000)); $('pvTag').textContent = 'Shown: ' + P(pi).alt.charAt(0).toLowerCase() + P(pi).alt.slice(1) + ', one of ours';
+  };
   const kg = T.unit === 'kg' ? capV : Math.round(capV * 68);
   $('pvSpec').innerHTML = [
     ['Capacity', T.unit === 'kg' ? capV + ' kg' : `${capV} persons, ${kg} kg`], ['Floors', `G+${fl}, ${fl + 1} stops`],
@@ -239,6 +296,11 @@ const SECTORS = [
   { k: 'public', n: 'Malls, schools and public places', pic: 4, d: 'Panoramic and passenger lifts for malls, schools, temples and buildings open to all.', i: I('<path d="M6 40h36M10 40V18M38 40V18M24 6l18 10H6z"/><path d="M17 40V22M24 40V22M31 40V22"/>') },
 ];
 let sectorClients = {};
+// the office's own photo for each kind of building, when the gallery has one
+const SEC_SYS = { hospitals: (x) => x.cat === 'hospital', homes: (x) => x.cat === 'home', factories: (x) => x.cat === 'goods', showrooms: (x) => x.cat === 'capsule' || x.finish === 'gold' || x.finish === 'rosegold',
+  public: (x) => x.cat === 'capsule', hotels: (x) => x.cat === 'cabins' && x.finish === 'gold', apartments: (x) => x.cat === 'projects', offices: (x) => x.cat === 'projects' || (x.cat === 'cabins' && x.finish === 'steel') };
+const secPic = {};
+const picOf = (s) => secPic[s.k] || cloud(s.pic);
 const dirList = $('dirList'), dirA = $('dirA'), dirB = $('dirB'), dirCap = $('dirCap');
 let dirFront = dirA, dirCur = '';
 dirB.classList.add('off');
@@ -246,16 +308,17 @@ function showSector(k) {
   if (k === dirCur) return; dirCur = k;
   const s = SECTORS.find((x) => x.k === k);
   const back = dirFront === dirA ? dirB : dirA;
-  back.src = img(P(s.pic).p, 800, 1000);
+  const it = picOf(s);
+  put(back, it, 800, 1000, true);
   back.classList.remove('off'); dirFront.classList.add('off'); dirFront = back;
-  dirCap.textContent = P(s.pic).alt;
+  dirCap.textContent = it.alt || s.n;
 }
 function drawDir() {
   const open = dirList.querySelector('.dir-row.open')?.dataset.k;
   dirList.innerHTML = SECTORS.map((s) => {
     const list = sectorClients[s.k] || [];
     return `<li class="dir-row" data-k="${s.k}"><button type="button" class="dir-btn" aria-expanded="false" aria-controls="dm-${s.k}">${s.i}<h3>${esc(s.n)}</h3>${list.length ? `<span class="n">${list.length} clients</span>` : '<span class="n plus" aria-hidden="true">+</span>'}</button>
-      <div class="dir-more" id="dm-${s.k}"><div><img loading="lazy" src="${img(P(s.pic).p, 900, 560)}" alt="" /><p>${esc(s.d)}</p>${list.length
+      <div class="dir-more" id="dm-${s.k}"><div><img loading="lazy" src="${srcOf(picOf(s), 900, 560)}" alt="" /><p>${esc(s.d)}</p>${list.length
         ? `<ul>${list.map((c) => { const [name, city] = String(c).split('|').map((x) => x.trim()); return `<li>${esc(name)}${city ? `<span>${esc(city)}</span>` : ''}</li>`; }).join('')}</ul>`
         : '<a class="btn" href="#contact">Ask about a lift for your building</a>'}</div></div></li>`;
   }).join('');
@@ -284,26 +347,37 @@ document.querySelectorAll('#vids video').forEach((v) => vidIo.observe(v));
 
 const TAGS = [['all', 'All'], ['cabin', 'Cabins'], ['ceiling', 'Ceilings'], ['door', 'Doors'], ['glass', 'Glass lifts'], ['floor', 'Floors'], ['panel', 'Panels'], ['special', 'Special lifts']];
 const RATIO = [1.25, 1, 1.4, 0.8, 1.2, 1.5];
-let work = PHOTOS.map((p, i) => ({ src: img(p.p, 640, Math.round(RATIO[i % RATIO.length] * 640)), big: img(p.p, 1400, 1750, 'c_limit'), alt: p.alt, tag: p.tag }));
+const ours = () => PHOTOS.map((p, i) => ({ src: img(p.p, 640, Math.round(RATIO[i % RATIO.length] * 640)), big: imgBig(p.p), alt: p.alt, tag: p.tag }));
+let work = ours();
 const mas = $('masonry');
-const drawWork = () => { mas.innerHTML = work.map((w, i) => `<a href="${w.big}" data-i="${i}" data-tag="${w.tag}"><img loading="lazy" src="${w.src}" alt="${esc(w.alt)}" /><span>${esc(w.alt)}</span></a>`).join(''); };
+const drawWork = () => {
+  mas.innerHTML = work.map((w, i) => { const cap = w.alt || 'From our sites' + (w.code ? ', ' + w.code : ''); return `<a href="${w.sys ? '#work' : w.big}" data-i="${i}" data-tag="${w.tag}"><img loading="lazy" src="${w.src}" alt="${esc(cap)}"${w.sys ? ` data-for="${w.id}" data-small` : ''}${w.w && w.h ? ` width="${w.w}" height="${w.h}"` : ''} /><span>${esc(cap)}</span></a>`; }).join('');
+  const k = $('workFilter').querySelector('input:checked')?.value || 'all';
+  if (k !== 'all') mas.querySelectorAll('a').forEach((a) => a.classList.toggle('gone', a.dataset.tag !== k));
+};
 $('workFilter').innerHTML = TAGS.map(([k, n], i) => `<label><input type="radio" name="wf" value="${k}" ${i === 0 ? 'checked' : ''} /><span>${n}</span></label>`).join('');
 $('workFilter').addEventListener('change', (e) => {
   const k = e.target.value;
   mas.querySelectorAll('a').forEach((a, i) => { const show = k === 'all' || a.dataset.tag === k; a.classList.toggle('gone', !show); a.classList.remove('pop'); if (show && !calm) { void a.offsetWidth; a.style.animationDelay = `${Math.min(i, 12) * 30}ms`; a.classList.add('pop'); } });
 });
 drawWork();
-(async () => {
-  try {
-    const q = await getDocs(query(collection(db, 'gallery'), where('hidden', '==', false), where('pin', '==', true), limit(24)));
-    const tagOf = (c) => ({ doors: 'door', cabins: 'cabin', capsule: 'glass', panels: 'panel' }[c] || 'cabin');
-    const extra = q.docs.map((d) => d.data()).filter((p) => p.type !== 'video' && typeof p.thumb === 'string' && p.thumb.startsWith('data:image/'));
-    if (extra.length) { work = [...work, ...extra.map((p) => ({ src: p.thumb, big: p.thumb, alt: p.title || 'Installation photo ' + (p.code || ''), tag: tagOf(p.cat) }))]; drawWork(); }
-  } catch { /* the system gallery is optional here */ }
-})();
+// everything waits for the office's photos (or 5 seconds), then fills in once
+ready.then(() => {
+  buildCabins();
+  SECTORS.forEach((x) => { const p = SEC_SYS[x.k] && pickSys(SEC_SYS[x.k]); if (p) secPic[x.k] = p; });
+  drawDir(); dirCur = ''; showSector(dirList.querySelector('.dir-row.on')?.dataset.k || SECTORS[0].k);
+  if (SYS.length) { work = [...SYS, ...ours()]; drawWork(); }
+  Object.keys(cfgPick).forEach((k) => delete cfgPick[k]);
+  render(false);
+});
 const lb = $('lightbox'), lbImg = $('lbImg'), lbCap = $('lbCap'); let lbI = 0, lbBack = null;
 const visible = () => [...mas.querySelectorAll('a:not(.gone)')].map((a) => Number(a.dataset.i));
-const lbShow = (i) => { lbI = i; const w = work[i]; lbImg.style.animation = 'none'; void lbImg.offsetWidth; lbImg.style.animation = ''; lbImg.src = w.big; lbImg.alt = w.alt; lbCap.textContent = w.alt; };
+const lbShow = (i) => {
+  lbI = i; const w = work[i]; const cap = w.alt || 'From our sites' + (w.code ? ', ' + w.code : '');
+  lbImg.style.animation = 'none'; void lbImg.offsetWidth; lbImg.style.animation = '';
+  lbImg.src = w.sys ? w.src : w.big; lbImg.alt = cap; lbCap.textContent = cap;
+  if (w.sys) fullOf(db, w).then((u) => { if (lbI === i) lbImg.src = u; });
+};
 const lbStep = (d) => { const v = visible(); const k = v.indexOf(lbI); lbShow(v[(k + d + v.length) % v.length]); };
 mas.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); lbBack = a; lb.hidden = false; document.body.style.overflow = 'hidden'; lbShow(Number(a.dataset.i)); $('lbClose').focus(); });
 const lbClose = () => { lb.hidden = true; document.body.style.overflow = ''; lbBack?.focus(); };
