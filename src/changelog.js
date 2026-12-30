@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.39.0', date: '2026-12-30', items: [
+    'New company website (site/ folder, hosted as a second Firebase site for deeceeelevators.in): lifts we install, how a project goes, live photos from the client gallery, service & AMC, offices in Agra and Jaipur, enquiry form and lift problem form.',
+    'Website enquiries appear under Enquiries → “From the website” and on My day. “Make enquiry” opens a new quotation already filled in (source: Website).',
+    'Lift problems sent from the website appear on Service → Complaints and on My day; “Make complaint” fills in the complaint.',
+    'Client login and the photo gallery are linked from the website.',
+  ] },
   { version: '2.38.0', date: '2026-12-30', items: [
     'Order page: Back, WhatsApp and + Ticket stay at the top; Client portal, Edit details, Order value & terms and Cancel order (in red, last) are under “More”.',
     'New complaint alerts are a small pop-up instead of a red bar over every page. “Later” hides it for this visit (it stays in the bell and My day); ordinary complaints tuck away after 15 seconds, critical ones stay until opened.',

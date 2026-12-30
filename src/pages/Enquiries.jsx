@@ -1,3 +1,4 @@
+import { WebEnquiries } from './WebRequests';
 import { ClientNo, Phone, useClientNos } from '../clientRef';
 import { FollowUpsToday } from './FollowUps';
 import { PresetManager } from './LiftPresets';
@@ -57,6 +58,7 @@ function EnquiryList({ user, params }) {
       <ContactSync projects={all} />
       <PageHeader title="Enquiries & Quotations" sub="Add a new client — the system asks for the lift details and makes the quotation in the DeeCee proposal format. Send it, and confirm the order when the client agrees." actions={<><button className="btn ghost" onClick={() => setPresets(true)}>Lift presets</button><button className="btn" onClick={() => go('enquiries/new')}>+ New client enquiry</button></>} />
       {presets && <PresetManager user={user} onClose={() => setPresets(false)} />}
+      <WebEnquiries />
       <FollowUpsToday user={user} enquiries={all} company={company} staff={staff} />
       <OfficeTabs rows={everything.filter((p) => p.status === 'Enquiry')} />
       <div className="chips">

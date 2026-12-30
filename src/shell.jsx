@@ -40,6 +40,7 @@ export function useMyDayData(user, company) {
   const backup = useDoc('settings', admin ? 'backup' : null);
   const coApproved = useCol('changeOrders', [['status', '==', 'Approved'], ['applied', '==', false]], office && (admin || hasAny(user, 'sales', 'accounts')));
   const qrNew = useCol('liftReports', [['status', '==', 'New']], office && (admin || rolesOf(user).includes('service')));
+  const webNew = useCol('webRequests', [['status', '==', 'New']], office && (admin || has('sales', 'service')));
   const teamLeave = useCol('leaves', [['managerId', '==', user.staffId || '_none_'], ['status', '==', 'Pending']], !!user.staffId);
   const allLeave = useCol('leaves', [['status', '==', 'Pending']], has('accounts'));
   const complaints = useCol('complaints', [['status', 'in', ['Open', 'Assigned', 'In Progress']]], has('service'));
@@ -73,6 +74,12 @@ export function useMyDayData(user, company) {
     coApproved.forEach((c) => add({ k: 'co' + c.id, tone: 'green', tag: 'Extra work approved by client', text: `${c.number} · ${c.clientName} · ${c.title} — add it to the order value`, go: 'orders/' + c.projectId, area: 'Sales' }));
     // weekly backup reminder for the owner
     if (admin && backup !== undefined && (!backup?.at || Date.now() - backup.at > 7 * 86400000)) add({ k: 'backup' + (backup?.at || 0), tone: 'amber', tag: 'Weekly backup', text: backup?.at ? `Last backup downloaded ${Math.floor((Date.now() - backup.at) / 86400000)} days ago — download a fresh copy and keep it on Google Drive or a pen drive` : 'No backup downloaded yet — download one and keep it on Google Drive or a pen drive', go: 'settings/data', area: 'Admin' });
+    webNew.forEach((r) => {
+      if (r.kind === 'problem' ? !(admin || has('service')) : !(admin || has('sales'))) return;
+      add(r.kind === 'problem'
+        ? { k: 'xweb' + r.id, tone: 'red', tag: 'Lift problem (website)', text: `${r.name}${r.liftCode ? ' · ' + r.liftCode : ''}: ${r.message || ''}`.slice(0, 160), go: 'service', area: 'Service' }
+        : { k: 'xweb' + r.id, tone: 'amber', tag: 'Website enquiry', text: `${r.company || r.name}${r.city ? ' · ' + r.city : ''}${r.liftType ? ' · ' + r.liftType : ''} · ${r.phone}`, go: 'enquiries', area: 'Sales' });
+    });
     qrNew.forEach((r) => add({ k: 'qr' + r.id, tone: 'red', tag: 'Lift problem reported (QR)', text: `${r.issue}${r.phone ? ' · ' + r.phone : ''}`, go: 'service/lifts', area: 'Service' }));
     // tickets of my people that are past their due date (owner: everyone's) — so nothing slips
     const team = reportsUnder(user.staffId, staffAll);
@@ -120,7 +127,7 @@ export function useMyDayData(user, company) {
     if (has('projects')) orders.filter((p) => p.expectedHandover && p.expectedHandover < t).forEach((p) => add({ k: 'late' + p.id, tone: 'amber', tag: 'Delayed', text: `${p.clientName} — past target handover (${fmtDate(p.expectedHandover)})`, go: 'orders/' + p.id, area: 'Orders' }));
     items.filter((i) => num(i.stock) <= num(i.minStock)).forEach((i) => add({ k: 'stk' + i.id, tone: 'amber', tag: 'Low stock', text: `${i.name}: ${i.stock} ${i.unit || ''} left (min ${i.minStock})`, go: 'inventory/items', area: 'Material' }));
     return out.sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
-  }, [siteIssues, reqs, tasks, checkTasks, staffAll, qrNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
+  }, [siteIssues, reqs, tasks, checkTasks, staffAll, qrNew, webNew, coApproved, backup, teamLeave, allLeave, complaints, overdueInv, enquiries, orders, amcs, items, user]);
 }
 
 const MyDayCtx = createContext([]);

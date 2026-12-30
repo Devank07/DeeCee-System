@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "deecee-elevators"
+  },
+  "targets": {
+    "deecee-elevators": {
+      "hosting": {
+        "app": [
+          "deecee-elevators"
+        ],
+        "site": [
+          "deeceeelevators-in"
+        ]
+      }
+    }
   }
 }

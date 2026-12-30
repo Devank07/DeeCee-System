@@ -1,3 +1,4 @@
+import { WebProblems } from './WebRequests';
 import { ClientNo, Phone } from '../clientRef';
 import { AskRating } from './Ratings';
 import { LiftRegister } from './Lifts';
@@ -34,6 +35,7 @@ export default function Service({ user, params }) {
         <Stat label="Jobs today" value={todayJobs.length} sub={`${todayJobs.filter((v) => v.status === 'Done').length} done`} onClick={() => go('service/visits')} />
       </div>
       <Tabs value={t} onChange={(k) => go('service/' + k)} tabs={[{ key: 'complaints', label: 'Complaints' }, { key: 'amc', label: 'AMC contracts' }, { key: 'renewals', label: `Renewals${renewDue ? ' (' + renewDue + ')' : ''}` }, { key: 'visits', label: 'Field jobs' }, { key: 'lifts', label: `Lift register${qrNew.length ? ' (' + qrNew.length + ' new)' : ''}` }, { key: 'licences', label: 'Lift licences' }]} />
+      {t === 'complaints' && <WebProblems />}
       {t === 'complaints' && <Complaints openId={id} user={user} />}
       {t === 'amc' && <Amcs rows={amcs} openId={id} newFromProject={id === 'new' ? extra : null} user={user} />}
       {t === 'renewals' && <Renewals amcs={amcs} user={user} />}
@@ -174,7 +176,7 @@ export function ComplaintForm({ onClose, initial = {}, onSaved }) {
         <Field label="Priority"><Select options={PRIORITIES} placeholder={false} {...bind('priority')} /></Field>
         <Field label="Issue *" span={2}><textarea rows={3} {...bind('issue')} /></Field>
         <Field label="Site contact phone"><input {...bind('contactPhone')} /></Field>
-        <Field label="Reported via"><Select options={['Phone', 'WhatsApp', 'Email', 'Client Portal', 'QR sticker', 'Technician']} placeholder={false} {...bind('reportedVia')} /></Field>
+        <Field label="Reported via"><Select options={['Phone', 'WhatsApp', 'Email', 'Client Portal', 'QR sticker', 'Website', 'Technician']} placeholder={false} {...bind('reportedVia')} /></Field>
       </div>
       {f.clientId && !amcs.some((a) => a.clientId === f.clientId && a.status === 'Active' && daysUntil(a.end) >= 0) && <Note tone="red">This client has no active AMC — the visit may be chargeable.</Note>}
     </Modal>

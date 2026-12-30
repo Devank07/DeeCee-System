@@ -155,7 +155,7 @@ async function firebaseBackend() {
   let profileUnsub = null;
   const ALL = ['clients', 'projects', 'activity', 'invoices', 'payments', 'amcs', 'complaints', 'visits', 'items', 'stockMoves', 'vendors', 'purchaseOrders', 'dispatches', 'staff', 'teams', 'attendance', 'settings', 'users', 'audit', 'payroll', 'counters', 'files', 'gallery', 'gallerySets', 'galleryConfig',
     // added later — keep the backup complete (photos, gallery full-size images and private diaries are left out)
-    'tasks', 'taskRepeats', 'leaves', 'payslips', 'diary', 'clientRequests', 'costings', 'lifts', 'liftTags', 'liftReports', 'changeOrders', 'orderCosts', 'liftPresets', 'expenses', 'siteIssues', 'siteLog', 'ratings'];
+    'tasks', 'taskRepeats', 'leaves', 'payslips', 'diary', 'clientRequests', 'costings', 'lifts', 'liftTags', 'liftReports', 'webRequests', 'changeOrders', 'orderCosts', 'liftPresets', 'expenses', 'siteIssues', 'siteLog', 'ratings'];
   const conv = (data) => {
     const out = {};
     for (const [k, v] of Object.entries(data)) out[k] = isInc(v) ? fs.increment(v.__inc) : v;

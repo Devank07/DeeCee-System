@@ -189,6 +189,20 @@ service cloud.firestore {
       allow list: if false;
       allow write: if isOffice();
     }
+    // enquiries and lift problems sent from the company website (deeceeelevators.in) by anyone — no login
+    match /webRequests/{id} {
+      function str(k, n) { return !(k in request.resource.data) || (request.resource.data[k] is string && request.resource.data[k].size() <= n); }
+      allow create: if request.resource.data.keys().hasOnly(['kind', 'name', 'phone', 'email', 'company', 'city', 'liftType', 'floors', 'message', 'liftCode', 'page', 'status', 'at'])
+        && request.resource.data.status == 'New'
+        && request.resource.data.kind in ['enquiry', 'problem']
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() >= 10 && request.resource.data.phone.size() <= 16
+        && request.resource.data.at == request.time
+        && str('email', 120) && str('company', 120) && str('city', 60) && str('liftType', 60) && str('floors', 20)
+        && str('message', 1500) && str('liftCode', 30) && str('page', 60);
+      allow read, update: if isOffice();
+      allow delete: if isAdmin();
+    }
     // problem reports sent from a QR sticker by anyone at the building
     match /liftReports/{id} {
       allow create: if request.resource.data.keys().hasOnly(['tag', 'liftId', 'issue', 'name', 'phone', 'status', 'createdAt', 'createdBy', 'createdByName'])

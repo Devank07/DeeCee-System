@@ -1783,3 +1783,9 @@ select.mo-month { width: auto; }
   .page-head .actions > .btn, .page-head .actions .more-menu > .btn { padding: 7px 11px; font-size: 13.5px; }
 }
 .more-pop { z-index: 95; }
+.web-list { list-style: none; margin: 0; padding: 0; }
+.web-req { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.web-req:last-child { border-bottom: 0; }
+.web-msg { margin: 6px 0; background: #f7f8fb; border-radius: 8px; padding: 8px 10px; }
+.web-act { flex: none; }
+@media (max-width: 640px) { .web-req { flex-direction: column; } }

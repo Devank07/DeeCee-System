@@ -173,7 +173,7 @@ export function orderDiff(before, after) {
   return out;
 }
 
-export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }) {
+export default function ProposalForm({ p, clientId, revise, orderEdit, onClose, prefill, onSaved }) {
   const company = useSettings();
   const clients = useCol('clients');
   const staff = useCol('staff');
@@ -200,6 +200,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
       siteAddress: '', siteCity: '', siteState: '', cityCode: '',
       source: 'Phone', referredBy: '', referredPhone: '', followUpDate: addDays(today(), 2), salesBy: me()?.staffId || '', notes: '',
       x: { ...base, ...defaultOffice(company) }, items: defaultItems(company), gstRate: company.defaultGst ?? 18, discount: 0, validTill: addDays(today(), 30), date: today(),
+      ...(prefill || {}), // e.g. an enquiry from the website
     };
   });
   const existing = clients.find((c) => c.id === f.existingId);
@@ -345,6 +346,7 @@ export default function ProposalForm({ p, clientId, revise, orderEdit, onClose }
           quote: { number: refNo, refNo, serial, rev: 0, date: f.date, validTill: f.validTill, items: f.items, gstRate: num(f.gstRate), discount: num(f.discount) },
         }, refNo);
         dropDraft();
+        onSaved?.(pid);
         onClose();
         go('orders/' + pid);
       }, revise ? `Revised quotation ${nextRevRef(p)} created — old version kept` : editing ? 'Quotation saved' : 'Client tab & quotation created');
