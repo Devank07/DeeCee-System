@@ -1,6 +1,7 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.44.1', date: '2026-12-30', items: ['Website headline changed to “Built for every floor you build.”'] },
   { version: '2.44.0', date: '2026-12-30', items: [
     'Website now uses the photos from the client gallery in the system first: pinned photos lead, then the newest. They appear in Cabins (doors, cabins, panels), Build your lift (by lift type and finish — gold, steel, rose gold), the client directory (by kind of building) and Our work, opening full size in the viewer.',
     'Every photo and video on the website is enhanced: gallery photos get auto levels, a little colour and a light sharpen in the browser; Cloudinary photos and videos are improved by Cloudinary as they are delivered. If an enhancement ever fails, the plain photo shows instead.',
