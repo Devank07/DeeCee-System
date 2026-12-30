@@ -6,6 +6,8 @@ One system for the whole company. Every client gets a **client tab** that moves 
 Quotation → Order → Advance → Drawing → Site Ready → Dispatch 1 → Stages 1–4 → Client & civil work → Dispatch 2 → Stages 5–6 → Stage 7 Handover
 ```
 
+**Company website (v2.40 redesign)** — hero is a working landing door (floor display counts down, doors open on gallery photos; the call button rides to the next one), the journey is a shaft the cabin rides as you scroll, *Design your lift* is a live configurator that fills the enquiry, and clients are shown by sector. Client names per sector: **Settings → Website** (saved in `galleryConfig/site`, public read, Admin write).
+
 **Company website (v2.39)** — `site/` (index.html, site.css, site.js), built by `vite build -c vite.site.config.js` into `dist-site/` and served as Firebase Hosting target `site` (site id `deeceeelevators-in`, see `.firebaserc`). The app stays target `app`. Photos come from the public gallery (`gallery` where hidden == false, pinned first). Forms write to `webRequests` (public create, validated in firestore.rules; office reads) — shown by `pages/WebRequests.jsx` in Enquiries and Service, and on My day.
 
 **Client company name (v2.37)** — `src/clientName.js`: with a company, `clientName` / `clients.name` = company, the person is in `clientPerson` / `clients.person` with `personTitle`, and `clientTitle` = 'M/s.'. `renameClientEverywhere` updates projects, AMCs, open visits and complaints. `fixCompanyNames` converts older records once (Admin login, flag `dc_coname_v1`).

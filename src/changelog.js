@@ -1,6 +1,10 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.40.0', date: '2026-12-30', items: [
+    'Company website redesigned: a working lift landing door in the hero (the display counts down to G and the doors open on our real cabin photos; the call button rides to the next one), our journey told as a lift shaft you ride while scrolling, a live “Design your lift” tool, 900+ clients shown by sector, a draggable photo reel, leadership, and both offices with hours and email.',
+    'Settings → Website: add the client names shown under each sector on the website (one per line, “Name | City”).',
+  ] },
   { version: '2.39.0', date: '2026-12-30', items: [
     'New company website (site/ folder, hosted as a second Firebase site for deeceeelevators.in): lifts we install, how a project goes, live photos from the client gallery, service & AMC, offices in Agra and Jaipur, enquiry form and lift problem form.',
     'Website enquiries appear under Enquiries → “From the website” and on My day. “Make enquiry” opens a new quotation already filled in (source: Website).',

@@ -8,15 +8,17 @@ import { buildRef, officesOf } from '../proposal';
 import { rolesOf, roleLabel } from '../roles';
 import { RoleChecks } from './Access';
 import ImportOld from './Import';
+import WebsiteSettings from './WebsiteSettings';
 
 export default function Settings({ params }) {
-  const tab = ['users', 'data', 'import'].includes(params[0]) ? params[0] : 'company';
+  const tab = ['users', 'data', 'import', 'website'].includes(params[0]) ? params[0] : 'company';
   return (
     <div className="page">
       <PageHeader title="Settings" sub="Company details, user logins and data backup" />
-      <Tabs value={tab} onChange={(k) => (location.hash = '#/settings/' + k)} tabs={[{ key: 'company', label: 'Company' }, { key: 'users', label: 'Logins & access' }, { key: 'import', label: 'Import old data' }, { key: 'data', label: 'Backup & reset' }]} />
+      <Tabs value={tab} onChange={(k) => (location.hash = '#/settings/' + k)} tabs={[{ key: 'company', label: 'Company' }, { key: 'users', label: 'Logins & access' }, { key: 'website', label: 'Website' }, { key: 'import', label: 'Import old data' }, { key: 'data', label: 'Backup & reset' }]} />
       {tab === 'company' && <Company />}
       {tab === 'users' && <Users />}
+      {tab === 'website' && <WebsiteSettings />}
       {tab === 'import' && <ImportOld />}
       {tab === 'data' && <Data />}
     </div>
