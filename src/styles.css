@@ -1742,7 +1742,8 @@ select.mo-month { width: auto; }
 @media (max-width: 640px) {
   .table-wrap tr { flex-direction: row; flex-wrap: wrap; padding: 10px 12px; gap: 0; }
   .table-wrap tr > td { flex: 1 1 100%; }
-  .table-wrap td.m-title, .table-wrap tr:not(:has(.m-title)) td:first-child { order: -3; flex: 1 1 0; min-width: 0; }
+  /* the title takes the first line (shared only with the client no.); the sub line always goes under it */
+  .table-wrap td.m-title, .table-wrap tr:not(:has(.m-title)) td:first-child { order: -3; flex: 1 1 50%; min-width: 0; }
   .table-wrap td.m-cno { order: -2; flex: 0 0 auto; display: block; padding: 0 0 0 10px; text-align: right; }
   .table-wrap td.m-cno::before { display: none; }
   .table-wrap td.m-cno .qno { font-size: 13px; background: #eef2f8; border-radius: 6px; padding: 2px 7px; }
@@ -1789,3 +1790,19 @@ select.mo-month { width: auto; }
 .web-msg { margin: 6px 0; background: #f7f8fb; border-radius: 8px; padding: 8px 10px; }
 .web-act { flex: none; }
 @media (max-width: 640px) { .web-req { flex-direction: column; } }
+
+/* new AMC: find a client, whose lift */
+.amc-find { position: relative; margin-bottom: 6px; }
+.amc-find .field { display: block; }
+.amc-pick { list-style: none; margin: 6px 0 0; padding: 4px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); max-height: 320px; overflow: auto; }
+.amc-pick button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 0; background: none; border-radius: 8px; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.amc-pick button:hover, .amc-pick button:focus-visible { background: var(--grey-soft); }
+.amc-pick .amc-new { color: var(--blue, #1d4ed8); font-weight: 600; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+.amc-chosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--grey-soft); margin-bottom: 12px; }
+.amc-make { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.amc-make-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--line-2); border-radius: 10px; background: #fff; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.amc-make-opt span { font-size: 13px; color: var(--muted); }
+.amc-make-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+@media (max-width: 560px) { .amc-make { grid-template-columns: 1fr; } }
+.form-grid > .check.span2 { grid-column: span 2; }
+@media (max-width: 640px) { .form-grid > .check.span2 { grid-column: auto; } }

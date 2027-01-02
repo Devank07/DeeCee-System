@@ -6,18 +6,19 @@ import { Icon } from '../icons';
 import { fmtDate, fmtDateTime, today, daysUntil, addrLine, addDays, addMonths, cleanPhone, num } from '../utils';
 import { ComplaintForm } from './Service';
 import { TaskList } from './Team';
+import { LIFT_BRANDS } from './AmcForm';
 
 /* ================= LIFT REGISTER =================
    Every lift we installed or maintain gets a code (DCL-0001) and a QR sticker.
    Anyone at the building can scan the sticker and report a problem without logging in;
    the report lands in Service → Lift register, where the office turns it into a complaint. */
 
-const token = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
+export const liftToken = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
 export const liftUrl = (tag) => `${location.origin}${location.pathname}#/lift/${tag}`;
 const liftLabel = (l) => `${l.code}${l.name ? ' · ' + l.name : ''}`;
 
 // keep the small public card (what the QR page shows) in step with the lift
-const publicTag = (l, company) => ({ liftId: l.id, code: l.code, name: l.name || '', client: l.clientName || '', city: l.city || '', phone: company.servicePhone || company.phone || '', company: company.name || '', active: l.active !== false });
+export const publicTag = (l, company) => ({ liftId: l.id, code: l.code, name: l.name || '', client: l.clientName || '', city: l.city || '', phone: company.servicePhone || company.phone || '', company: company.name || '', active: l.active !== false });
 
 export function LiftRegister({ user, openId }) {
   const lifts = useCol('lifts');
@@ -108,13 +109,14 @@ export function LiftForm({ initial = {}, project, onClose }) {
     if (!f.clientId) throw new Error('Choose the client');
     const { id, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...data } = f;
     data.clientName = clients.find((c) => c.id === f.clientId)?.name || f.clientName || '';
+    data.ours = !(data.make || '').trim() || /^dee ?cee/i.test(data.make);
     if (id) {
       await updateDoc('lifts', id, data, liftLabel(f));
       if (f.tag) await setDoc('liftTags', f.tag, publicTag({ ...f, ...data, id }, company), false);
       return;
     }
     const code = 'DCL-' + String(await nextSerial('LIFTNO', 1)).padStart(4, '0');
-    const tag = token();
+    const tag = liftToken();
     const newId = await addDoc('lifts', { ...data, code, tag, active: true }, code);
     await setDoc('liftTags', tag, publicTag({ ...data, code, id: newId }, company), false);
     go('service/lifts/' + newId);
@@ -129,6 +131,7 @@ export function LiftForm({ initial = {}, project, onClose }) {
         <Field label="Site address" span={2}><input {...bind('address')} placeholder="Where the lift is" /></Field>
         <Field label="City"><input {...bind('city')} placeholder="City" /></Field>
         <Field label="Lift licence no."><input {...bind('licenceNo')} placeholder="From the lift inspector (optional)" /></Field>
+        <Field label="Make" hint="Leave blank for our own lifts"><input {...bind('make')} list="lift-brands" placeholder="Dee Cee, or Otis, KONE…" /><datalist id="lift-brands">{LIFT_BRANDS.map((b) => <option key={b} value={b} />)}</datalist></Field>
         <Field label="Type"><input {...bind('type')} placeholder="Passenger, home, goods, hospital…" /></Field>
         <Field label="Capacity"><input {...bind('capacity')} placeholder="Persons / kg" /></Field>
         <Field label="Floors / stops"><input {...bind('stops')} placeholder="e.g. G+3 or 4 stops" /></Field>
@@ -160,6 +163,7 @@ function LiftView({ l, user, amc, onClose, onEdit }) {
         <dl className="dl grow">
           <dt>Client</dt><dd><b>{l.clientName}</b>{l.projectId && <> · <a href={'#/orders/' + l.projectId}>{l.projectCode || 'order'}</a></>}</dd>
           <dt>Site</dt><dd>{addrLine(l.address, l.city) || '—'}</dd>
+          <dt>Make</dt><dd>{l.make && !/^dee ?cee/i.test(l.make) ? <>{l.make} <Badge tone="amber">Other brand</Badge></> : 'Dee Cee'}</dd>
           <dt>Lift</dt><dd>{[l.type, l.capacity, l.stops, l.drive].filter(Boolean).join(' · ') || '—'}</dd>
           <dt>Handed over</dt><dd>{l.installDate ? fmtDate(l.installDate) : '—'}</dd>
           <dt>Licence</dt><dd>{l.licenceNo || '—'}</dd>
@@ -360,7 +364,7 @@ function LiftImport({ lifts, onClose }) {
           newClients[key] = cid; made.clients++;
         }
         const code = 'DCL-' + String(await nextSerial('LIFTNO', 1)).padStart(4, '0');
-        const tag = token();
+        const tag = liftToken();
         const data = { clientId: cid, clientName: cname, name: r.name, address: r.address, city: r.city, type: r.type, capacity: r.capacity, stops: r.stops, drive: r.drive, installDate: r.installDate, licenceNo: r.licenceNo, notes: r.notes, code, tag, active: true, imported: true };
         const lid = await addQuiet('lifts', data);
         await setDoc('liftTags', tag, publicTag({ ...data, id: lid }, company), false);

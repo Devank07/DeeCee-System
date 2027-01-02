@@ -2,6 +2,7 @@ import { WebProblems } from './WebRequests';
 import { ClientNo, Phone } from '../clientRef';
 import { AskRating } from './Ratings';
 import { LiftRegister } from './Lifts';
+import { AmcForm, makeOf, isOtherBrand } from './AmcForm';
 import { TaskForm, LinkedTickets, ticketTypesOf, repeatLabel, closeTicketsOf } from './Team';
 import { Icon } from '../icons';
 import { AmcBillsDue, LicenceList, AMC_BILLING } from './Reminders';
@@ -105,7 +106,7 @@ function Renewals({ amcs, user }) {
       {lost.length > 0 && <Card title="Not renewing (last 4 months)">
         {lost.map((a) => <div key={a.id} className="row between small lb-job"><span><b>{a.clientName}</b> · {a.number} · ended {fmtDate(a.end)}</span><span className="muted">{a.renewal.lostReason || '—'} {canWrite && <button className="link small" onClick={() => act(() => updateDoc('amcs', a.id, { renewal: { ...a.renewal, lost: false } }, a.number), 'Back in renewals')}>Undo</button>}</span></div>)}
       </Card>}
-      {renew && <AmcForm initial={{ clientId: renew.clientId, projectId: renew.projectId || null, siteAddress: renew.siteAddress, lifts: renew.lifts, liftIds: renew.liftIds || [], liftCodes: renew.liftCodes || [], type: renew.free ? 'Non-Comprehensive' : renew.type, value: newVal(renew) || '', visitsPerYear: renew.visitsPerYear, start: addDays(renew.end, 1), renewedFrom: renew.id }} onClose={() => setRenew(null)} />}
+      {renew && <AmcForm initial={{ clientId: renew.clientId, projectId: renew.projectId || null, siteAddress: renew.siteAddress, lifts: renew.lifts, liftIds: renew.liftIds || [], liftCodes: renew.liftCodes || [], ours: renew.ours !== false, brand: renew.brand || '', liftInfo: renew.liftInfo || {}, contactPerson: renew.contactPerson, contactPhone: renew.contactPhone, contactEmail: renew.contactEmail, type: renew.free ? 'Non-Comprehensive' : renew.type, value: newVal(renew) || '', visitsPerYear: renew.visitsPerYear, start: addDays(renew.end, 1), renewedFrom: renew.id }} onClose={() => setRenew(null)} />}
       {lostFor && <Modal title={'Not renewing — ' + lostFor.clientName} onClose={() => setLostFor(null)} footer={<><button className="btn ghost" onClick={() => setLostFor(null)}>Cancel</button><button className="btn" onClick={() => act(() => updateDoc('amcs', lostFor.id, { renewal: { ...(lostFor.renewal || {}), lost: true, lostReason: why.trim(), lostAt: Date.now() } }, lostFor.number), 'Saved').then(() => setLostFor(null))}>Save</button></>}>
         <Field label="Why?"><Select options={['Price too high', 'Went to another company', 'Building maintains it themselves', 'Lift not in use', 'No reply', 'Other']} placeholder="— choose —" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
         <p className="muted small">The contract stays as it is; it just leaves the renewals list. Undo any time.</p>
@@ -269,7 +270,8 @@ function Amcs({ rows, openId, newFromProject, user }) {
           columns={[
             { mobile: 'sub', key: 'number', label: 'AMC' },
             { mobile: 'title', key: 'clientName', label: 'Client', render: (r) => <>{r.clientName} <ClientNo projectId={r.projectId} clientId={r.clientId} /><div className="muted small">{r.siteAddress}</div></>, csv: (r) => r.clientName },
-            { key: 'type', label: 'Type' },
+            { key: 'type', label: 'Type', render: (r) => <>{r.type}{isOtherBrand(r) && <div className="muted small">{makeOf(r)} lift</div>}</>, csv: (r) => r.type },
+            { mobile: 'hide', key: 'make', label: 'Make', value: makeOf, csv: makeOf },
             { mobile: 'hide', key: 'lifts', label: 'Lifts', align: 'r' },
             { key: 'end', label: 'Period', value: (r) => `${fmtDate(r.start)} → ${fmtDate(r.end)}`, sortValue: (r) => r.end, csv: (r) => r.start + ' to ' + r.end },
             { key: 'value', label: 'Value / yr', align: 'r', render: (r) => (r.free ? <Badge tone="green">Free</Badge> : inr(r.value)), sortValue: (r) => Number(r.value), csv: (r) => (r.free ? 'Free' : r.value) },
@@ -280,53 +282,6 @@ function Amcs({ rows, openId, newFromProject, user }) {
       {(create || (newFromProject && fromProject)) && <AmcForm initial={fromProject && newFromProject ? { clientId: fromProject.clientId, projectId: fromProject.id, siteAddress: fromProject.siteAddress, lifts: fromProject.lifts, start: addMonths(fromProject.handover?.date || today(), 12) } : create} onClose={() => { setCreate(null); if (newFromProject) go('service/amc'); }} />}
       {open && <AmcView key={open.id} a={open} canWrite={canWrite} onClose={() => go('service/amc')} />}
     </>
-  );
-}
-
-function AmcForm({ initial = {}, onClose }) {
-  const clients = useCol('clients');
-  const start = initial.start || today();
-  const { f, setF, bind } = useForm({ type: 'Comprehensive', lifts: 1, visitsPerYear: 12, value: '', start, end: addDays(addMonths(start, 12), -1), status: 'Active', ...initial });
-  const cLifts = useCol('lifts', [['clientId', '==', f.clientId || '_']], !!f.clientId);
-  const toggleLift = (l) => setF((p) => {
-    const ids = new Set(p.liftIds || []);
-    ids.has(l.id) ? ids.delete(l.id) : ids.add(l.id);
-    const pick = cLifts.filter((x) => ids.has(x.id));
-    return { ...p, liftIds: [...ids], liftCodes: pick.map((x) => x.code), lifts: pick.length || p.lifts };
-  });
-  const save = async () => {
-    if (!f.clientId || !f.start || !f.end) return act(async () => { throw new Error('Client and period are required'); });
-    const c = clients.find((x) => x.id === f.clientId);
-    const { id, createdAt, createdBy, createdByName, updatedAt, updatedBy, ...data } = f;
-    data.clientName = c?.name;
-    data.siteAddress ||= c?.address || '';
-    if (id) { await act(() => updateDoc('amcs', id, data, data.number), 'AMC updated'); onClose(); return; }
-    data.number = await nextNumber('AMC');
-    const nid = await act(() => addDoc('amcs', data, data.number), 'AMC created');
-    if (data.renewedFrom) await updateDoc('amcs', data.renewedFrom, { status: 'Renewed' });
-    await postActivity({ clientId: data.clientId, projectId: data.projectId || null, text: `AMC ${data.number} (${data.type}) active from ${fmtDate(data.start)} to ${fmtDate(data.end)}.`, visibleToClient: true, kind: 'service' });
-    onClose();
-    go('service/amc/' + nid);
-  };
-  return (
-    <Modal title={f.id ? 'Edit AMC' : 'New AMC contract'} onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={save}>Save</button></>}>
-      <div className="form-grid">
-        <Field label="Client *" span={2}><Select options={clients.map((c) => ({ value: c.id, label: c.name }))} {...bind('clientId')} /></Field>
-        <Field label="Site address" span={2}><input {...bind('siteAddress')} /></Field>
-        <Field label="Type"><Select options={AMC_TYPES} placeholder={false} {...bind('type')} /></Field>
-        {cLifts.length > 0 ? <Field label="Lifts covered" span={2} hint="From the lift register — each lift's history then shows this AMC">
-          <div className="chips">{cLifts.map((l) => <label key={l.id} className={'chip' + ((f.liftIds || []).includes(l.id) ? ' on' : '')}><input type="checkbox" hidden checked={(f.liftIds || []).includes(l.id)} onChange={() => toggleLift(l)} />{l.code}{l.name ? ' · ' + l.name : ''}</label>)}</div>
-        </Field> : null}
-        <Field label="No. of lifts"><input type="number" {...bind('lifts', 'number')} /></Field>
-        <Field label="Start"><input type="date" value={f.start} onChange={(e) => setF((p) => ({ ...p, start: e.target.value, end: addDays(addMonths(e.target.value, 12), -1) }))} /></Field>
-        <Field label="End"><input type="date" {...bind('end')} /></Field>
-        <Field label="Contract value / year (₹, incl. GST)"><input type="number" {...bind('value', 'number')} /></Field>
-        <Field label="Preventive visits / year"><input type="number" {...bind('visitsPerYear', 'number')} /></Field>
-        <Field label="Billing" hint="Invoices for each period show up under “AMC bills due”"><Select options={Object.keys(AMC_BILLING)} placeholder={false} value={f.billing || 'Yearly'} onChange={(e) => setF((p) => ({ ...p, billing: e.target.value }))} /></Field>
-        <Field label="Status"><Select options={['Active', 'Cancelled', 'Renewed']} placeholder={false} {...bind('status')} /></Field>
-        <Field label="Scope / notes" span={2}><textarea rows={2} {...bind('notes')} /></Field>
-      </div>
-    </Modal>
   );
 }
 
@@ -473,6 +428,10 @@ function AmcView({ a, canWrite, onClose }) {
           <dt>Status</dt><dd><Badge>{amcState(a)}</Badge> {daysUntil(a.end) >= 0 ? `${daysUntil(a.end)} days left` : `expired ${-daysUntil(a.end)} days ago`}</dd>
           <dt>Type</dt><dd>{a.type} · {a.lifts} lift(s){a.liftCodes?.length ? <> · {a.liftIds.map((id, i) => <a key={id} href={'#/service/lifts/' + id}> {a.liftCodes[i]}</a>)}</> : null}</dd>
           <dt>Visit tickets</dt><dd>{reps.filter((r) => r.active !== false).length ? <>{reps.filter((r) => r.active !== false).length} repeating ticket(s) · {repeatLabel(reps[0])} · for <b>{reps[0].assigneeName}</b>{canWrite && <> · <button className="link" onClick={stopReps}>Stop</button></>}</> : <span className="muted">Not set up</span>}</dd>
+          <dt>Lift make</dt><dd>{isOtherBrand(a) ? <>{makeOf(a)} <Badge tone="amber">Other brand</Badge>{a.prevMaintainer ? <span className="muted small"> · maintained before by {a.prevMaintainer}</span> : null}</> : 'Dee Cee'}</dd>
+          {isOtherBrand(a) && (a.liftInfo?.type || a.liftInfo?.stops || a.liftInfo?.capacity || a.liftInfo?.drive || a.liftInfo?.controller || a.liftInfo?.year) && <><dt>Lift</dt><dd>{[a.liftInfo.type, a.liftInfo.stops, a.liftInfo.capacity, a.liftInfo.drive, a.liftInfo.controller && 'controller ' + a.liftInfo.controller, a.liftInfo.year && 'installed about ' + a.liftInfo.year].filter(Boolean).join(' · ')}</dd></>}
+          {a.takeover && <><dt>At takeover</dt><dd>{a.takeover}{a.takeoverNote ? ' — ' + a.takeoverNote : ''}</dd></>}
+          {(a.contactPerson || a.contactPhone) && <><dt>Contact</dt><dd>{a.contactPerson}{a.contactPerson && a.contactPhone ? ' · ' : ''}{a.contactPhone ? <a href={'tel:' + a.contactPhone}>{a.contactPhone}</a> : null}{a.contactEmail ? ' · ' + a.contactEmail : ''}</dd></>}
           <dt>Period</dt><dd>{fmtDate(a.start)} → {fmtDate(a.end)}</dd>
           <dt>Value</dt><dd>{inr(a.value)} / year · billed {(a.billing || 'Yearly').toLowerCase()}</dd>
           <dt>Site</dt><dd>{a.siteAddress}</dd>
@@ -486,7 +445,7 @@ function AmcView({ a, canWrite, onClose }) {
       </Modal>
       {modal === 'edit' && <AmcForm initial={a} onClose={() => setModal(null)} />}
       {modal === 'tickets' && <AmcVisitTickets a={a} client={client} existing={reps} onClose={() => setModal(null)} />}
-      {modal === 'renew' && <AmcForm initial={{ clientId: a.clientId, projectId: a.projectId || null, siteAddress: a.siteAddress, lifts: a.lifts, liftIds: a.liftIds || [], liftCodes: a.liftCodes || [], type: a.type, value: a.value, visitsPerYear: a.visitsPerYear, start: addDays(a.end, 1), renewedFrom: a.id }} onClose={() => setModal(null)} />}
+      {modal === 'renew' && <AmcForm initial={{ clientId: a.clientId, projectId: a.projectId || null, siteAddress: a.siteAddress, lifts: a.lifts, liftIds: a.liftIds || [], liftCodes: a.liftCodes || [], ours: a.ours !== false, brand: a.brand || '', liftInfo: a.liftInfo || {}, contactPerson: a.contactPerson, contactPhone: a.contactPhone, contactEmail: a.contactEmail, type: a.type, value: a.value, visitsPerYear: a.visitsPerYear, start: addDays(a.end, 1), renewedFrom: a.id }} onClose={() => setModal(null)} />}
       {modal === 'bill' && <InvoiceForm initial={{ clientId: a.clientId, amcId: a.id, projectId: a.projectId || '', items: [{ desc: `Annual Maintenance Contract (${a.type}) – ${a.lifts} lift(s), ${fmtDate(a.start)} to ${fmtDate(a.end)}`, hsn: '', qty: 1, rate: Math.round((Number(a.value) / 1.18) * 100) / 100 }] }} onClose={() => setModal(null)} onSaved={(id) => go('billing/invoices/' + id)} />}
       {modal === 'plan' && (
         <Modal title="Generate preventive maintenance schedule" onClose={() => setModal(null)} footer={<><button className="btn ghost" onClick={() => setModal(null)}>Cancel</button><button className="btn" onClick={generate}>Create visits</button></>}>

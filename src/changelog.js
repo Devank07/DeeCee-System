@@ -1,6 +1,12 @@
 // Version history shown in the app (click the version number). Add a new entry at the TOP for every release
 // and set the same number in package.json "version".
 export const CHANGELOG = [
+  { version: '2.45.0', date: '2027-01-02', items: [
+    'New AMC: type the client’s name, company or phone — pick an existing client and their phone, email, address, city, state and GSTIN fill in, or add a new client right in the AMC form.',
+    'New AMC: choose Our lift or Other brand. For another brand, note the make (Otis, KONE, Schindler…), who maintained it before, the lift details and its condition when we took it over — and add the lifts to the lift register with QR stickers.',
+    'AMC list and AMC page show the lift make and the contact; renewals keep them. The lift register has a Make field too.',
+    'Phone lists: the card heading no longer overlaps the number under it.',
+  ] },
   { version: '2.44.1', date: '2026-12-30', items: ['Website headline changed to “Built for every floor you build.”'] },
   { version: '2.44.0', date: '2026-12-30', items: [
     'Website now uses the photos from the client gallery in the system first: pinned photos lead, then the newest. They appear in Cabins (doors, cabins, panels), Build your lift (by lift type and finish — gold, steel, rose gold), the client directory (by kind of building) and Our work, opening full size in the viewer.',
